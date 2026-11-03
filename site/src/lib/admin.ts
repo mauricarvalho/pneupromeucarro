@@ -52,3 +52,19 @@ export function parsePositional(resultText: string, batchIds: string[]): { links
   });
   return { links, rejected };
 }
+
+/** Resposta JSON do endpoint createLink do Mercado Afiliados: urls[] com origin_url + short_url ou error_code. */
+export function parseCreateLinkJson(obj: unknown): { links: { itemId: string; url: string }[]; rejected: string[] } | null {
+  const o = obj as { urls?: { origin_url?: string; short_url?: string; error_code?: number }[] } | null;
+  if (!o || !Array.isArray(o.urls)) return null;
+  const idOf = (u?: string) => { const m = /MLB-?(\d{6,})/i.exec(u || ""); return m ? `MLB${m[1]}` : null; };
+  const links: { itemId: string; url: string }[] = [];
+  const rejected: string[] = [];
+  for (const u of o.urls) {
+    const id = idOf(u.origin_url);
+    if (!id) continue;
+    if (u.short_url) links.push({ itemId: id, url: u.short_url });
+    else if (u.error_code) rejected.push(id);
+  }
+  return { links, rejected };
+}

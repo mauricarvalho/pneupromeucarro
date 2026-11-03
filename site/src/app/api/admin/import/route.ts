@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { isAdmin, parseBatch, parsePositional } from "@/lib/admin";
+import { isAdmin, parseBatch, parsePositional, parseCreateLinkJson } from "@/lib/admin";
 import { upsertAffiliateLinks, rejectItems } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +14,16 @@ export async function POST(req: Request) {
   const text = String(body.text || "");
   const batchIds: string[] = Array.isArray(body.batchIds) ? body.batchIds : [];
   // 1) tenta pares explícitos (ID + link na linha); 2) senão, casa por posição com o lote enviado
-  let pairs = parseBatch(text);
+  let pairs: { itemId: string; url: string }[] = [];
   let rejected: string[] = [];
-  if (!pairs.length && batchIds.length) ({ links: pairs, rejected } = parsePositional(text, batchIds));
+  // 0) JSON do createLink (bookmarklet ou aba Response colada)
+  let json: unknown = body.result ?? null;
+  if (!json && text.trim().startsWith("{")) { try { json = JSON.parse(text); } catch {} }
+  const fromJson = json ? parseCreateLinkJson(json) : null;
+  if (fromJson) ({ links: pairs, rejected } = fromJson);
+  // 1) pares explícitos; 2) posicional
+  if (!pairs.length && !rejected.length) pairs = parseBatch(text);
+  if (!pairs.length && !rejected.length && batchIds.length) ({ links: pairs, rejected } = parsePositional(text, batchIds));
   const n = await upsertAffiliateLinks("mercadolivre", pairs);
   const r = await rejectItems("mercadolivre", rejected);
   revalidatePath("/pneu/[medida]", "page");

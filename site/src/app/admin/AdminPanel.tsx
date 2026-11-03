@@ -34,8 +34,18 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
     setCrawlMsg(r.ok ? `${n} anúncios atualizados em ${j.sizes} medidas. Recarregue a página.` : `Erro ${r.status}`);
   }
 
+  const site = typeof window !== "undefined" ? window.location.origin : "";
+  // Roda na página do gerador (mercadolivre.com.br/afiliados/linkbuilder), na sessão do usuário.
+  // Busca lotes de 30 no admin, chama o createLink como a própria página faz, grava o resultado, repete com pausa.
+  const bookmarklet = `javascript:(async()=>{const S=${JSON.stringify(site)},T=${JSON.stringify(token)};if(!location.hostname.endsWith("mercadolivre.com.br")){alert("Abra o gerador do Mercado Afiliados e clique de novo.");return;}const tag=(document.querySelector("select,input[name=tag]")||{}).value||"cama8244823";let ok=0,rej=0,lotes=0;for(;;){const b=await fetch(S+"/api/admin/next-batch?n=30",{headers:{Authorization:"Bearer "+T}}).then(r=>r.json());if(!b.items||!b.items.length)break;const r=await fetch("/affiliate-program/api/v2/affiliates/createLink",{method:"POST",credentials:"include",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({urls:b.items.map(i=>i.url),tag})}).then(r=>r.json());const g=await fetch(S+"/api/admin/import",{method:"POST",headers:{Authorization:"Bearer "+T,"content-type":"application/json"},body:JSON.stringify({result:r,batchIds:b.items.map(i=>i.id)})}).then(r=>r.json());ok+=g.imported||0;rej+=g.rejected||0;lotes++;console.log("lote",lotes,g);if(g.parsed===0)break;if(lotes>=40)break;await new Promise(x=>setTimeout(x,4000+Math.random()*3000));}alert("Pronto: "+lotes+" lotes, "+ok+" links gravados, "+rej+" fora do programa.");})();`;
+
   return (
     <div style={{ display: "grid", gap: 28 }}>
+      <section className="calc">
+        <h2>Atalho: gerar todos os links de uma vez</h2>
+        <p className="muted">Arraste o botão abaixo para a barra de favoritos. Depois abra o <a href="https://www.mercadolivre.com.br/afiliados/linkbuilder" target="_blank" rel="noopener">gerador do Mercado Afiliados</a> (logado) e clique no favorito: ele processa a fila em lotes de 30, com pausa entre lotes, e grava tudo aqui. Acompanhe pelo alerta no fim.</p>
+        <a className="go" href={bookmarklet} onClick={(e) => e.preventDefault()} draggable>Gerar links · Pneu pro Meu Carro</a>
+      </section>
       <section className="calc">
         <h2>1. Atualizar a lista de anúncios</h2>
         <p className="muted">Consulta o Mercado Livre para todas as medidas da base. Roda sozinho uma vez por dia; use o botão para forçar agora.</p>
