@@ -1,8 +1,9 @@
 // Mercado Livre: busca pública por medida (para alimentar a fila de links) e leitura das ofertas já linkadas.
 // Anúncio sem link de afiliado ainda aparece (link direto): página vazia não converte; o link curto substitui o direto quando é gerado.
-import { parseTireSize, kitQuantity, type TireSize } from "./tireSize";
+import { parseTireSize, kitQuantity, kitFromAttributes, type TireSize } from "./tireSize";
 import { mlItemsBySize, upsertMlItems, priceHistoryBySize, type MlItemRow } from "./db";
 import { getAccessToken } from "./mlAuth";
+import { countTiresInPhoto } from "./photoCount";
 
 export type Offer = {
   id: string;
@@ -88,9 +89,10 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
         for (const src of sources.slice(0, 5)) {
           const itemId = String(src.item_id);
           // Preço, frete, vendedor e vendidos: só chama /items se a fonte não trouxe preço (poupa chamadas e evita bloqueio).
-          let it: Src & { status?: string; title?: string } | null = null;
-          if (src.price == null) {
-            const itRes = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status,title`, { headers, cache: "no-store" });
+          let it: Src & { status?: string; title?: string; attributes?: { id?: string; value_name?: string | null }[] } | null = null;
+          // Sempre busca o anúncio: título e ficha técnica (unidades por kit) só existem nele.
+          {
+            const itRes = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status,title,attributes`, { headers, cache: "no-store" });
             if (itemsApi === null) itemsApi = itRes.status;
             it = itRes.ok ? await itRes.json() : null;
           }
@@ -103,8 +105,8 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
             title: it?.title && kitQuantity(it.title) > kitQuantity(c.name) ? it.title : c.name,
             brand,
             price: price != null ? String(price) : null,
-            // Quantidade: título do vendedor manda (é onde "Kit 4" aparece); senão o nome do catálogo.
-            quantity: Math.max(kitQuantity(it?.title), kitQuantity(c.name)),
+            // Quantidade: 1) ficha técnica do anúncio ou do catálogo; 2) título do vendedor; 3) nome do catálogo. Sanidade por preço depois.
+            quantity: kitFromAttributes(it?.attributes) || kitFromAttributes(d?.attributes) || Math.max(kitQuantity(it?.title), kitQuantity(c.name)),
             free_shipping: !!(it?.shipping?.free_shipping ?? src.shipping?.free_shipping),
             permalink: itemUrl,
             thumbnail: thumb || it?.thumbnail?.replace("http://", "https://") || src.thumbnail?.replace("http://", "https://") || null,
@@ -122,11 +124,24 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   // dos unitários da medida, é um jogo de 4 vendido como 1; se for < 40%, é 1 pneu marcado como kit. Corrige a quantidade.
   const units = priced.map((i) => Number(i.price) / i.quantity).sort((a, b) => a - b);
   const median = units.length ? units[Math.floor(units.length / 2)] : 0;
-  if (median > 0) for (const i of priced) {
-    const u = Number(i.price) / i.quantity;
-    if (i.quantity === 1 && u > median * 2.5 && u < median * 5.5) i.quantity = 4;
-    else if (i.quantity === 1 && u > median * 1.7 && u < median * 2.5 && /\bPAR\b|\b2\b/i.test(i.title)) i.quantity = 2;
-    else if (i.quantity > 1 && u < median * 0.4) i.quantity = 1;
+  if (median > 0) {
+    const suspicious = priced.filter((i) => { const u = Number(i.price) / i.quantity; return (i.quantity === 1 && u > median * 1.6) || (i.quantity > 1 && u < median * 0.45); });
+    // Foto como desempate só nos suspeitos (poucas dezenas por crawl), em paralelo limitado.
+    const photo = new Map<string, number>();
+    for (let k = 0; k < suspicious.length; k += 8) {
+      await Promise.all(suspicious.slice(k, k + 8).map(async (i) => { if (i.thumbnail) photo.set(i.item_id, await countTiresInPhoto(i.thumbnail)); }));
+    }
+    for (const i of suspicious) {
+      const u = Number(i.price) / i.quantity;
+      const ph = photo.get(i.item_id) || 0;
+      // Foto dizendo 2 ou 4 é sinal forte; foto dizendo 1 é fraco (pneus sobrepostos viram um blob) e cede ao preço.
+      if (i.quantity === 1) {
+        if (ph === 4 && u > median * 2.5) i.quantity = 4;
+        else if (ph === 2 && u > median * 1.6) i.quantity = 2;
+        else if (u > median * 2.5 && u < median * 5.5) i.quantity = 4;
+        else if (u > median * 1.7 && u < median * 2.5 && /\bPAR\b|\b2\b/i.test(i.title)) i.quantity = 2;
+      } else if (u < median * 0.4) i.quantity = 1;
+    }
   }
   items.length = 0; items.push(...priced);
   const sellerIds = [...new Set(items.map((i) => i.seller).filter(Boolean))] as string[];

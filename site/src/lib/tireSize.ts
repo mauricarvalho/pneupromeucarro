@@ -52,12 +52,27 @@ export function overallDiameterMm(s: TireSize) {
 export function kitQuantity(title: string | null | undefined): number {
   const t = String(title || "").toUpperCase().replace(/[()\[\]]/g, " ");
   const pats = [
-    /\b(?:KIT|JOGO|COMBO|CONJUNTO)\b[^0-9]{0,14}?\b([1-8])\b/,     // Kit 4, Jogo c/ 2, Combo de 4
+    /\b(?:KIT|JOGO|JG|COMBO|CONJUNTO)\b[^0-9]{0,14}?\b([1-8])\b/,  // Kit 4, Jogo c/ 2, Jg 4, Combo de 4
     /\b([1-8])\s*(?:PNEUS?|UNID(?:ADES?)?|UN|PCS?|P[CÇ]S|PE[CÇ]AS)\b/, // 4 Pneus, 2 Unid, 4 Un
     /\bX\s*([1-8])\b/,                                               // x4
   ];
   for (const re of pats) { const m = re.exec(t); if (m) return Number(m[1]); }
   if (/\bPAR\b/.test(t)) return 2;
-  if (/\b(?:KIT|JOGO)\b/.test(t) && /\bJOGO\b/.test(t)) return 4;
+  if (/\b(?:JOGO|JG)\b/.test(t)) return 4; // "jogo" sem número é o jogo completo
   return 1;
+}
+
+/** Quantidade pela ficha técnica do anúncio/produto do ML (atributos UNITS_PER_PACK, SALE_FORMAT). 0 = não informado. */
+export function kitFromAttributes(attrs: { id?: string; value_name?: string | null; value_struct?: { number?: number } | null }[] | undefined): number {
+  if (!Array.isArray(attrs)) return 0;
+  for (const a of attrs) {
+    if (!a?.id) continue;
+    if (/^(UNITS_PER_PACK|UNITS_PER_PACKAGE|PACK_UNITS|UNITS)$/.test(a.id)) {
+      const n = Number(a.value_struct?.number ?? String(a.value_name || "").replace(/[^0-9.]/g, ""));
+      if (n >= 1 && n <= 8) return Math.round(n);
+    }
+  }
+  const sf = attrs.find((a) => a?.id === "SALE_FORMAT")?.value_name || "";
+  if (/unidade|unit/i.test(sf)) return 1;
+  return 0;
 }
