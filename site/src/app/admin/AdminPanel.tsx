@@ -31,7 +31,7 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
     const r = await fetch("/api/cron/crawl-ml", { headers: { Authorization: `Bearer ${token}` } });
     const j = await r.json().catch(() => ({}));
     const t = j.totals || { items: 0, priced: 0, itemsApi: null };
-    setCrawlMsg(r.ok ? `${t.items} anúncios em ${j.sizes} medidas, ${t.priced} com preço${t.itemsApi && t.itemsApi !== 200 ? ` (API /items respondeu ${t.itemsApi}: preço indisponível para esta app)` : ""}. Recarregue a página.` : `Erro ${r.status}`);
+    setCrawlMsg(r.ok ? `${t.items} anúncios em ${j.sizes} medidas, ${t.priced} com preço${t.priced === 0 && t.itemsApi && t.itemsApi !== 200 ? ` (API /items respondeu ${t.itemsApi}: preço indisponível para esta app)` : ""}. Recarregue a página.` : `Erro ${r.status}`);
   }
 
   const site = typeof window !== "undefined" ? window.location.origin : "";

@@ -25,7 +25,7 @@ const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MI
 /** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
  *  /sites/MLB/search está restrito a apps homologadas; /products/search continua aberto e devolve
  *  produtos de catálogo (uma página por modelo de pneu, agregando vendedores). */
-export type CrawlStats = { items: number; priced: number; itemsApi: number | null; found?: number; candidates?: number; noBuyBox?: number; productApi?: number | null; pItemsApi?: number | null; sample?: string; note?: string };
+export type CrawlStats = { items: number; priced: number; itemsApi: number | null; found?: number; candidates?: number; noBuyBox?: number; productApi?: number | null; pItemsApi?: number | null; pItemsKeys?: string; sample?: string; note?: string };
 export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   const token = await getAccessToken();
   if (!token) throw new Error("Mercado Livre não autorizado: abra /admin e clique em Autorizar");
@@ -34,6 +34,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   let found = 0, sample = "";
   let productApi: number | null = null;
   let pItemsApi: number | null = null;
+  let pItemsKeys = "";
   let noBuyBox = 0;
   const items: Omit<MlItemRow, "seen_at">[] = [];
   let itemsApi: number | null = null; // status da primeira chamada a /items, para diagnóstico no admin
@@ -73,7 +74,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
 
         // Anúncios (vendedores) do produto de catálogo. O programa de afiliados só gera link para ANÚNCIO, não para a página /p/.
         // 1) buy_box_winner (vencedor), quando o ML entrega; 2) /products/{id}/items: todos os vendedores, com preço.
-        type Src = { item_id: string; price?: number; shipping?: { free_shipping?: boolean }; seller_id?: number | string; sold_quantity?: number; permalink?: string; thumbnail?: string };
+        type Src = { item_id: string; price?: number; shipping?: { free_shipping?: boolean }; seller_id?: number | string; sold_quantity?: number; permalink?: string; thumbnail?: string; title?: string; attributes?: { id?: string; value_name?: string | null }[] };
         let sources: Src[] = [];
         const bb = d?.buy_box_winner;
         if (bb?.item_id) sources = [bb];
@@ -83,6 +84,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
           if (pItemsApi === null) pItemsApi = piRes.status;
           const pi = piRes.ok ? await piRes.json() : null;
           const list: Src[] = Array.isArray(pi?.results) ? pi.results : Array.isArray(pi) ? pi : [];
+          if (!pItemsKeys && list[0]) pItemsKeys = Object.keys(list[0]).join(",");
           sources = list.filter((x) => x?.item_id);
         }
         // Até 5 vendedores por produto para caber no tempo da função (50 medidas × ~25 produtos).
@@ -106,7 +108,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
             brand,
             price: price != null ? String(price) : null,
             // Quantidade: 1) ficha técnica do anúncio ou do catálogo; 2) título do vendedor; 3) nome do catálogo. Sanidade por preço depois.
-            quantity: kitFromAttributes(it?.attributes) || kitFromAttributes(d?.attributes) || Math.max(kitQuantity(it?.title), kitQuantity(c.name)),
+            quantity: kitFromAttributes(it?.attributes) || kitFromAttributes(src.attributes) || kitFromAttributes(d?.attributes) || Math.max(kitQuantity(it?.title), kitQuantity(src.title), kitQuantity(c.name)),
             free_shipping: !!(it?.shipping?.free_shipping ?? src.shipping?.free_shipping),
             permalink: itemUrl,
             thumbnail: thumb || it?.thumbnail?.replace("http://", "https://") || src.thumbnail?.replace("http://", "https://") || null,
@@ -151,7 +153,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   }));
   for (const i of items) if (i.seller && names.has(i.seller)) i.seller = names.get(i.seller)!;
   await upsertMlItems(items);
-  return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, found, candidates: candidates.length, noBuyBox, productApi, pItemsApi, sample, note: itemsApi && itemsApi !== 200 ? "/items bloqueado para esta app: preço só via buy_box" : undefined };
+  return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, found, candidates: candidates.length, noBuyBox, productApi, pItemsApi, pItemsKeys, sample, note: itemsApi && itemsApi !== 200 ? "/items bloqueado: título do vendedor e ficha técnica indisponíveis (preço vem do catálogo)" : undefined };
 }
 
 /** Link de afiliado. Com ML_MATT_TOOL definido, monta o link direto do anúncio com os parâmetros de atribuição
