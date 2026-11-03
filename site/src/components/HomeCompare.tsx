@@ -26,7 +26,7 @@ export default function HomeCompare({ offers, size, slug }: { offers: Offer[]; s
   return (
     <section className="showcase">
       <div className="showcase-head">
-        <h2>Compare até 3 pneus lado a lado</h2>
+        <h2>Compare lado a lado</h2>
         <p className="muted">Em cada medida, toque em <b>+</b> nos pneus que quiser e veja preço, diferença no jogo, vendedores e histórico. Abaixo, uma amostra real de {size}.</p>
       </div>
       <div className="compare demo">

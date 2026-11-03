@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { brandSummaries, brandLabel } from "@/lib/brands";
-import { mlItemsByBrand } from "@/lib/db";
+import { mlItemsByBrand, logoSlugs } from "@/lib/db";
 import { sizeFromSlug } from "@/lib/tireSize";
 
 export const revalidate = 86400;
@@ -41,46 +41,44 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
   const idx = b.index;
   const others = all.filter((x) => x.slug !== b.slug).slice(0, 6);
 
+  const pct = (r: number | null) => r == null ? null : r < 0.97 ? { t: `${Math.round((1 - r) * 100)}% abaixo`, c: "up" } : r > 1.03 ? { t: `${Math.round((r - 1) * 100)}% acima`, c: "down" } : { t: "na média", c: "" };
+  const ix = pct(idx);
+  const freePct = b.freePct;
+  const hasLogo = (await logoSlugs().catch(() => new Set<string>())).has(b.slug);
+
   return (
     <>
-      <section className="band"><div className="inner">
-        <p className="crumbs"><Link href="/">Início</Link> / <Link href="/marcas">Marcas</Link></p>
-        <h1>Pneus {b.label}</h1>
-        <p className="from">a partir de <strong>{brl(b.min)}</strong> por pneu <span>{b.items} anúncios em {b.sizes} medidas</span></p>
-        {idx != null ? <p className="uses">{idx < 0.97 ? `Costuma ficar ${Math.round((1 - idx) * 100)}% abaixo` : idx > 1.03 ? `Costuma ficar ${Math.round((idx - 1) * 100)}% acima` : "Fica na média"} do preço de mercado da medida. <Link href="/marcas">Comparar marcas</Link></p> : null}
+      <section className="hero"><div className="inner">
+        <p className="crumbs"><Link href="/">Início</Link> › <Link href="/marcas">Marcas</Link></p>
+        <div className="bhead">{hasLogo ? <img src={`/logos/${b.slug}`} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" /> : <span className="noimg" />}<div><h1>Pneus {b.label}</h1><span className="muted">{b.models} modelos · {b.sizes} medidas · {b.items} anúncios</span></div></div>
+        <div className="stats3">
+          <div><small>Preço vs. mercado</small><strong className={ix ? `rel ${ix.c}` : ""}>{ix ? ix.t : "—"}</strong></div>
+          <div><small>A partir de</small><strong>{brl(b.min)}</strong></div>
+          <div><small>Frete grátis</small><strong>{freePct}%</strong></div>
+        </div>
       </div></section>
       <main><div className="inner">
         <section>
-          <h2>Por medida</h2>
-          <p className="muted">Menor preço por pneu {b.label} em cada medida e como se compara à mediana da medida.</p>
+          <div className="sec-head"><h2>Por medida</h2><span className="hint">menor preço da marca</span></div>
           <ul className="bsizes">
-            {b.perSize.map((p) => (
-              <li key={p.size}>
-                <Link href={`/pneu/${slugOfSize(p.size)}?marca=${b.slug}`}>
-                  <span className="code small">{p.size}</span>
-                  <strong>{brl(p.min)}</strong>
-                  <span className="muted">{p.models} {p.models === 1 ? "modelo" : "modelos"}{p.rel != null ? `, ${p.rel < 0.97 ? `${Math.round((1 - p.rel) * 100)}% abaixo` : p.rel > 1.03 ? `${Math.round((p.rel - 1) * 100)}% acima` : "na média"}` : ""}</span>
-                </Link>
-              </li>
-            ))}
+            {b.perSize.map((p) => { const r = pct(p.rel); return (
+              <li key={p.size}><Link href={`/pneu/${slugOfSize(p.size)}?marca=${b.slug}`}><span className="code small">{p.size}</span><strong>{brl(p.min)}</strong><span className={`muted rel ${r?.c || ""}`}>{p.models} {p.models === 1 ? "modelo" : "modelos"}{r ? ` · ${r.t}` : ""}</span></Link></li>
+            ); })}
           </ul>
         </section>
 
         {models.size ? (
           <section>
-            <h2>Modelos {b.label}</h2>
-            <ul className="carlist">
+            <div className="sec-head"><h2>Modelos {b.label}</h2><span className="hint">do mais barato</span></div>
+            <ul className="olist" style={{ marginTop: 6 }}>
               {[...models.values()].sort((a, c) => a.min - c.min).slice(0, 30).map((m) => (
-                <li key={m.name}><b>{m.name}</b> <span>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`} por pneu, {m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></li>
+                <li key={m.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 14px", gap: 10 }}><span><b>{m.name}</b><span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></li>
               ))}
             </ul>
           </section>
         ) : null}
 
-        <section>
-          <h2>Outras marcas</h2>
-          <p className="years">{others.map((o) => <Link key={o.slug} href={`/marca/${o.slug}`}>{o.label}</Link>)}<Link href="/marcas">todas</Link></p>
-        </section>
+        <p className="years"><span>Comparar com:</span>{others.slice(0, 4).map((o) => <Link key={o.slug} href={`/marcas?sel=${b.slug},${o.slug}`}>{o.label}</Link>)}<Link href="/marcas">todas</Link></p>
       </div></main>
     </>
   );

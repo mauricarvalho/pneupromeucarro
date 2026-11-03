@@ -1,23 +1,22 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import VehiclePicker from "@/components/VehiclePicker";
 import Sidewall from "@/components/Sidewall";
-import CostCalculator from "@/components/CostCalculator";
-import { allVehiclePages, distinctSizes, pickerIndex, versionsFor, yearsOf } from "@/lib/vehicles";
-import { searchML } from "@/lib/ml";
-import Offers from "@/components/Offers";
 import SidewallPhoto from "@/components/SidewallPhoto";
+import CostCalculator from "@/components/CostCalculator";
+import { allVehiclePages, distinctSizes, versionsFor, yearsOf } from "@/lib/vehicles";
+import { searchML } from "@/lib/ml";
+import { sizeAvg30 } from "@/lib/db";
 
 export const revalidate = 86400;
-
 export const dynamicParams = false;
-export function generateStaticParams() {
-  return allVehiclePages();
-}
+export function generateStaticParams() { return allVehiclePages(); }
 
 type P = { marca: string; modelo: string; ano: string };
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
+const isRemold = (t: string) => /remold|recauchut|reform|recap/i.test(t);
+const slugOfSize = (s: string) => s.toLowerCase().replace(/[/ ]+/g, "-");
 
 const consumoPadrao = (m: string) => {
   const s = m.toLowerCase();
@@ -31,10 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<P> }): Prom
   const rows = versionsFor(marca, modelo, Number(ano));
   if (!rows.length) return {};
   const sizes = distinctSizes(rows).map((s) => s.canonical).join(", ");
-  return {
-    title: `Pneu do ${rows[0].marca} ${rows[0].modelo} ${ano}: medida original (${sizes})`,
-    description: `Medida de pneu original do ${rows[0].marca} ${rows[0].modelo} ${ano} por versão: ${sizes}. Qual serve no seu, como ler a etiqueta Inmetro e quanto cada pneu custa por km.`,
-  };
+  return { title: `Pneu do ${rows[0].marca} ${rows[0].modelo} ${ano}: medida original (${sizes}) e menor preço`, description: `Medida de pneu de fábrica do ${rows[0].marca} ${rows[0].modelo} ${ano} por versão: ${sizes}. Veja o menor preço por pneu hoje.` };
 }
 
 export default async function CarPage({ params }: { params: Promise<P> }) {
@@ -46,46 +42,69 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
   const years = yearsOf(marca, modelo);
   const v0 = rows[0];
   const main = sizes[0];
-  const offers = await searchML(main);
-
-  const priced = offers.filter((o) => o.price > 0).map((o) => o.price / o.quantity);
-  const min = priced.length ? Math.min(...priced) : 0;
-  const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  const [offers, avg30] = await Promise.all([searchML(main), sizeAvg30(main.canonical).catch(() => null)]);
+  const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title)).sort((a, b) => a.price / a.quantity - b.price / b.quantity);
+  const best = fresh[0] || offers.filter((o) => o.price > 0).sort((a, b) => a.price / a.quantity - b.price / b.quantity)[0];
+  const min = best ? best.price / best.quantity : 0;
+  const diff = avg30 && avg30.days >= 3 && min > 0 ? min - avg30.avg : null;
+  // 3 marcas mais baratas além da melhor
+  const byBrand = new Map<string, number>();
+  for (const o of fresh) if (o.brand && o.brand !== best?.brand) { const u = o.price / o.quantity; if (!byBrand.has(o.brand) || u < byBrand.get(o.brand)!) byBrand.set(o.brand, u); }
+  const minis = [...byBrand.entries()].sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const versionsOfMain = rows.filter((r) => r.medida_original === main.canonical).map((r) => r.versao.split(" / ")[0]);
+  const others = sizes.slice(1).map((s) => ({ s, versions: rows.filter((r) => r.medida_original === s.canonical).map((r) => r.versao.split(" / ")[0]) }));
 
   const faq = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
     { "@type": "Question", name: `Qual a medida do pneu do ${v0.marca} ${v0.modelo} ${ano}?`, acceptedAnswer: { "@type": "Answer", text: sizes.length === 1 ? `Todas as versões ${ano} usam ${sizes[0].canonical}.` : `Depende da versão: ${rows.map((r) => `${r.versao}: ${r.medida_original}`).join("; ")}.` } },
-    ...(min > 0 ? [{ "@type": "Question", name: `Quanto custa o pneu do ${v0.modelo} ${ano}?`, acceptedAnswer: { "@type": "Answer", text: `Pneus ${main.canonical} a partir de ${brl(min)} por pneu no Mercado Livre (${offers.length} anúncios, atualizado diariamente).` } }] : []),
+    ...(min > 0 ? [{ "@type": "Question", name: `Quanto custa o pneu do ${v0.modelo} ${ano}?`, acceptedAnswer: { "@type": "Answer", text: `Pneus ${main.canonical} a partir de ${brl(min)} por pneu (${offers.length} anúncios, atualizado diariamente).` } }] : []),
   ] };
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
-      <section className="band"><div className="inner">
-        <p className="crumbs"><Link href="/">Início</Link> / {v0.marca} / {v0.modelo}</p>
-        <h1>Pneu do {v0.marca} {v0.modelo} {ano}</h1>
-        <p className="code small">{sizes.map((x) => x.canonical).join("  ou  ")}</p>
-        {min > 0 ? <p className="from">a partir de <strong>{brl(min)}</strong> por pneu <span>{offers.length} anúncios de {main.canonical}</span></p> : null}
-        {sizes.length > 1 ? <p className="uses">A medida muda com a versão: confira a sua na tabela abaixo.</p> : null}
-        <VehiclePicker index={pickerIndex()} initial={{ marca: v0.marca, modelo, ano }} compact />
+      <section className="hero"><div className="inner">
+        <p className="crumbs"><Link href="/">Início</Link> › {v0.marca} › {v0.modelo}</p>
+        <h1>Pneu do {v0.modelo} {ano}</h1>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <span className="seal">{main.canonical}</span>
+          <span className="muted">medida de fábrica{versionsOfMain.length ? ` · versões ${[...new Set(versionsOfMain)].slice(0, 3).join(", ")}` : ""}</span>
+        </div>
+        {others.length ? <p className="years"><span>Outra versão?</span>{others.map(({ s, versions }) => <Link key={s.slug} href={`/pneu/${s.slug}`}>{[...new Set(versions)].slice(0, 2).join(", ")}: {s.canonical}</Link>)}</p> : null}
+        <p className="years"><span>Ano:</span>{years.map((yy) => <Link key={yy} href={`/carro/${marca}/${modelo}/${yy}`} aria-current={yy === y ? "page" : undefined}>{yy}</Link>)}</p>
       </div></section>
 
       <main><div className="inner">
-        <Suspense><Offers offers={offers} size={main.canonical} /></Suspense>
-        {sizes.length > 1 ? <p className="muted">Mostrando {main.canonical}. Outras medidas deste modelo: {sizes.slice(1).map((x, i) => <span key={x.slug}>{i > 0 ? ", " : ""}<Link href={`/pneu/${x.slug}`}>{x.canonical}</Link></span>)}.</p> : null}
-
-        {/* <PriceAlert size={main.canonical} min={min || undefined} /> — desligado por ora, até o e-mail (Resend) estar configurado */}
+        {best ? (
+          <>
+            <p className="muted" style={{ margin: 0 }}>Para {main.canonical} achamos <b style={{ color: "var(--fg)" }}>{offers.length} ofertas</b>, a partir de <b style={{ color: "var(--fg)" }}>{brl(min)} por pneu</b> ({brl(min * 4)} o jogo).{diff != null ? (diff < -2 ? ` Hoje está ${brl(-diff)} abaixo da média do mês.` : diff > 2 ? ` Hoje está ${brl(diff)} acima da média do mês.` : " Hoje está na média do mês.") : ""}</p>
+            <div className="bestcard">
+              <div className="bh"><span className="lbl">Melhor oferta hoje</span></div>
+              <div className="row">
+                {best.thumbnail ? <img src={best.thumbnail} alt="" /> : <span className="noimg" />}
+                <div className="what"><span className="brand">{cap(best.brand) || "Pneu"}</span><span className="title">{best.title.replace(new RegExp(`${main.canonical.replace(/[/ ]/g, "\\s*[/ ]?\\s*")}|\\bpneus?\\b|\\b${best.brand}\\b`, "gi"), " ").replace(/\s{2,}/g, " ").trim()}</span><span className="meta">{best.seller || "Mercado Livre"}{best.freeShipping ? " · frete grátis" : ""}</span></div>
+                <div className="price"><strong>{brl(min)}</strong><span>por pneu</span></div>
+              </div>
+              <Link className="go" href={`/pneu/${main.slug}`}>Ver as {offers.length} ofertas</Link>
+            </div>
+            {minis.length ? <div className="minis">{minis.map(([b, u]) => <Link key={b} href={`/pneu/${main.slug}?marca=${b.toLowerCase().replace(/\s+/g, "-")}`}><small>{cap(b)}</small><strong>{brl(u)}</strong></Link>)}</div> : null}
+          </>
+        ) : (
+          <div className="offers-empty"><h2>Ofertas de {main.canonical}</h2><p>Ainda não temos anúncios desta medida; buscamos novos todo dia. <Link href={`/pneu/${main.slug}`}>Ver a página da medida</Link>.</p></div>
+        )}
 
         <details className="fold" open={sizes.length > 1}>
           <summary>Medida por versão do {v0.modelo} {ano}</summary>
-          <div className="tablewrap">
-            <table>
-              <thead><tr><th>Versão</th><th>Anos</th><th>Original</th><th>Alternativa</th><th>Confiança</th></tr></thead>
-              <tbody>{rows.map((r, i) => (
-                <tr key={i}><td>{r.versao}{r.observacao ? <div className="muted">{r.observacao}</div> : null}</td><td>{r.anos}</td><td className="m">{r.medida_original}</td><td className="m">{r.medida_alternativa || "—"}</td><td><span className={`conf ${r.confianca}`}>{r.confianca}</span></td></tr>
-              ))}</tbody>
-            </table>
-          </div>
+          <div className="tablewrap"><table>
+            <thead><tr><th>Versão</th><th>Anos</th><th>Original</th><th>Alternativa</th><th>Confiança</th></tr></thead>
+            <tbody>{rows.map((r, i) => <tr key={i}><td>{r.versao}{r.observacao ? <div className="muted">{r.observacao}</div> : null}</td><td>{r.anos}</td><td className="m">{r.medida_original}</td><td className="m">{r.medida_alternativa || "—"}</td><td><span className={`conf ${r.confianca}`}>{r.confianca}</span></td></tr>)}</tbody>
+          </table></div>
           <p className="muted" style={{ marginTop: 10 }}>Alta: medida padrão documentada. Média: varia por versão ou ano, confira o manual. Baixa: em verificação. A confirmação definitiva é a lateral do pneu atual.</p>
+        </details>
+
+        <details className="fold">
+          <summary>Confira a medida na lateral do pneu atual</summary>
+          <SidewallPhoto size={main.canonical} />
+          <div style={{ display: "grid", gap: 12 }}>{sizes.map((x) => <Sidewall key={x.slug} size={x} />)}</div>
         </details>
 
         <details className="fold">
@@ -93,13 +112,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
           <CostCalculator width={main.width} rim={main.rim} defaultCons={consumoPadrao(v0.modelo)} sizeLabel={main.canonical} basePrice={min || undefined} />
         </details>
 
-        <details className="fold">
-          <summary>O que {main.canonical} quer dizer</summary>
-          <SidewallPhoto size={main.canonical} />
-          <div style={{ display: "grid", gap: 12 }}>{sizes.map((x) => <Sidewall key={x.slug} size={x} />)}</div>
-        </details>
-
-        <p className="years">Outros anos: {years.map((yy) => <Link key={yy} href={`/carro/${marca}/${modelo}/${yy}`} aria-current={yy === y ? "page" : undefined}>{yy}</Link>)}</p>
+        <p className="trust">Medida por versão: confira no manual ou na lateral do pneu atual. Ganhamos comissão da loja; seu preço não muda. <Link href="/como-ganhamos-dinheiro">Como funciona</Link></p>
       </div></main>
     </>
   );

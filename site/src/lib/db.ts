@@ -328,3 +328,29 @@ export async function lastCrawlRuns(n = 10) {
   await ensureSchema();
   return (await db`SELECT id, started_at, finished_at, items, priced, purged, errors FROM crawl_runs ORDER BY id DESC LIMIT ${n}`) as { id: number; started_at: string; finished_at: string; items: number; priced: number; purged: number; errors: number }[];
 }
+
+/** Anúncios cujo preço por pneu caiu nos últimos 7 dias (vs. o registro mais antigo dentro de 7 dias), maiores quedas primeiro. Pneu novo, medidas populares. */
+export async function priceDrops(limit = 8): Promise<(MlItemRow & { url: string | null; unit: number; before: number })[]> {
+  const db = sql();
+  if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT m.*, a.url, (m.price / NULLIF(m.quantity,0))::float AS unit, h.before
+                   FROM ml_items m
+                   JOIN LATERAL (SELECT (price / NULLIF(quantity,0))::float AS before FROM price_history WHERE item_id = m.item_id AND day >= CURRENT_DATE - 7 ORDER BY day ASC LIMIT 1) h ON true
+                   LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
+                   WHERE m.price > 0 AND m.thumbnail IS NOT NULL AND m.seen_at > now() - interval '7 days'
+                     AND m.title !~* 'remold|recauchut|reform|recap' AND m.size = ANY(${POPULAR})
+                     AND (m.price / NULLIF(m.quantity,0)) < h.before * 0.97
+                   ORDER BY (h.before - m.price / NULLIF(m.quantity,0)) DESC LIMIT ${limit}`) as (MlItemRow & { url: string | null; unit: number; before: number })[];
+}
+
+/** Média dos menores preços diários da medida nos últimos 30 dias e quantos dias de histórico há. */
+export async function sizeAvg30(size: string): Promise<{ avg: number; days: number } | null> {
+  const db = sql();
+  if (!db) return null;
+  await ensureSchema();
+  const r = (await db`SELECT AVG(dmin)::float AS avg, COUNT(*)::int AS days FROM (
+                        SELECT h.day, MIN(h.price / NULLIF(h.quantity,0)) AS dmin FROM price_history h JOIN ml_items m ON m.item_id = h.item_id
+                        WHERE m.size = ${size} AND h.day > CURRENT_DATE - 30 AND m.title !~* 'remold|recauchut|reform|recap' GROUP BY h.day) x`) as { avg: number | null; days: number }[];
+  return r[0]?.avg ? { avg: r[0].avg, days: r[0].days } : null;
+}

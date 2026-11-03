@@ -8,7 +8,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="adm">
       <aside className="adm-side">
-        <Link href="/admin" className="adm-brand">Admin</Link>
+        <Link href="/admin" className="adm-brand">Pneu pro Meu Carro <em>admin</em></Link>
         <AdminNav />
         <form action="/api/admin/logout" method="post"><button className="lnk" type="submit">sair</button></form>
       </aside>

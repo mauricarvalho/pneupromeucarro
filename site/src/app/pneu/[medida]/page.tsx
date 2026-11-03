@@ -3,22 +3,22 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Sidewall from "@/components/Sidewall";
+import SidewallPhoto from "@/components/SidewallPhoto";
 import CostCalculator from "@/components/CostCalculator";
 import Offers from "@/components/Offers";
-import SidewallPhoto from "@/components/SidewallPhoto";
+import PriceAlert from "@/components/PriceAlert";
 import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { searchML } from "@/lib/ml";
+import { sizeAvg30 } from "@/lib/db";
 import { getSite } from "@/lib/site";
 
 export const revalidate = 86400;
-
 export const dynamicParams = false;
-export function generateStaticParams() {
-  return allSizes().map((s) => ({ medida: s.slug }));
-}
+export function generateStaticParams() { return allSizes().map((s) => ({ medida: s.slug })); }
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const isRemold = (t: string) => /remold|recauchut|reform|recap/i.test(t);
 
 export async function generateMetadata({ params }: { params: Promise<{ medida: string }> }): Promise<Metadata> {
   const { medida } = await params;
@@ -42,69 +42,66 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
   const s = sizeFromSlug(medida);
   if (!s) notFound();
   const cars = vehiclesUsingSize(medida);
-  const offers = await searchML(s);
-  const priced = offers.filter((o) => o.price > 0).map((o) => o.price / o.quantity);
+  const [offers, avg30, site] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite()]);
+  const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title));
+  const priced = (fresh.length ? fresh : offers.filter((o) => o.price > 0)).map((o) => o.price / o.quantity);
   const min = priced.length ? Math.min(...priced) : 0;
-  const byModel = new Map<string, typeof cars>();
-  for (const c of cars) {
-    const k = `${c.marcaSlug}/${c.modeloSlug}`;
-    byModel.set(k, [...(byModel.get(k) || []), c]);
-  }
-  const models = [...byModel.entries()];
-  const site = await getSite();
   const max = priced.length ? Math.max(...priced) : 0;
+  const brands = new Set(offers.map((o) => o.brand).filter(Boolean)).size;
+  const byModel = new Map<string, typeof cars>();
+  for (const c of cars) { const k = `${c.marcaSlug}/${c.modeloSlug}`; byModel.set(k, [...(byModel.get(k) || []), c]); }
+  const models = [...byModel.entries()];
+  const diff = avg30 && avg30.days >= 3 && min > 0 ? min - avg30.avg : null;
+  const alerts = !!process.env.RESEND_API_KEY;
+
   const jsonLd = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Início", item: site.url },
-      { "@type": "ListItem", position: 2, name: "Medidas", item: `${site.url}/pneu` },
-      { "@type": "ListItem", position: 3, name: s.canonical, item: `${site.url}/pneu/${s.slug}` },
-    ] },
-    ...(priced.length ? [{ "@context": "https://schema.org", "@type": "Product", name: `Pneu ${s.canonical}`, description: `Pneus ${s.canonical} de ${[...new Set(offers.map((o) => o.brand).filter(Boolean))].slice(0, 6).map((b) => b.charAt(0) + b.slice(1).toLowerCase()).join(", ")}.`,
-      image: offers.find((o) => o.thumbnail)?.thumbnail, offers: { "@type": "AggregateOffer", priceCurrency: "BRL", lowPrice: min.toFixed(2), highPrice: max.toFixed(2), offerCount: priced.length, availability: "https://schema.org/InStock" } }] : []),
+      { "@type": "ListItem", position: 1, name: "Início", item: site.url }, { "@type": "ListItem", position: 2, name: "Medidas", item: `${site.url}/pneu` }, { "@type": "ListItem", position: 3, name: s.canonical, item: `${site.url}/pneu/${s.slug}` } ] },
+    ...(priced.length ? [{ "@context": "https://schema.org", "@type": "Product", name: `Pneu ${s.canonical}`, image: offers.find((o) => o.thumbnail)?.thumbnail,
+      offers: { "@type": "AggregateOffer", priceCurrency: "BRL", lowPrice: min.toFixed(2), highPrice: max.toFixed(2), offerCount: priced.length, availability: "https://schema.org/InStock" } }] : []),
   ];
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <section className="band"><div className="inner">
-        <p className="crumbs"><Link href="/">Início</Link> / <Link href="/pneu">Medidas</Link></p>
-        <h1 className="code">{s.width}/{s.aspect} R{s.rim}</h1>
-        {min > 0 ? (
-          <p className="from">a partir de <strong>{brl(min)}</strong> por pneu <span>{offers.length} anúncios</span></p>
-        ) : (
-          <p className="from"><span>{offers.length ? `${offers.length} anúncios` : "buscando anúncios"}</span></p>
-        )}
-        {models.length ? (
-          <p className="uses">Medida de fábrica do {models.slice(0, 4).map(([k, l], i) => <span key={k}>{i > 0 ? ", " : ""}<Link href={`/carro/${k}/${l[0].anoFim}`}>{l[0].marca} {l[0].modelo}</Link></span>)}{models.length > 4 ? ` e mais ${models.length - 4}` : ""}.</p>
-        ) : null}
+        <div className="ctx">
+          <small>{models.length ? `Medida de fábrica do ${models.slice(0, 2).map(([, l]) => `${l[0].marca} ${l[0].modelo}`).join(", ")}${models.length > 2 ? ` e mais ${models.length - 2}` : ""}` : "Medida de pneu"}</small>
+          <h1 className="code">{s.canonical}<Link href="/">trocar</Link></h1>
+        </div>
+        {min > 0 ? <p className="from"><small>a partir de</small><strong>{brl(min)}</strong></p> : null}
+      </div></section>
+
+      <section className="readout"><div className="inner">
+        {offers.length ? (
+          <p><b>{offers.length} ofertas{brands ? ` de ${brands} marcas` : ""}</b>, comparadas pelo preço por pneu.{" "}
+            {diff != null ? (diff < -2 ? <>Hoje está <b className="up">{brl(-diff)} abaixo</b> da média dos últimos {avg30!.days} dias: bom momento para comprar.</> : diff > 2 ? <>Hoje está <b className="down">{brl(diff)} acima</b> da média dos últimos {avg30!.days} dias; se puder, vale esperar.</> : <>Hoje está na média dos últimos {avg30!.days} dias.</>) : "Guardamos o preço todo dia; em alguns dias dizemos se vale comprar agora ou esperar."}
+          </p>
+        ) : <p>Ainda não temos ofertas desta medida. Buscamos novos anúncios todo dia.</p>}
       </div></section>
 
       <main><div className="inner">
-        <Suspense><Offers offers={offers} size={s.canonical} /></Suspense>
+        <Suspense><Offers offers={offers} size={s.canonical} alerts={alerts} /></Suspense>
 
-        {/* <PriceAlert size={s.canonical} min={min || undefined} /> — desligado por ora, até o e-mail (Resend) estar configurado */}
+        {alerts ? <div id="alerta"><PriceAlert size={s.canonical} min={min || undefined} /></div> : null}
+
+        {models.length ? (
+          <details className="fold">
+            <summary>Carros que usam {s.canonical}</summary>
+            <ul className="carlist">{models.map(([k, list]) => <li key={k}><Link href={`/carro/${k}/${list[0].anoFim}`}>{list[0].marca} {list[0].modelo}</Link><span>{Math.min(...list.map((c) => c.anoIni))} a {Math.max(...list.map((c) => c.anoFim))}, {[...new Set(list.map((c) => c.versao.split(" / ")[0]))].slice(0, 3).join(", ")}</span></li>)}</ul>
+          </details>
+        ) : null}
 
         <details className="fold">
           <summary>Quanto cada pneu {s.canonical} custa por km</summary>
           <CostCalculator width={s.width} rim={s.rim} sizeLabel={s.canonical} basePrice={min || undefined} />
         </details>
 
-        {models.length ? (
-          <details className="fold">
-            <summary>Carros que usam {s.canonical}</summary>
-            <ul className="carlist">
-              {models.map(([k, list]) => (
-                <li key={k}><Link href={`/carro/${k}/${list[0].anoFim}`}>{list[0].marca} {list[0].modelo}</Link> <span>{Math.min(...list.map((c) => c.anoIni))} a {Math.max(...list.map((c) => c.anoFim))}, {[...new Set(list.map((c) => c.versao.split(" / ")[0]))].slice(0, 3).join(", ")}</span></li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-
         <details className="fold">
-          <summary>O que {s.canonical} quer dizer</summary>
+          <summary>Confira a medida na lateral do pneu atual</summary>
           <SidewallPhoto size={s.canonical} />
           <Sidewall size={s} />
-          <p className="muted" style={{ marginTop: 12 }}>Índice de carga e velocidade (ex.: 88H) precisam ser iguais ou maiores que os do pneu atual. Medida diferente da original só com homologação do fabricante: muda velocímetro, ABS e consumo.</p>
+          <p className="muted" style={{ marginTop: 12 }}>Índice de carga e velocidade (ex.: 88H) precisam ser iguais ou maiores que os do pneu atual. Medida diferente da original só com homologação do fabricante.</p>
         </details>
       </div></main>
     </>

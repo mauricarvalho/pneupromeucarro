@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { BrandSummary } from "@/lib/brands";
 
@@ -10,6 +11,8 @@ const slugOfSize = (s: string) => s.toLowerCase().replace(/[/ ]+/g, "-");
 /** Comparador de marcas: tabela geral (índice de preço, cobertura) e lado a lado de até 3 marcas, medida a medida. */
 export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
   const [sel, setSel] = useState<string[]>([]);
+  const sp = useSearchParams();
+  useEffect(() => { const q = (sp.get("sel") || "").split(",").filter((x) => brands.some((b) => b.slug === x)).slice(0, 3); if (q.length) setSel(q); }, [sp, brands]);
   const [sort, setSort] = useState<"items" | "index" | "min">("items");
   const picked = brands.filter((b) => sel.includes(b.slug));
   const commonSizes = useMemo(() => {
@@ -43,7 +46,7 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
         </div>
       ) : <p className="hint">Toque em <b>+</b> em até 3 marcas para comparar lado a lado, medida a medida.</p>}
 
-      <div className="filters">
+      <div className="filters" style={{ alignItems: "center" }}>
         <label><span>Ordenar</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
             <option value="items">mais anúncios</option>
@@ -62,7 +65,7 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
               <span className="title">{b.models} modelos em {b.sizes} medidas, {b.items} anúncios</span>
               <span className="meta">{b.freePct}% com frete grátis</span>
             </Link>
-            <span className="price"><strong>{pct(b.index)}</strong><span className="per">vs. mercado</span><span className="kit">a partir de {brl(b.min)}</span></span>
+            <span className="price"><span className="kit">desde <b style={{ color: "var(--fg)" }}>{brl(b.min)}</b></span><span className={`idx ${b.index != null && b.index < 0.97 ? "up" : b.index != null && b.index > 1.03 ? "down" : ""}`} style={{ marginTop: 4 }}>{pct(b.index)}</span></span>
           </div>
         ))}
       </div>

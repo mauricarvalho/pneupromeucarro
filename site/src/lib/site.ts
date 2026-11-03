@@ -21,7 +21,7 @@ export async function getSite(): Promise<SiteConfig> {
     gsc: s.seo_gsc || "",
     ga4: s.seo_ga4 || "",
     noindexMin: Number(s.seo_noindex_min) || 5,
-    homeH1: s.seo_home_h1 || "Qual pneu serve no seu carro e onde está mais barato",
+    homeH1: s.seo_home_h1 || "Descubra o pneu do seu carro. Pague o menor preço por pneu.",
   };
   cache = { at: Date.now(), cfg };
   return cfg;

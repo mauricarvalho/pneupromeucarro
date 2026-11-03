@@ -14,7 +14,7 @@ export default async function Seo() {
           { key: "site_url", label: "URL canônica do site", placeholder: "https://pneupromeucarro.com.br", hint: "Base de canonical, sitemap e OG. Troque só quando o domínio próprio estiver resolvendo; para redirecionar o .vercel.app para cá, ligue REDIRECT_TO_SITE_URL=1 na Vercel." },
           { key: "seo_title", label: "Título padrão (home)", placeholder: "Pneu pro Meu Carro: medida certa e menor preço" },
           { key: "seo_description", label: "Descrição padrão", type: "textarea", placeholder: "Descubra a medida de pneu do seu carro e compare preços..." },
-          { key: "seo_home_h1", label: "Título da home (H1)", placeholder: "Qual pneu serve no seu carro e onde está mais barato" },
+          { key: "seo_home_h1", label: "Título da home (H1)", placeholder: "Descubra o pneu do seu carro. Pague o menor preço por pneu.", hint: "A parte depois do primeiro ponto fica em laranja." },
           { key: "seo_noindex_min", label: "noindex em medidas com menos de N anúncios", placeholder: "5", hint: "Evita que o Google veja páginas vazias como conteúdo fino. Vazio = 5." },
         ]} />
       </section>
