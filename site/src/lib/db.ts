@@ -196,3 +196,14 @@ export async function markNotified(ids: number[]) {
   if (!db || !ids.length) return;
   await db`UPDATE price_alerts SET notified_at = now() WHERE id = ANY(${ids})`;
 }
+
+/** Totais para o admin: anúncios vistos nos últimos 14 dias, com preço, medidas cobertas, produtos distintos (marca+título). */
+export async function inventoryStats(): Promise<{ items: number; priced: number; sizes: number; products: number; sellers: number }> {
+  const db = sql();
+  if (!db) return { items: 0, priced: 0, sizes: 0, products: 0, sellers: 0 };
+  await ensureSchema();
+  const r = (await db`SELECT COUNT(*)::int AS items, COUNT(*) FILTER (WHERE price > 0)::int AS priced, COUNT(DISTINCT size)::int AS sizes,
+                             COUNT(DISTINCT title)::int AS products, COUNT(DISTINCT seller)::int AS sellers
+                      FROM ml_items WHERE seen_at > now() - interval '14 days'`) as { items: number; priced: number; sizes: number; products: number; sellers: number }[];
+  return r[0];
+}
