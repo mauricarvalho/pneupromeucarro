@@ -3,6 +3,7 @@ import { inventoryStats, lastCrawlRuns, getSetting, getAffiliateLinks, pendingMl
 import { getAffiliateConfig } from "@/lib/affiliate";
 import { brandSummaries } from "@/lib/brands";
 import { allSizes } from "@/lib/vehicles";
+import { getGoogleConfig, gscReport, ga4Report } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ export default async function Painel() {
   const mlUser = await getSetting("ml_user_id");
   const mlExpires = Number((await getSetting("ml_expires_at")) || 0);
   const last = runs[0];
+  const g = await getGoogleConfig();
+  const [gsc, ga] = await Promise.all([gscReport(g).catch((e) => ({ error: String(e.message) })), ga4Report(g).catch((e) => ({ error: String(e.message) }))]);
   const sizes = allSizes();
   const bySize = new Map<string, number>();
   for (const p of pending) bySize.set(p.size, (bySize.get(p.size) || 0) + 1);
@@ -36,6 +39,23 @@ export default async function Painel() {
           <li><span>Último crawl</span><b>{last ? `${new Date(last.started_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}: ${last.items} anúncios, ${last.priced} com preço, ${last.purged} limpos, ${last.errors} erros` : "nenhum registrado ainda"}</b></li>
           <li><span>Variáveis</span><b>{ENV.map((k) => <span key={k} className={`pill ${process.env[k] ? "ok" : "no"}`}>{k}</span>)}</b></li>
         </ul>
+      </section>
+
+      <section className="adm-sec">
+        <h2>Google, últimos 28 dias</h2>
+        {!g.sa ? <p className="muted">Configure a conta de serviço em <Link href="/admin/google">Google</Link> para ver Search Console e GA4 aqui.</p> : null}
+        {gsc && "error" in gsc ? <p className="muted">Search Console: {gsc.error}</p> : gsc ? (
+          <>
+            <div className="adm-cards"><div><b>{gsc.totals.clicks}</b><span>cliques na busca</span></div><div><b>{gsc.totals.impressions}</b><span>impressões</span></div><div><b>{(gsc.totals.ctr * 100).toFixed(1)}%</b><span>CTR</span></div><div><b>{gsc.totals.position.toFixed(1)}</b><span>posição média</span></div></div>
+            <div className="tablewrap"><table><thead><tr><th>Consulta</th><th>Cliques</th><th>Impressões</th><th>Posição</th></tr></thead><tbody>{gsc.queries.map((q) => <tr key={q.keys[0]}><td>{q.keys[0]}</td><td>{q.clicks}</td><td>{q.impressions}</td><td>{q.position.toFixed(1)}</td></tr>)}</tbody></table></div>
+          </>
+        ) : null}
+        {ga && "error" in ga ? <p className="muted">GA4: {ga.error}</p> : ga ? (
+          <>
+            <div className="adm-cards"><div><b>{ga.rows.reduce((a, r) => a + r.sessions, 0)}</b><span>sessões</span></div><div><b>{ga.rows.reduce((a, r) => a + r.users, 0)}</b><span>usuários</span></div><div><b>{ga.offerClicks}</b><span>cliques em oferta</span></div></div>
+            <p className="muted">Por canal: {ga.rows.map((r) => `${r.channel} ${r.sessions}`).join(", ")}</p>
+          </>
+        ) : null}
       </section>
 
       <section className="adm-sec">

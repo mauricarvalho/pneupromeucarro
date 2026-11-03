@@ -4,6 +4,8 @@ import "./globals.css";
 
 import { getSite, SITE_DEFAULT } from "@/lib/site";
 import Script from "next/script";
+import Track from "@/components/Track";
+import { getGoogleConfig } from "@/lib/google";
 
 /** Mantido para sitemap/robots; a configuração viva vem de getSite(). */
 export const SITE = SITE_DEFAULT;
@@ -33,6 +35,7 @@ function Logo() {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const site = await getSite();
+  const g = await getGoogleConfig().catch(() => null);
   return (
     <html lang="pt-BR">
       <head>
@@ -40,7 +43,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=Azeret+Mono:wght@600;700&display=swap" />
       </head>
       <body>
-        {site.ga4 ? (<><Script src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`} strategy="afterInteractive" /><Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga4}',{anonymize_ip:true})`}</Script></>) : null}
+        {g?.gtm ? <Script id="gtm" strategy="afterInteractive">{`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${g.gtm}');`}</Script> : null}
+        {g?.adsId && !site.ga4 ? (<><Script src={`https://www.googletagmanager.com/gtag/js?id=${g.adsId}`} strategy="afterInteractive" /><Script id="ads" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${g.adsId}')`}</Script></>) : null}
+        <Track adsId={g?.adsId} adsLabel={g?.adsLabel} />
+        {site.ga4 ? (<><Script src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`} strategy="afterInteractive" /><Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga4}',{anonymize_ip:true});${g?.adsId ? `gtag('config','${g.adsId}');` : ""}`}</Script></>) : null}
         <header className="top">
           <div className="inner">
             <Link href="/" className="brand"><Logo />{SITE.name}</Link>

@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/campanhas", label: "Campanhas" },
   { href: "/admin/campanhas", label: "Campanhas" },
   { href: "/admin/seo", label: "SEO" },
+  { href: "/admin/google", label: "Google" },
   { href: "/admin/ia", label: "IA" },
   { href: "/admin/ia", label: "IA" },
   { href: "/admin/operacoes", label: "Operações" },
