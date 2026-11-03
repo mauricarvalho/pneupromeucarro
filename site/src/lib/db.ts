@@ -97,7 +97,7 @@ export async function linkedMlItemsBySize(size: string): Promise<(MlItemRow & { 
   await ensureSchema();
   return (await db`SELECT m.*, a.url FROM ml_items m JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.size = ${size} AND m.seen_at > now() - interval '14 days'
-                   ORDER BY (m.price / m.quantity) ASC NULLS LAST`) as (MlItemRow & { url: string })[];
+                   ORDER BY (m.price IS NULL OR m.price = 0), (m.price / NULLIF(m.quantity,0)) ASC NULLS LAST`) as (MlItemRow & { url: string })[];
 }
 
 export async function getSetting(key: string): Promise<string | null> {

@@ -46,7 +46,10 @@ export async function crawlML(size: TireSize, limit = 50): Promise<number> {
         // O programa de afiliados só gera link para ANÚNCIO (item do vendedor), não para a página de catálogo.
         if (!bb?.item_id) return; // sem vendedor ativo: não entra na fila
         const itemId = String(bb.item_id);
-        const itemUrl = `https://produto.mercadolivre.com.br/${itemId.replace(/^MLB/, "MLB-")}`;
+        // Preço, frete, vendedor e vendidos vêm do anúncio; o buy_box nem sempre traz price.
+        const it = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status`, { headers, cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+        if (it && it.status && it.status !== "active") return;
+        const itemUrl = it?.permalink || `https://produto.mercadolivre.com.br/${itemId.replace(/^MLB/, "MLB-")}`;
         const up = String(c.name).toUpperCase();
         const kit = /KIT\s*(\d)|(\d)\s*(?:PNEUS|UNID)/.exec(up);
         items.push({
@@ -54,17 +57,23 @@ export async function crawlML(size: TireSize, limit = 50): Promise<number> {
           size: size.canonical,
           title: c.name,
           brand: BRANDS.find((b) => up.includes(b)) || null,
-          price: bb?.price != null ? String(bb.price) : null,
+          price: it?.price != null ? String(it.price) : bb?.price != null ? String(bb.price) : null,
           quantity: kit ? Number(kit[1] || kit[2]) : 1,
-          free_shipping: !!bb?.shipping?.free_shipping,
+          free_shipping: !!(it?.shipping?.free_shipping ?? bb?.shipping?.free_shipping),
           permalink: itemUrl,
-          thumbnail: (d?.pictures?.[0]?.url || c.pictures?.[0]?.url || "").replace("http://", "https://") || null,
-          seller: bb?.seller_id ? String(bb.seller_id) : null,
-          sold: null,
+          thumbnail: (d?.pictures?.[0]?.url || c.pictures?.[0]?.url || it?.thumbnail || "").replace("http://", "https://") || null,
+          seller: it?.seller_id ? String(it.seller_id) : bb?.seller_id ? String(bb.seller_id) : null,
+          sold: it?.sold_quantity ?? null,
         });
       } catch { /* ignora produto com falha */ }
     }));
   }
+  const sellerIds = [...new Set(items.map((i) => i.seller).filter(Boolean))] as string[];
+  const names = new Map<string, string>();
+  await Promise.all(sellerIds.map(async (id) => {
+    try { const u = await fetch(`https://api.mercadolibre.com/users/${id}`, { headers, cache: "no-store" }).then((r) => (r.ok ? r.json() : null)); if (u?.nickname) names.set(id, u.nickname); } catch {}
+  }));
+  for (const i of items) if (i.seller && names.has(i.seller)) i.seller = names.get(i.seller)!;
   await upsertMlItems(items);
   return items.length;
 }

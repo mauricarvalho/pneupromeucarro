@@ -16,17 +16,16 @@ export default function OffersList({ offers, size }: { offers: Offer[]; size: st
       <p className="muted">{offers.length} anúncios, ordenados por preço por pneu. Preços e disponibilidade são da loja e podem mudar; atualizamos uma vez por dia.</p>
       <div className="offers">
         {offers.slice(0, 12).map((o) => {
-          const unit = o.price / o.quantity;
+          const unit = o.price > 0 ? o.price / o.quantity : 0;
           return (
             <a key={o.id} className="offer" href={o.url} rel="sponsored nofollow noopener" target="_blank">
               {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={120} height={120} /> : <span className="noimg" />}
               <span className="ot">
                 <b>{o.brand ? o.brand.charAt(0) + o.brand.slice(1).toLowerCase() + " · " : ""}{o.title}</b>
-                <span className="muted">{o.sold ? `${o.sold} vendidos` : "página do produto com todos os vendedores"}</span>
+                <span className="muted">{o.seller ? `vendido por ${o.seller}` : ""}{o.sold ? ` · ${o.sold} vendidos` : ""}</span>
               </span>
               <span className="op">
-                <strong>{brl(unit)}</strong>
-                <span className="muted">{o.quantity > 1 ? `por pneu · kit ${o.quantity} ${brl(o.price)}` : "por pneu"}{o.freeShipping ? " · frete grátis" : ""}</span>
+                {unit > 0 ? <><strong>{brl(unit)}</strong><span className="muted">{o.quantity > 1 ? `por pneu · kit ${o.quantity} ${brl(o.price)}` : "por pneu"}{o.freeShipping ? " · frete grátis" : ""}</span></> : <span className="muted">ver preço na loja</span>}
               </span>
             </a>
           );
