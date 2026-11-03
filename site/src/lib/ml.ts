@@ -1,7 +1,7 @@
 // Mercado Livre: busca pública por medida (para alimentar a fila de links) e leitura das ofertas já linkadas.
-// Regra: anúncio SEM link de afiliado não é exibido no site — nenhum clique sem comissão vai ao ar.
+// Anúncio sem link de afiliado ainda aparece (link direto): página vazia não converte; o link curto substitui o direto quando é gerado.
 import { parseTireSize, type TireSize } from "./tireSize";
-import { linkedMlItemsBySize, upsertMlItems, type MlItemRow } from "./db";
+import { mlItemsBySize, upsertMlItems, type MlItemRow } from "./db";
 import { getAccessToken } from "./mlAuth";
 
 export type Offer = {
@@ -15,6 +15,7 @@ export type Offer = {
   thumbnail: string;
   seller: string;
   sold?: number;
+  affiliate: boolean;
 };
 
 const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MICHELIN","DUNLOP","HANKOOK","KUMHO","YOKOHAMA","TOYO","NEXEN","MAXXIS","GENERAL","BFGOODRICH","COOPER","FALKEN","WESTLAKE","LINGLONG","TRIANGLE","SUNFULL","APLUS","DURABLE","XBRI","ITARO","ROADSTONE","SAILUN","GITI","LANDSAIL","DOUBLESTAR","GOODRIDE","HIFLY","KENDA","NANKANG","FORMULA","SEIBERLING","BARUM","SPEEDMAX","CACHLAND","JOYROAD","ROYAL BLACK","ANSU","HAIDA","AUSTONE","DELINTE","ATLAS","MINNELL","IRIS","WANLI","ROADX","GREMAX"];
@@ -78,10 +79,10 @@ export async function crawlML(size: TireSize, limit = 50): Promise<number> {
   return items.length;
 }
 
-/** Ofertas exibíveis: só as que têm link de afiliado. */
+/** Ofertas da medida, mais baratas por pneu primeiro. */
 export async function searchML(size: TireSize): Promise<Offer[]> {
   try {
-    const rows = await linkedMlItemsBySize(size.canonical);
+    const rows = await mlItemsBySize(size.canonical);
     return rows.map((r) => ({
       id: r.item_id,
       title: r.title,
@@ -89,10 +90,11 @@ export async function searchML(size: TireSize): Promise<Offer[]> {
       price: Number(r.price),
       quantity: r.quantity,
       freeShipping: r.free_shipping,
-      url: r.url,
+      url: r.url || r.permalink,
       thumbnail: r.thumbnail || "",
       seller: r.seller || "",
       sold: r.sold ?? undefined,
+      affiliate: !!r.url,
     }));
   } catch (e) {
     console.warn("ML offers falhou", e);

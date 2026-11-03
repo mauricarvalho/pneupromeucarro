@@ -91,13 +91,25 @@ export async function pendingMlItems(limit = 600): Promise<MlItemRow[]> {
                    ORDER BY array_position(${POPULAR}::text[], m.size) NULLS LAST, m.size, m.price ASC NULLS LAST LIMIT ${limit}`) as MlItemRow[];
 }
 
-export async function linkedMlItemsBySize(size: string): Promise<(MlItemRow & { url: string })[]> {
+/** Anúncios da medida vistos nos últimos 14 dias. `url` é o link de afiliado quando já foi gerado; senão null (a página usa o permalink). */
+export async function mlItemsBySize(size: string): Promise<(MlItemRow & { url: string | null })[]> {
   const db = sql();
   if (!db) return [];
   await ensureSchema();
-  return (await db`SELECT m.*, a.url FROM ml_items m JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
+  return (await db`SELECT m.*, a.url FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.size = ${size} AND m.seen_at > now() - interval '14 days'
-                   ORDER BY (m.price IS NULL OR m.price = 0), (m.price / NULLIF(m.quantity,0)) ASC NULLS LAST`) as (MlItemRow & { url: string })[];
+                     AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
+                   ORDER BY (m.price IS NULL OR m.price = 0), (m.price / NULLIF(m.quantity,0)) ASC NULLS LAST`) as (MlItemRow & { url: string | null })[];
+}
+
+/** Menor preço por pneu de cada medida (para a home e os chips). */
+export async function minPriceBySize(): Promise<Record<string, { price: number; n: number }>> {
+  const db = sql();
+  if (!db) return {};
+  await ensureSchema();
+  const rows = (await db`SELECT size, MIN(price / NULLIF(quantity,0))::float AS price, COUNT(*)::int AS n FROM ml_items
+                         WHERE price > 0 AND seen_at > now() - interval '14 days' GROUP BY size`) as { size: string; price: number; n: number }[];
+  return Object.fromEntries(rows.map((r) => [r.size, { price: r.price, n: r.n }]));
 }
 
 export async function getSetting(key: string): Promise<string | null> {

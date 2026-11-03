@@ -6,7 +6,7 @@ import Sidewall from "@/components/Sidewall";
 import CostCalculator from "@/components/CostCalculator";
 import { allVehiclePages, distinctSizes, pickerIndex, versionsFor, yearsOf } from "@/lib/vehicles";
 import { searchML } from "@/lib/ml";
-import OffersList from "@/components/OffersList";
+import Offers from "@/components/Offers";
 
 export const revalidate = 86400;
 
@@ -46,45 +46,49 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
   const main = sizes[0];
   const offers = await searchML(main);
 
+  const priced = offers.filter((o) => o.price > 0).map((o) => o.price / o.quantity);
+  const min = priced.length ? Math.min(...priced) : 0;
+  const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
   return (
     <>
-      <section className="hero"><div className="inner">
-        <p className="breadcrumb"><Link href="/">Início</Link> › {v0.marca} › {v0.modelo} › {ano}</p>
+      <section className="band"><div className="inner">
+        <p className="crumbs"><Link href="/">Início</Link> / {v0.marca} / {v0.modelo}</p>
         <h1>Pneu do {v0.marca} {v0.modelo} {ano}</h1>
-        <p className="lead">{sizes.length === 1 ? <>Todas as versões de {ano} usam <span className="m" style={{ color: "var(--on-asphalt)" }}>{sizes[0].canonical}</span>.</> : <>Em {ano} o {v0.modelo} usa {sizes.length} medidas conforme a versão. Confira qual é a sua na tabela.</>}</p>
-        <VehiclePicker index={pickerIndex()} initial={{ marca: v0.marca, modelo, ano }} />
+        <p className="code small">{sizes.map((x) => x.canonical).join("  ou  ")}</p>
+        {min > 0 ? <p className="from">a partir de <strong>{brl(min)}</strong> por pneu <span>{offers.length} anúncios de {main.canonical}</span></p> : null}
+        {sizes.length > 1 ? <p className="uses">A medida muda com a versão: confira a sua na tabela abaixo.</p> : null}
+        <VehiclePicker index={pickerIndex()} initial={{ marca: v0.marca, modelo, ano }} compact />
       </div></section>
+
       <main><div className="inner">
-        <section className="two">
-          <div>
-            <h2>Medida{sizes.length > 1 ? "s" : ""} de fábrica</h2>
-            <div style={{ display: "grid", gap: 12 }}>
-              {sizes.map((s) => <Sidewall key={s.slug} size={s} />)}
-            </div>
-            <div className="chips" style={{ marginTop: 12 }}>{sizes.map((s) => <Link key={s.slug} className="chip" href={`/pneu/${s.slug}`}>Ver pneus {s.canonical}</Link>)}</div>
+        <Offers offers={offers} size={main.canonical} />
+        {sizes.length > 1 ? <p className="muted">Mostrando {main.canonical}. Outras medidas deste modelo: {sizes.slice(1).map((x, i) => <span key={x.slug}>{i > 0 ? ", " : ""}<Link href={`/pneu/${x.slug}`}>{x.canonical}</Link></span>)}.</p> : null}
+
+        <details className="fold" open={sizes.length > 1}>
+          <summary>Medida por versão do {v0.modelo} {ano}</summary>
+          <div className="tablewrap">
+            <table>
+              <thead><tr><th>Versão</th><th>Anos</th><th>Original</th><th>Alternativa</th><th>Confiança</th></tr></thead>
+              <tbody>{rows.map((r, i) => (
+                <tr key={i}><td>{r.versao}{r.observacao ? <div className="muted">{r.observacao}</div> : null}</td><td>{r.anos}</td><td className="m">{r.medida_original}</td><td className="m">{r.medida_alternativa || "—"}</td><td><span className={`conf ${r.confianca}`}>{r.confianca}</span></td></tr>
+              ))}</tbody>
+            </table>
           </div>
-          <div>
-            <h2>Por versão</h2>
-            <div className="tablewrap">
-              <table>
-                <thead><tr><th>Versão</th><th>Anos</th><th>Original</th><th>Alternativa</th><th>Confiança</th></tr></thead>
-                <tbody>{rows.map((r, i) => (
-                  <tr key={i}><td>{r.versao}{r.observacao ? <div className="muted">{r.observacao}</div> : null}</td><td>{r.anos}</td><td className="m">{r.medida_original}</td><td className="m">{r.medida_alternativa || "—"}</td><td><span className={`conf ${r.confianca}`}>{r.confianca}</span></td></tr>
-                ))}</tbody>
-              </table>
-            </div>
-            <p className="muted" style={{ marginTop: 10 }}>Alta: medida padrão documentada. Média: varia por versão ou ano, confira o manual. Baixa: em verificação, use como ponto de partida. A confirmação definitiva é a lateral do pneu atual.</p>
-          </div>
-        </section>
+          <p className="muted" style={{ marginTop: 10 }}>Alta: medida padrão documentada. Média: varia por versão ou ano, confira o manual. Baixa: em verificação. A confirmação definitiva é a lateral do pneu atual.</p>
+        </details>
 
-        <OffersList offers={offers} size={main.canonical} />
+        <details className="fold">
+          <summary>Quanto cada pneu custa por km no {v0.modelo}</summary>
+          <CostCalculator width={main.width} rim={main.rim} defaultCons={consumoPadrao(v0.modelo)} sizeLabel={main.canonical} basePrice={min || undefined} />
+        </details>
 
-        <CostCalculator width={main.width} rim={main.rim} defaultCons={consumoPadrao(v0.modelo)} sizeLabel={main.canonical} />
+        <details className="fold">
+          <summary>O que {main.canonical} quer dizer</summary>
+          <div style={{ display: "grid", gap: 12 }}>{sizes.map((x) => <Sidewall key={x.slug} size={x} />)}</div>
+        </details>
 
-        <section>
-          <h2>Outros anos do {v0.modelo}</h2>
-          <div className="chips">{years.map((yy) => <Link key={yy} className="chip" href={`/carro/${marca}/${modelo}/${yy}`} aria-current={yy === y ? "page" : undefined}>{yy}</Link>)}</div>
-        </section>
+        <p className="years">Outros anos: {years.map((yy) => <Link key={yy} href={`/carro/${marca}/${modelo}/${yy}`} aria-current={yy === y ? "page" : undefined}>{yy}</Link>)}</p>
       </div></main>
     </>
   );

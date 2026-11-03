@@ -15,11 +15,12 @@ const YEARS = 3;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const brlKm = (v: number) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-export default function CostCalculator({ width, rim, defaultCons = 12, sizeLabel }: { width: number; rim: number; defaultCons?: number; sizeLabel: string }) {
+export default function CostCalculator({ width, rim, defaultCons = 12, sizeLabel, basePrice }: { width: number; rim: number; defaultCons?: number; sizeLabel: string; basePrice?: number }) {
   const [km, setKm] = useState(15000);
   const [cons, setCons] = useState(defaultCons);
   const [comb, setComb] = useState(6);
-  const basePerTire = 180 + width * 0.9 + rim * 22;
+  // Com anúncios reais, o "econômico" parte do menor preço por pneu encontrado; sem eles, estimativa pela medida.
+  const basePerTire = basePrice ? basePrice / 0.72 : 180 + width * 0.9 + rim * 22;
 
   const rows = TIERS.map((t) => {
     const kit = Math.round(basePerTire * t.factor * 4);
@@ -37,10 +38,7 @@ export default function CostCalculator({ width, rim, defaultCons = 12, sizeLabel
 
   return (
     <div className="calc">
-      <div>
-        <h2>Quanto cada pneu {sizeLabel} custa de verdade</h2>
-        <p className="muted">Preço de etiqueta engana: durabilidade e consumo de combustível mudam a conta. Ajuste para o seu uso.</p>
-      </div>
+      <p className="muted">Três faixas de pneu {sizeLabel}{basePrice ? ", partindo do menor preço encontrado hoje" : ""}. Durabilidade e combustível entram na conta; ajuste para o seu uso.</p>
       <div className="controls">
         <label className="ctrl"><span className="row"><span>Quanto você roda por ano</span><output>{km.toLocaleString("pt-BR")} km</output></span><input type="range" min={5000} max={40000} step={1000} value={km} onChange={(e) => setKm(+e.target.value)} /></label>
         <label className="ctrl"><span className="row"><span>Consumo do carro</span><output>{cons.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} km/l</output></span><input type="range" min={6} max={18} step={0.5} value={cons} onChange={(e) => setCons(+e.target.value)} /></label>
@@ -62,7 +60,7 @@ export default function CostCalculator({ width, rim, defaultCons = 12, sizeLabel
       <div className="verdict">
         <p>{cheap === best ? "Com esse uso, o mais barato também é o que compensa." : <>O mais barato de comprar custa <b>{brl(diff)} a mais</b> em {YEARS} anos que a linha média, somando trocas extras e combustível. {best.name === "Premium" ? "Com sua quilometragem, o premium se paga." : "O premium ainda não se paga com essa quilometragem."}</>}</p>
       </div>
-      <p className="example">Valores de exemplo para ilustrar o método: vida útil estimada por treadwear × {KM_PER_TREADWEAR} km (índice do fabricante, não padronizado entre marcas); consumo extra pela classe de rolamento da etiqueta Inmetro (até ~7% entre A e G). Quando as lojas estiverem conectadas, a tabela usa os pneus e preços reais.</p>
+      <p className="example">Estimativa: vida útil estimada por treadwear × {KM_PER_TREADWEAR} km (índice do fabricante, não padronizado entre marcas); consumo extra pela classe de rolamento da etiqueta Inmetro (até ~7% entre A e G).</p>
     </div>
   );
 }
