@@ -6,6 +6,7 @@ import PriceChart from "@/components/PriceChart";
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 const unitOf = (o: Offer) => (o.price > 0 ? o.price / o.quantity : 0);
+const isRemold = (o: Offer) => /remold|recauchut|reform|recap/i.test(o.title);
 
 /** Tira do título o que já está na linha (a medida, "pneu", "kit 4", a marca) e deixa o modelo. */
 const modelOf = (o: Offer, size: string) => {
@@ -151,7 +152,7 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
                 </button>
                 {g.items[0].thumbnail ? <img src={g.items[0].thumbnail} alt="" loading="lazy" width={56} height={56} /> : <span className="noimg" />}
                 <span className="what">
-                  <span className="brand">{cap(g.brand) || "Pneu"}</span>
+                  <span className="brand">{cap(g.brand) || "Pneu"}{g.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
                   <span className="title">{g.model}</span>
                   <span className="meta">{g.sellers === 1 ? "1 vendedor" : `${g.sellers} vendedores`}{g.items.some((o) => o.freeShipping) ? ", frete grátis" : ""}</span>
                 </span>

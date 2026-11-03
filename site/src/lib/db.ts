@@ -154,6 +154,7 @@ export async function topDeals(limit = 6): Promise<(MlItemRow & { url: string | 
                    WHERE m.price > 0 AND m.thumbnail IS NOT NULL AND m.seen_at > now() - interval '14 days'
                      AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
                      AND m.size = ANY(${POPULAR})
+                     AND m.title !~* 'remold|recauchut|reform|recap'
                    ORDER BY m.size, (m.price / NULLIF(m.quantity,0)) ASC
                    LIMIT ${limit * 3}`) as (MlItemRow & { url: string | null; unit: number })[]).sort((a, b) => a.unit - b.unit).slice(0, limit);
 }

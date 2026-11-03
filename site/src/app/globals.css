@@ -117,6 +117,7 @@ main .inner > * { min-width: 0; }
 .groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 28px 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 14px 14px 14px 8px; }
 .cmp { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--panel); color: var(--muted); font: inherit; font-weight: 700; font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
 .cmp.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tag { font-style: normal; font-family: var(--body); font-weight: 600; font-size: 11px; color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; }
 .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
 .compare { margin: 10px 0 12px; background: var(--panel); border: 2px solid var(--fg); border-radius: 10px; padding: 6px; }
 .offers > * { min-width: 0; }
@@ -195,8 +196,9 @@ main .inner > * { min-width: 0; }
 .deals a { display: grid; gap: 2px; justify-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-decoration: none; }
 .deals a:hover { border-color: var(--fg); }
 .deals img { width: 96px; height: 96px; object-fit: contain; background: #fff; border-radius: 4px; justify-self: center; margin-bottom: 6px; }
-.deals .b { font-family: var(--display); font-weight: 700; }
-.deals strong { font-family: var(--display); font-size: 22px; font-weight: 800; line-height: 1.1; }
+.deals .code.small { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.deals .b { font-family: var(--display); font-weight: 700; font-size: 15px; }
+.deals strong { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 1; background: var(--accent); color: var(--accent-ink); padding: 3px 8px; border-radius: 5px; margin-top: 4px; letter-spacing: -0.02em; }
 .deals .muted { font-size: 12px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
