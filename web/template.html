@@ -1,0 +1,195 @@
+<title>Pneu pro Meu Carro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: faixa escura de busca no topo (como um comparador de verdade), sidebar de filtros à esquerda em desktop, grade de cards de produto à direita. */
+:root{
+  --bg:#f5f6f8; --fg:#13161b; --muted:#64707f; --panel:#ffffff; --line:#e3e7ec; --line-strong:#c9d0d9;
+  --accent:#ff5a1f; --accent-dark:#d94a14; --accent-fg:#ffffff; --ink:#0f1720; --ink-fg:#ffffff; --ink-muted:#9aa7b5;
+  --good:#1f8a4c; --warn:#b8860b; --bad:#c62828; --shadow:0 6px 24px rgba(15,23,32,.08);
+  --display:"Sora",system-ui,sans-serif; --body:"Inter Tight",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1116;--fg:#eef1f5;--muted:#99a4b1;--panel:#171b22;--line:#262c36;--line-strong:#39424f;--accent:#ff6a33;--accent-dark:#ff7f50;--accent-fg:#0e1116;--ink:#05070a;--ink-fg:#f3f5f8;--ink-muted:#8a95a3;--good:#4fd184;--warn:#e6b84a;--bad:#ff7b7b;--shadow:0 6px 24px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--fg:#eef1f5;--muted:#99a4b1;--panel:#171b22;--line:#262c36;--line-strong:#39424f;--accent:#ff6a33;--accent-dark:#ff7f50;--accent-fg:#0e1116;--ink:#05070a;--ink-fg:#f3f5f8;--ink-muted:#8a95a3;--good:#4fd184;--warn:#e6b84a;--bad:#ff7b7b;--shadow:0 6px 24px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;padding-block:0 48px;padding-left:0;padding-right:0}
+.band{background:var(--ink);color:var(--ink-fg)}
+.inner{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header .inner{padding-block:22px 26px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.01em}
+.brand svg{width:30px;height:30px}
+.brand .tag{font-family:var(--body);font-weight:500;font-size:13px;color:var(--ink-muted);margin-left:6px}
+.search{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
+@media (max-width:760px){.search{grid-template-columns:1fr 1fr}.search .go{grid-column:1/-1}}
+.field{display:grid;gap:6px;min-width:0}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-muted);font-weight:600}
+.field select{font:inherit;font-weight:500;padding:11px 12px;border:1px solid #2b3440;background:#1a222c;color:var(--ink-fg);border-radius:8px;min-width:0;width:100%}
+.field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.go{font:inherit;font-weight:700;font-family:var(--display);background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:12px 20px;cursor:pointer}
+.go:hover{background:var(--accent-dark)}
+.demo{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-muted)}
+.demo b{background:#2b3440;color:var(--ink-fg);padding:2px 8px;border-radius:999px;font-weight:600;font-size:11px;letter-spacing:.04em}
+
+main .inner{padding-block:24px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px}
+@media (max-width:900px){main .inner{grid-template-columns:1fr}}
+aside{display:grid;gap:14px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.side{padding:16px;display:grid;gap:12px}
+.side h3{margin:0;font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:.02em}
+.ver{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.ver:first-of-type{border-top:0;padding-top:0}
+.ver b{font-weight:600}
+.ver .m{font-family:var(--mono);font-weight:600;font-size:14px}
+.conf{font-size:10px;text-transform:uppercase;letter-spacing:.08em;padding:1px 7px;border-radius:999px;font-weight:600;display:inline-block;margin-left:6px;vertical-align:middle}
+.conf.alta{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.conf.media{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.conf.baixa{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;font-weight:500;padding:6px 11px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.legend{font-size:12px;color:var(--muted);display:grid;gap:4px}
+
+section.results{display:grid;gap:28px;min-width:0}
+.rhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px}
+.rhead h2{margin:0;font-family:var(--display);font-size:24px;font-weight:800;letter-spacing:-.01em}
+.rhead .m{font-family:var(--mono);font-weight:600;font-size:20px;color:var(--accent-dark)}
+.rhead .n{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.p{position:relative;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;box-shadow:var(--shadow)}
+.p .pic{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 4%,var(--panel)),var(--panel));padding:18px 18px 6px;display:grid;place-items:center}
+.p canvas{width:150px;height:150px;max-width:100%}
+.p .body{padding:6px 18px 14px;display:grid;gap:8px}
+.p .brandname{font-family:var(--display);font-weight:700;font-size:16px;line-height:1.2}
+.p .model{color:var(--muted);font-size:13px}
+.p .store{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.p .store i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+.labels{display:flex;gap:6px;flex-wrap:wrap}
+.lb{display:inline-grid;grid-template-columns:auto auto;align-items:center;gap:6px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.lb .g{font-family:var(--mono);font-weight:600;color:var(--fg);font-size:12px}
+.lb .g.A,.lb .g.B{color:var(--good)} .lb .g.D,.lb .g.E{color:var(--bad)}
+.stars{color:var(--warn);font-size:12px;letter-spacing:1px}
+.stars small{color:var(--muted);letter-spacing:0;margin-left:4px}
+.why{font-size:12px;color:var(--muted);line-height:1.4}
+.p .foot{padding:12px 18px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.tablewrap{overflow-x:auto}.verdict table{min-width:560px}
+.price{font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:-.02em;line-height:1}
+.price small{display:block;font-family:var(--body);font-weight:500;font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:0}
+.btn{font:inherit;font-weight:700;font-family:var(--display);font-size:13px;background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:10px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--accent-dark)}
+.best{position:absolute;top:12px;left:12px;background:var(--good);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px}
+.rank{position:absolute;top:12px;right:12px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.empty{color:var(--muted);font-style:italic}
+.note{font-size:13px;color:var(--muted);max-width:68ch}
+.slider{display:grid;gap:4px}.sl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}.sl label{font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px}.sl output{font-family:var(--mono);font-weight:600;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.verdict{display:grid;gap:10px;padding:16px 18px;border-left:4px solid var(--accent)}
+.verdict h3{margin:0;font-family:var(--display);font-size:16px}
+.verdict table{width:100%;border-collapse:collapse;font-size:13px}
+.verdict th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+.verdict td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.verdict td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.verdict tr.win td{font-weight:600}
+.verdict .delta{color:var(--bad);font-weight:600}
+.verdict .save{color:var(--good);font-weight:600}
+.verdict p{margin:0;font-size:13px}
+.perkm{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1}
+.perkm small{display:block;font-family:var(--body);font-weight:500;font-size:11px;color:var(--muted);margin-top:4px}
+.sticker{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ink-fg);padding:10px 16px;border-radius:999px;font-size:13px;box-shadow:var(--shadow);max-width:90vw}
+</style>
+
+<header class="band"><div class="inner">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="16" cy="16" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M16 4v4M16 24v4M4 16h4M24 16h4"/></g></svg>Pneu pro Meu Carro<span class="tag">o pneu certo para o seu carro</span></div>
+  <form class="search" id="form">
+    <div class="field"><label for="marca">Marca</label><select id="marca"></select></div>
+    <div class="field"><label for="modelo">Modelo</label><select id="modelo"></select></div>
+    <div class="field"><label for="ano">Ano</label><select id="ano"></select></div>
+    <div class="field"><label for="perfil">Como você usa o carro</label>
+      <select id="perfil"><option value="cidade">Cidade, uso diário</option><option value="economia">Quero o mais barato</option><option value="chuva">Chove muito onde moro</option><option value="estrada">Estrada e viagens</option></select></div>
+    <button class="go" type="submit">Ver pneus</button>
+  </form>
+  <div class="demo"><b>DEMO</b> ofertas, preços e etiquetas são exemplos; nenhuma loja conectada ainda</div>
+</div></header>
+
+<main><div class="inner">
+  <aside>
+    <div class="card side"><h3>Versões e medida original</h3><div id="versions"></div></div>
+    <div class="card side"><h3>Seu uso (muda o custo por km)</h3>
+      <div class="slider"><div class="sl"><label for="km">Quanto roda por ano</label><output id="kmv">15.000 km</output></div><input type="range" id="km" min="5000" max="40000" step="1000" value="15000"></div>
+      <div class="slider"><div class="sl"><label for="cons">Consumo do carro</label><output id="consv">12,0 km/l</output></div><input type="range" id="cons" min="6" max="18" step="0.5" value="12"></div>
+      <div class="slider"><div class="sl"><label for="comb">Combustível</label><output id="combv">R$ 6,00/l</output></div><input type="range" id="comb" min="4" max="8" step="0.1" value="6"></div>
+      <p class="why" id="fuelnote"></p></div>
+    <div class="card side"><h3>Loja</h3><div class="chips" id="stores"></div></div>
+    <div class="card side"><h3>Etiqueta Inmetro</h3><div class="legend"><span><b>Rolamento</b> A–G: consumo de combustível</span><span><b>Molhado</b> A–G: distância de frenagem na chuva</span><span><b>Ruído</b> em dB: quanto menor, mais silencioso</span></div></div>
+  </aside>
+  <section class="results" id="results"></section>
+</div></main>
+
+<script>
+const CSV = `__CSV__`;
+const RE=/(?:^|[^\d])P?\s*(\d{3})\s*[\/x\s]\s*(\d{2,3})\s*(?:-|\s)?\s*(Z?R|D|B)?\s*(\d{2})(?:\s*C)?(?:\s*(\d{2,3})\s*([A-Z]{1,2}))?(?:\s*(XL|RF|RFT|ZP|SSR))?/i;
+function parseTireSize(t){if(!t)return null;const m=RE.exec(String(t).toUpperCase());if(!m)return null;const width=+m[1],aspect=+m[2],rim=+m[4];if(width<135||width>335||width%5)return null;if(aspect<25||aspect>85||aspect%5)return null;if(rim<12||rim>24)return null;const c=(m[3]||"R").replace("Z","");return{width,aspect,rim,canonical:`${width}/${aspect} ${c}${rim}`};}
+const rows=CSV.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith("#"));const header=rows.shift().split(";");
+const vehicles=rows.map(l=>{const c=l.split(";");const r=Object.fromEntries(header.map((h,i)=>[h,(c[i]||"").trim()]));r.sizes=[r.medida_original,r.medida_alternativa].filter(Boolean).map(parseTireSize).filter(Boolean);return r;});
+const yearsOf=v=>{const[a,b]=v.anos.split("-");return[+a,b==="atual"?2026:+b];};
+
+// [marca, linha, rolamento, molhado, ruído dB, cor, treadwear UTQG] — valores de exemplo
+const BRANDS=[["Firestone","F-600","C","C",71,"#c8102e",400],["Goodyear","Assurance","B","B",69,"#1c4ea1",460],["Pirelli","Cinturato P1","B","A",68,"#f2c400",420],["Westlake","Z-107","E","E",73,"#2a7a3b",280],["Continental","PowerContact 2","A","A",70,"#f4a300",500],["Bridgestone","Turanza T005","B","A",69,"#d8271b",480],["Dunlop","SP Touring R1","C","C",70,"#f6c400",380],["Hankook","Kinergy Eco2","A","B",68,"#e8551e",440],["Michelin","Primacy 4","A","A",69,"#2d62c7",520],["Kumho","Solus TA31","C","B",70,"#d23a2a",400]];
+// Penalidade de consumo por classe de rolamento, relativa à classe A (ordem de grandeza da etiqueta: A→G ≈ 7%)
+const FUEL_PENALTY={A:0,B:.012,C:.024,D:.036,E:.048,F:.06,G:.07};
+const KM_PER_TREADWEAR=115; // regra de bolso: treadwear × 100–130 km
+const CONSUMO_PADRAO=m=>{const s=m.toLowerCase();if(/s10|hilux|ranger|amarok|frontier|l200|toro|titano|trailblazer|sw4|pajero|commander/.test(s))return 9;if(/tracker|creta|t-cross|nivus|kicks|hr-v|compass|renegade|duster|captur|corolla cross|2008|aircross|cactus|tiggo|haval|taos|pulse|fastback|kardian|oroch|montana|strada|saveiro|ecosport|outlander|song|yuan|tucson|wr-v|hb20x/.test(s))return 10.5;if(/mobi|kwid|up!|onix|hb20|argo|polo|gol|ka\b|uno|celta|classic|march|etios|fit|city|yaris|dolphin|c3|208|cronos|virtus|voyage|fox|palio|siena|prisma|cobalt|sandero|logan|versa|fiesta/.test(s))return 13;return 12;};
+function costModel(o,s,km,cons,comb){const kit=o.price/(o.quantity||1)*4+(o.shipping||0);const life=o.treadwear*KM_PER_TREADWEAR;const fuelYear=km/cons*comb;const extraYear=fuelYear*FUEL_PENALTY[o.label.energy];const tirePerKm=kit/life;const fuelPerKm=extraYear/km;const perKm=tirePerKm+fuelPerKm;const years=3;const total=perKm*km*years;return{kit,life,extraYear,perKm,total,years,trocas:Math.max(1,Math.ceil(km*years/life))};}
+const STORES=[["Casas Bahia",0],["PneuStore",0],["Mercado Livre",29.9],["Amazon",0],["Magalu",19.9]];
+function offersFor(size){let seed=size.width*7+size.aspect*13+size.rim*17;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};const base=180+size.width*0.9+size.rim*22;const out=[];
+  for(let i=0;i<9;i++){const b=BRANDS[Math.floor(rnd()*BRANDS.length)],s=STORES[Math.floor(rnd()*STORES.length)];const kit=rnd()<0.3?4:1;const price=Math.round(base*(0.75+rnd()*0.7)*kit*100)/100;
+    out.push({id:`${i}`,store:s[0],brand:b[0],model:b[1],color:b[5],treadwear:b[6],price,shipping:s[1],quantity:kit,label:{energy:b[2],wetGrip:b[3],noiseDb:b[4]},reviews:{rating:3.6+rnd()*1.3,count:Math.floor(rnd()*400)}});}
+  return out;}
+const GRADE={A:1,B:.85,C:.7,D:.55,E:.4,F:.25,G:.1};
+const PROFILES={economia:{price:.6,energy:.2,wetGrip:.1,noise:0,reviews:.1},chuva:{price:.3,energy:.05,wetGrip:.45,noise:.05,reviews:.15},estrada:{price:.3,energy:.15,wetGrip:.25,noise:.2,reviews:.1},cidade:{price:.45,energy:.1,wetGrip:.25,noise:.05,reviews:.15}};
+const unitPrice=o=>(o.price+(o.shipping||0))/(o.quantity||1);
+// O componente "preço" do ranking usa o CUSTO POR KM (pneu + combustível extra), não o preço de etiqueta.
+function rankOffers(offers,profile,size,use){if(!offers.length)return[];const w=PROFILES[profile]||PROFILES.cidade;const costs=offers.map(o=>costModel(o,size,use.km,use.cons,use.comb));const p=costs.map(c=>c.perKm);const min=Math.min(...p),span=(Math.max(...p)-min)||1;const stickers=offers.map(unitPrice);const minSticker=Math.min(...stickers);
+  return offers.map((o,i)=>{const reasons=[];const ps=1-(p[i]-min)/span;const en=GRADE[o.label.energy],wet=GRADE[o.label.wetGrip];const noise=Math.max(0,Math.min(1,(75-o.label.noiseDb)/9));const r=o.reviews.rating,n=o.reviews.count;const rv=n>0?((r/5)*n+7)/(n+10):.7;
+    if(p[i]===min)reasons.push("menor custo por km");if(stickers[i]===minSticker&&p[i]!==min)reasons.push("mais barato na etiqueta, mas não por km");if(o.label.wetGrip==="A")reasons.push("melhor frenagem na chuva (A)");if(o.label.energy==="A")reasons.push("rolamento A: zero combustível extra");if(o.label.energy>="E")reasons.push(`rolamento ${o.label.energy}: +${brl(costs[i].extraYear)}/ano em combustível`);if(o.label.noiseDb<=68)reasons.push("silencioso");
+    return{offer:o,score:w.price*ps+w.energy*en+w.wetGrip*wet+w.noise*noise+w.reviews*rv,unitPrice:stickers[i],cost:costs[i],reasons};}).sort((a,b)=>b.score-a.score||a.cost.perKm-b.cost.perKm);}
+
+// Ilustração do pneu em canvas (substituída pela foto da loja quando houver datafeed)
+function drawTire(cv,brand,color){const c=cv.getContext("2d"),W=cv.width=300,H=cv.height=300,cx=W/2,cy=H/2;const dark=matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"||document.documentElement.dataset.theme==="dark";
+  c.clearRect(0,0,W,H);c.save();c.translate(cx,cy);
+  const g=c.createRadialGradient(-30,-40,20,0,0,140);g.addColorStop(0,"#3a3d42");g.addColorStop(1,"#121417");c.fillStyle=g;c.beginPath();c.arc(0,0,130,0,Math.PI*2);c.fill();
+  c.strokeStyle="#0a0b0d";c.lineWidth=3;for(let i=0;i<36;i++){const a=i*Math.PI/18;c.beginPath();c.moveTo(Math.cos(a)*112,Math.sin(a)*112);c.lineTo(Math.cos(a+.04)*130,Math.sin(a+.04)*130);c.stroke();}
+  c.strokeStyle="#5a5e66";c.lineWidth=1.5;c.beginPath();c.arc(0,0,118,0,Math.PI*2);c.stroke();c.beginPath();c.arc(0,0,100,0,Math.PI*2);c.stroke();
+  c.fillStyle=dark?"#2c3139":"#c9ced6";c.beginPath();c.arc(0,0,88,0,Math.PI*2);c.fill();
+  c.fillStyle=dark?"#1c2027":"#eef0f3";for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;c.beginPath();c.moveTo(Math.cos(a-.25)*78,Math.sin(a-.25)*78);c.lineTo(Math.cos(a)*30,Math.sin(a)*30);c.lineTo(Math.cos(a+.25)*78,Math.sin(a+.25)*78);c.closePath();c.fill();}
+  c.fillStyle=dark?"#3a414b":"#aab2bd";c.beginPath();c.arc(0,0,22,0,Math.PI*2);c.fill();
+  c.rotate(-Math.PI/2);c.fillStyle=color;c.font="700 15px Sora, sans-serif";const txt=brand.toUpperCase();const rad=108;const step=0.095;let ang=-(txt.length-1)*step/2;for(const ch of txt){c.save();c.rotate(ang);c.translate(0,-rad);c.textAlign="center";c.fillText(ch,0,0);c.restore();ang+=step;}
+  c.restore();}
+
+const $=id=>document.getElementById(id);const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const brlKm=v=>"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:3,maximumFractionDigits:3});
+const fmtKm=v=>v.toLocaleString("pt-BR")+" km";
+function useInputs(){return{km:+$("km").value,cons:+$("cons").value,comb:+$("comb").value};}
+function syncUseLabels(){const u=useInputs();$("kmv").textContent=fmtKm(u.km);$("consv").textContent=u.cons.toLocaleString("pt-BR",{minimumFractionDigits:1})+" km/l";$("combv").textContent=brl(u.comb)+"/l";$("fuelnote").textContent=`Você gasta ~${brl(u.km/u.cons*u.comb)} por ano em combustível. A classe de rolamento do pneu muda isso em até 7%.`;}
+const uniq=a=>[...new Set(a)];function fill(sel,opts,keep){const prev=sel.value;sel.innerHTML=opts.map(o=>`<option value="${o}">${o}</option>`).join("");if(keep&&opts.includes(prev))sel.value=prev;}
+let storeFilter=null;
+$("stores").innerHTML=`<button class="chip" type="button" data-s="" aria-pressed="true">Todas</button>`+STORES.map(s=>`<button class="chip" type="button" data-s="${s[0]}" aria-pressed="false">${s[0]}</button>`).join("");
+$("stores").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;storeFilter=b.dataset.s||null;[...$("stores").children].forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
+function init(){fill($("marca"),uniq(vehicles.map(v=>v.marca)));$("marca").value="Chevrolet";onMarca();}
+function onMarca(){const m=$("marca").value;fill($("modelo"),uniq(vehicles.filter(v=>v.marca===m).map(v=>v.modelo)));onModelo();}
+function onModelo(){const m=$("marca").value,mo=$("modelo").value;const ys=new Set();vehicles.filter(v=>v.marca===m&&v.modelo===mo).forEach(v=>{const[a,b]=yearsOf(v);for(let y=b;y>=a;y--)ys.add(y);});fill($("ano"),[...ys].sort((a,b)=>b-a).map(String),true);$("cons").value=CONSUMO_PADRAO(mo);render();}
+function stars(r){const f=Math.round(r);return "★".repeat(f)+"☆".repeat(5-f);}
+function verdictBlock(ranked,use){if(ranked.length<2)return"";const byKm=[...ranked].sort((a,b)=>a.cost.perKm-b.cost.perKm);const cheap=[...ranked].sort((a,b)=>a.unitPrice-b.unitPrice)[0];const best=byKm[0];const prem=[...ranked].sort((a,b)=>b.unitPrice-a.unitPrice)[0];const rowsSel=[...new Set([cheap,best,prem])];
+  const diff=cheap.cost.total-best.cost.total;
+  return`<div class="card verdict"><h3>Preço de etiqueta engana: a conta para ${fmtKm(use.km)}/ano, ${use.cons.toLocaleString("pt-BR")} km/l, combustível a ${brl(use.comb)}</h3><div class="tablewrap"><table><thead><tr><th>Pneu</th><th>Kit de 4</th><th>Vida estimada</th><th>Rolam.</th><th>Combustível extra/ano</th><th>Custo por km</th><th>Em ${best.cost.years} anos</th></tr></thead><tbody>${rowsSel.map(r=>`<tr class="${r===best?"win":""}"><td>${r.offer.brand} ${r.offer.model}<div class="why">${r===cheap?"mais barato na etiqueta":r===best?"menor custo real":"mais caro na etiqueta"}</div></td><td class="num">${brl(r.cost.kit)}</td><td class="num">${fmtKm(r.cost.life)}${r.cost.trocas>1?`<div class="why">${r.cost.trocas} trocas no período</div>`:""}</td><td class="num">${r.offer.label.energy}</td><td class="num">${r.cost.extraYear>0?"+"+brl(r.cost.extraYear):"—"}</td><td class="num">${brlKm(r.cost.perKm)}</td><td class="num">${brl(r.cost.total)}</td></tr>`).join("")}</tbody></table></div><p>${cheap===best?`Aqui o mais barato também é o que compensa.`:`O <b>${cheap.offer.brand} ${cheap.offer.model}</b> é o mais barato de comprar, mas custa <span class="delta">${brl(diff)} a mais</span> em ${best.cost.years} anos que o <b>${best.offer.brand} ${best.offer.model}</b>, somando durabilidade e combustível.`} <span class="why">Vida útil estimada pelo treadwear (índice do fabricante, não padronizado entre marcas) × ${KM_PER_TREADWEAR} km; consumo extra pela classe de rolamento da etiqueta Inmetro.</span></p></div>`;}
+function render(){syncUseLabels();const use=useInputs();const m=$("marca").value,mo=$("modelo").value,y=+$("ano").value,prof=$("perfil").value;
+  const rows=vehicles.filter(v=>v.marca===m&&v.modelo===mo&&(()=>{const[a,b]=yearsOf(v);return y>=a&&y<=b;})());
+  $("versions").innerHTML=rows.map(r=>`<div class="ver"><b>${r.versao}</b><span><span class="m">${r.medida_original}</span><span class="conf ${r.confianca}">${r.confianca}</span></span>${r.medida_alternativa?`<span class="why">alternativa homologada ${r.medida_alternativa}</span>`:""}${r.observacao?`<span class="why">${r.observacao}</span>`:""}</div>`).join("")||`<p class="empty">Nenhuma versão para esse ano.</p>`;
+  const sizes=new Map();rows.forEach(r=>r.sizes.forEach(s=>sizes.set(s.canonical,s)));
+  $("results").innerHTML=[...sizes.values()].map(s=>{let offers=offersFor(s);if(storeFilter)offers=offers.filter(o=>o.store===storeFilter);const ranked=rankOffers(offers,prof,s,use);
+    return`<div style="display:grid;gap:14px"><div class="rhead"><h2>${m} ${mo} ${y}</h2><span class="m">${s.canonical}</span><span class="n">${ranked.length} ofertas · ordenadas por custo real para "${$("perfil").selectedOptions[0].text.toLowerCase()}"</span></div>${verdictBlock(ranked,use)}<div class="grid">${ranked.map((r,i)=>{const o=r.offer;return`<article class="card p">${i===0?`<span class="best">Compensa mais</span>`:""}<span class="rank">#${i+1}</span><div class="pic"><canvas data-brand="${o.brand}" data-color="${o.color}" aria-label="${o.brand} ${o.model}"></canvas></div><div class="body"><div><div class="brandname">${o.brand} ${o.model}</div><div class="model">${s.canonical}${o.quantity===4?" · kit com 4":""} · treadwear ${o.treadwear}</div></div><div class="store"><i></i>${o.store}</div><div class="labels"><span class="lb">Rolam. <span class="g ${o.label.energy}">${o.label.energy}</span></span><span class="lb">Molhado <span class="g ${o.label.wetGrip}">${o.label.wetGrip}</span></span><span class="lb">Ruído <span class="g">${o.label.noiseDb} dB</span></span></div><div class="stars">${stars(o.reviews.rating)}<small>${o.reviews.rating.toFixed(1)} (${o.reviews.count})</small></div><div class="why">${r.reasons.join(" · ")||"sem destaque neste perfil"}</div></div><div class="foot"><div><div class="perkm">${brlKm(r.cost.perKm)}<small>por km · ${brl(r.cost.total)} em ${r.cost.years} anos · dura ~${fmtKm(r.cost.life)}</small></div><div class="sticker" style="margin-top:8px">${brl(r.unitPrice)} por pneu${o.shipping?` · frete ${brl(o.shipping)}`:" · frete grátis"}</div></div><button class="btn" type="button" data-toast="Demo: o link de afiliado entra quando a loja for conectada">Ver na loja</button></div></article>`;}).join("")||`<p class="empty">Nenhuma oferta nessa loja para esta medida.</p>`}</div></div>`;}).join("");
+  document.querySelectorAll("canvas[data-brand]").forEach(cv=>drawTire(cv,cv.dataset.brand,cv.dataset.color));}
+let toastT;document.addEventListener("click",e=>{const b=e.target.closest("[data-toast]");if(!b)return;let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";document.body.appendChild(t);}t.textContent=b.dataset.toast;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2500);});
+$("form").addEventListener("submit",e=>{e.preventDefault();render();});
+$("marca").addEventListener("change",onMarca);$("modelo").addEventListener("change",onModelo);$("ano").addEventListener("change",render);$("perfil").addEventListener("change",render);["km","cons","comb"].forEach(id=>$(id).addEventListener("input",render));
+init();
+</script>
