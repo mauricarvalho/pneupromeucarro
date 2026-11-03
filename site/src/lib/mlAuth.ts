@@ -7,11 +7,13 @@ const TOKEN_URL = "https://api.mercadolibre.com/oauth/token";
 type TokenResponse = { access_token: string; refresh_token: string; expires_in: number; user_id?: number };
 
 async function store(t: TokenResponse) {
-  const expiresAt = Date.now() + (t.expires_in - 300) * 1000; // margem de 5 min
+  if (!t.access_token) throw new Error(`ML oauth sem access_token: ${JSON.stringify(t)}`);
+  const expiresAt = Date.now() + ((t.expires_in || 21600) - 300) * 1000; // margem de 5 min
   await setSetting("ml_access_token", t.access_token);
-  await setSetting("ml_refresh_token", t.refresh_token);
+  // Sem offline_access a aplicação não recebe refresh_token; o token vale 6h e o admin pede nova autorização depois.
+  if (t.refresh_token) await setSetting("ml_refresh_token", t.refresh_token);
   await setSetting("ml_expires_at", String(expiresAt));
-  if (t.user_id) await setSetting("ml_user_id", String(t.user_id));
+  if (t.user_id != null) await setSetting("ml_user_id", String(t.user_id));
 }
 
 async function post(body: Record<string, string>): Promise<TokenResponse> {
