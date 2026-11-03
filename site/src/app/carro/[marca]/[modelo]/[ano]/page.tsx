@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import VehiclePicker from "@/components/VehiclePicker";
@@ -63,7 +64,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
       </div></section>
 
       <main><div className="inner">
-        <Offers offers={offers} size={main.canonical} />
+        <Suspense><Offers offers={offers} size={main.canonical} /></Suspense>
         {sizes.length > 1 ? <p className="muted">Mostrando {main.canonical}. Outras medidas deste modelo: {sizes.slice(1).map((x, i) => <span key={x.slug}>{i > 0 ? ", " : ""}<Link href={`/pneu/${x.slug}`}>{x.canonical}</Link></span>)}.</p> : null}
 
         {/* <PriceAlert size={main.canonical} min={min || undefined} /> — desligado por ora, até o e-mail (Resend) estar configurado */}

@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
 import { allSizes, allVehiclePages } from "@/lib/vehicles";
 import { SITE } from "./layout";
+import { brandSummaries } from "@/lib/brands";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
+  const brands = await brandSummaries().catch(() => []);
   return [
     { url: SITE.url, lastModified: now, priority: 1 },
     { url: `${SITE.url}/pneu`, lastModified: now, priority: 0.8 },
+    { url: `${SITE.url}/marcas`, lastModified: now, priority: 0.8 },
+    ...brands.map((b) => ({ url: `${SITE.url}/marca/${b.slug}`, lastModified: now, priority: 0.7 })),
     { url: `${SITE.url}/sobre`, lastModified: now, priority: 0.3 },
     { url: `${SITE.url}/como-ganhamos-dinheiro`, lastModified: now, priority: 0.3 },
     { url: `${SITE.url}/privacidade`, lastModified: now, priority: 0.2 },

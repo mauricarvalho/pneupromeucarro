@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Offer } from "@/lib/ml";
 import PriceChart from "@/components/PriceChart";
 
@@ -33,6 +34,11 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
   const [view, setView] = useState<View>("marcas");
   const [sort, setSort] = useState<Sort>("price");
   const [brand, setBrand] = useState("");
+  const sp = useSearchParams();
+  useEffect(() => {
+    const m = (sp.get("marca") || "").toUpperCase().replace(/-/g, " ");
+    if (m && offers.some((o) => o.brand === m)) setBrand(m);
+  }, [sp, offers]);
   const [freeOnly, setFreeOnly] = useState(false);
   const [newOnly, setNewOnly] = useState(true); // remold fora por padrão: comparar remold com novo engana
   const [compare, setCompare] = useState<string[]>([]); // chaves de grupo escolhidas para o lado a lado (até 3)

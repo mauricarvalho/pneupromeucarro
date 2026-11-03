@@ -191,6 +191,30 @@ main .inner > * { min-width: 0; }
 .how dt { font-family: var(--display); font-weight: 700; font-size: 16px; margin-bottom: 2px; }
 .how dd { margin: 0; color: var(--muted); font-size: 14px; }
 
+/* marcas */
+.btiles { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.btile { display: grid; grid-template-rows: 96px auto auto; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 12px; text-decoration: none; }
+.btile:hover { border-color: var(--fg); }
+.bimg { display: grid; place-items: center; background: #fff; border-radius: 6px; overflow: hidden; }
+.bimg img { max-width: 100%; max-height: 88px; object-fit: contain; }
+.bname { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -0.02em; line-height: 1.1; }
+.bmeta { font-size: 12px; color: var(--muted); }
+.bmeta b { color: var(--fg); }
+.bsizes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.bsizes a { display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; text-decoration: none; }
+.bsizes a:hover { border-color: var(--fg); }
+.bsizes .code.small { font-size: 13px; color: var(--muted); }
+.bsizes strong { font-family: var(--display); font-size: 20px; font-weight: 800; }
+.bsizes .muted { font-size: 12px; }
+.bcmp { display: grid; gap: 12px; }
+.bcmp .filters { position: static; border: 0; padding: 0; }
+.brow { display: grid; grid-template-columns: 28px 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px 12px 8px; border-bottom: 1px solid var(--line); }
+.brow:last-child { border-bottom: 0; }
+.brow .what { text-decoration: none; display: grid; gap: 2px; min-width: 0; }
+.brow img, .brow .noimg { width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 6px; border: 1px solid var(--line); }
+.brow .price strong { font-size: 16px; }
+.best-cell { background: var(--accent); padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+
 /* amostra do comparador na home */
 .showcase { display: grid; gap: 12px; justify-items: start; }
 .showcase .compare { width: 100%; margin: 0; }

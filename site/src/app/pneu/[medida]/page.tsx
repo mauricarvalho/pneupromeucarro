@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Sidewall from "@/components/Sidewall";
@@ -64,7 +65,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
       </div></section>
 
       <main><div className="inner">
-        <Offers offers={offers} size={s.canonical} />
+        <Suspense><Offers offers={offers} size={s.canonical} /></Suspense>
 
         {/* <PriceAlert size={s.canonical} min={min || undefined} /> — desligado por ora, até o e-mail (Resend) estar configurado */}
 

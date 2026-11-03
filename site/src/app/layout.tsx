@@ -39,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="brand"><Logo />{SITE.name}</Link>
             <nav>
               <Link href="/pneu">Medidas</Link>
+              <Link href="/marcas">Marcas</Link>
               <Link href="/sobre">Como funciona</Link>
               <Link href="/como-ganhamos-dinheiro">Como ganhamos dinheiro</Link>
             </nav>

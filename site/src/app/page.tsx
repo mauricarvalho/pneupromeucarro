@@ -1,10 +1,14 @@
 import Link from "next/link";
 import VehiclePicker from "@/components/VehiclePicker";
 import SizeSearch from "@/components/SizeSearch";
-import { allSizes, brands, loadVehicles, pickerIndex } from "@/lib/vehicles";
+import { allSizes, brands as carBrands, loadVehicles, pickerIndex } from "@/lib/vehicles";
 import { minPriceBySize, topDeals } from "@/lib/db";
 import SidewallPhoto from "@/components/SidewallPhoto";
 import HomeCompare from "@/components/HomeCompare";
+import BrandTile from "@/components/BrandTile";
+import { brandSummaries } from "@/lib/brands";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { searchML } from "@/lib/ml";
 import { sizeFromSlug } from "@/lib/tireSize";
 
@@ -32,6 +36,9 @@ export default async function Home() {
   const sizes = allSizes();
   const prices = await minPriceBySize().catch(() => ({}) as Record<string, { price: number; n: number }>);
   const deals = await topDeals(6).catch(() => []);
+  const brands = (await brandSummaries().catch(() => [])).slice(0, 12);
+  let logos = new Set<string>();
+  try { logos = new Set(readdirSync(join(process.cwd(), "public", "logos")).filter((f) => f.endsWith(".png")).map((f) => f.replace(/\.png$/, ""))); } catch {}
   const demoSize = sizeFromSlug("185-65-r15")!;
   const demoOffers = await searchML(demoSize);
   const tool = process.env.ML_MATT_TOOL;
@@ -49,7 +56,7 @@ export default async function Home() {
         <h1>Qual pneu serve no seu carro e onde está mais barato</h1>
         <VehiclePicker index={index} />
         <SizeSearch sizes={sizes.map((s) => ({ canonical: s.canonical, slug: s.slug }))} />
-        <p className="fine">{brands().length} marcas, {loadVehicles().length} versões, {sizes.length} medidas. Preços do Mercado Livre, atualizados todo dia.</p>
+        <p className="fine">{carBrands().length} marcas de carro, {loadVehicles().length} versões, {sizes.length} medidas. Preços do Mercado Livre, atualizados todo dia.</p>
       </div></section>
 
       <main><div className="inner">
@@ -70,6 +77,14 @@ export default async function Home() {
                 </li>
               ))}
             </ul>
+          </section>
+        ) : null}
+
+        {brands.length ? (
+          <section>
+            <h2>Por marca</h2>
+            <p className="muted">Todos os pneus da marca, por medida, e quanto ela costuma custar em relação ao mercado. <Link href="/marcas">Comparar marcas</Link></p>
+            <ul className="btiles">{brands.map((b) => <li key={b.slug}><BrandTile b={b} logos={logos} /></li>)}</ul>
           </section>
         ) : null}
 

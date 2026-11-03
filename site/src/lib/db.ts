@@ -234,3 +234,49 @@ export async function purgeStaleItems(): Promise<number> {
   const r = (await db`DELETE FROM ml_items WHERE price IS NULL OR price <= 0 OR seen_at < now() - interval '7 days' RETURNING item_id`) as { item_id: string }[];
   return r.length;
 }
+
+// ---- Marcas ----
+export type BrandSizeRow = { brand: string; size: string; min: number; models: number; items: number; free: number };
+
+/** Menor preço por pneu, modelos e anúncios de cada marca em cada medida (pneu novo, últimos 7 dias). */
+export async function brandSizeStats(): Promise<BrandSizeRow[]> {
+  const db = sql();
+  if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT brand, size, MIN(price / NULLIF(quantity,0))::float AS min, COUNT(DISTINCT title)::int AS models, COUNT(*)::int AS items,
+                          COUNT(*) FILTER (WHERE free_shipping)::int AS free
+                   FROM ml_items WHERE price > 0 AND brand IS NOT NULL AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap'
+                   GROUP BY brand, size`) as BrandSizeRow[];
+}
+
+/** Mediana do preço por pneu de cada medida (pneu novo), base do índice de preço das marcas. */
+export async function sizeMedians(): Promise<Record<string, number>> {
+  const db = sql();
+  if (!db) return {};
+  await ensureSchema();
+  const rows = (await db`SELECT size, percentile_cont(0.5) WITHIN GROUP (ORDER BY price / NULLIF(quantity,0))::float AS med
+                         FROM ml_items WHERE price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' GROUP BY size`) as { size: string; med: number }[];
+  return Object.fromEntries(rows.map((r) => [r.size, r.med]));
+}
+
+/** Uma foto por marca: o anúncio mais vendido da marca que tem imagem. */
+export async function brandThumbs(): Promise<Record<string, string>> {
+  const db = sql();
+  if (!db) return {};
+  await ensureSchema();
+  const rows = (await db`SELECT DISTINCT ON (brand) brand, thumbnail FROM ml_items
+                         WHERE brand IS NOT NULL AND thumbnail IS NOT NULL AND price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap'
+                         ORDER BY brand, sold DESC NULLS LAST`) as { brand: string; thumbnail: string }[];
+  return Object.fromEntries(rows.map((r) => [r.brand, r.thumbnail]));
+}
+
+/** Anúncios de uma marca (todas as medidas), mais baratos por pneu primeiro. */
+export async function mlItemsByBrand(brand: string): Promise<(MlItemRow & { url: string | null })[]> {
+  const db = sql();
+  if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT m.*, a.url FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
+                   WHERE m.brand = ${brand} AND m.price > 0 AND m.seen_at > now() - interval '7 days'
+                     AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
+                   ORDER BY (m.price / NULLIF(m.quantity,0)) ASC`) as (MlItemRow & { url: string | null })[];
+}
