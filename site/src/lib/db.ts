@@ -120,7 +120,7 @@ export async function minPriceBySize(): Promise<Record<string, { price: number; 
   if (!db) return {};
   await ensureSchema();
   const rows = (await db`SELECT size, MIN(price / NULLIF(quantity,0))::float AS price, COUNT(*)::int AS n FROM ml_items
-                         WHERE price > 0 AND seen_at > now() - interval '14 days' GROUP BY size`) as { size: string; price: number; n: number }[];
+                         WHERE price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' GROUP BY size`) as { size: string; price: number; n: number }[];
   return Object.fromEntries(rows.map((r) => [r.size, { price: r.price, n: r.n }]));
 }
 
@@ -148,16 +148,18 @@ export async function rejectItems(store: string, itemIds: string[], reason = "fo
 }
 
 /** Ofertas do dia: o anúncio mais barato (por pneu) de cada medida, com foto e preço, para a vitrine da home. */
-export async function topDeals(limit = 6): Promise<(MlItemRow & { url: string | null; unit: number })[]> {
+export async function topDeals(limit = 6, brands?: string[]): Promise<(MlItemRow & { url: string | null; unit: number })[]> {
   const db = sql();
   if (!db) return [];
   await ensureSchema();
+  const BR = brands && brands.length ? brands : null;
   return ((await db`SELECT DISTINCT ON (m.size) m.*, a.url, (m.price / NULLIF(m.quantity,0))::float AS unit
                    FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.price > 0 AND m.thumbnail IS NOT NULL AND m.seen_at > now() - interval '14 days'
                      AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
                      AND m.size = ANY(${POPULAR})
                      AND m.title !~* 'remold|recauchut|reform|recap'
+                     AND (${BR}::text[] IS NULL OR m.brand = ANY(${BR}::text[]))
                    ORDER BY m.size, (m.price / NULLIF(m.quantity,0)) ASC
                    LIMIT ${limit * 3}`) as (MlItemRow & { url: string | null; unit: number })[]).sort((a, b) => a.unit - b.unit).slice(0, limit);
 }
@@ -330,10 +332,11 @@ export async function lastCrawlRuns(n = 10) {
 }
 
 /** Anúncios cujo preço por pneu caiu nos últimos 7 dias (vs. o registro mais antigo dentro de 7 dias), maiores quedas primeiro. Pneu novo, medidas populares. */
-export async function priceDrops(limit = 8): Promise<(MlItemRow & { url: string | null; unit: number; before: number })[]> {
+export async function priceDrops(limit = 8, brands?: string[]): Promise<(MlItemRow & { url: string | null; unit: number; before: number })[]> {
   const db = sql();
   if (!db) return [];
   await ensureSchema();
+  const BR = brands && brands.length ? brands : null;
   return (await db`SELECT m.*, a.url, (m.price / NULLIF(m.quantity,0))::float AS unit, h.before
                    FROM ml_items m
                    JOIN LATERAL (SELECT (price / NULLIF(quantity,0))::float AS before FROM price_history WHERE item_id = m.item_id AND day >= CURRENT_DATE - 7 ORDER BY day ASC LIMIT 1) h ON true
@@ -341,6 +344,7 @@ export async function priceDrops(limit = 8): Promise<(MlItemRow & { url: string 
                    WHERE m.price > 0 AND m.thumbnail IS NOT NULL AND m.seen_at > now() - interval '7 days'
                      AND m.title !~* 'remold|recauchut|reform|recap' AND m.size = ANY(${POPULAR})
                      AND (m.price / NULLIF(m.quantity,0)) < h.before * 0.97
+                     AND (${BR}::text[] IS NULL OR m.brand = ANY(${BR}::text[]))
                    ORDER BY (h.before - m.price / NULLIF(m.quantity,0)) DESC LIMIT ${limit}`) as (MlItemRow & { url: string | null; unit: number; before: number })[];
 }
 

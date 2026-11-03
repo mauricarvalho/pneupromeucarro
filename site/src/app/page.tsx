@@ -10,6 +10,7 @@ import { searchML } from "@/lib/ml";
 import { getAffiliateConfig, mlAffiliateUrl } from "@/lib/affiliate";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { getSite } from "@/lib/site";
+import { KNOWN } from "@/lib/brandTier";
 
 export const revalidate = 86400;
 
@@ -28,8 +29,8 @@ export default async function Home() {
   const cars = [...seen.values()].sort((a, b) => a.marca.localeCompare(b.marca) || a.modelo.localeCompare(b.modelo));
   const [prices, drops, deals, brands, logos, cfg, site] = await Promise.all([
     minPriceBySize().catch(() => ({} as Record<string, { price: number; n: number }>)),
-    priceDrops(8).catch(() => []),
-    topDeals(6).catch(() => []),
+    priceDrops(8, KNOWN).catch(() => []),
+    topDeals(6, KNOWN).catch(() => []),
     brandSummaries().catch(() => []),
     logoSlugs().catch(() => new Set<string>()),
     getAffiliateConfig(),
@@ -96,7 +97,7 @@ export default async function Home() {
         {brands.length ? (
           <section>
             <h2>Marcas com mais ofertas</h2>
-            <ul className="btiles">{brands.slice(0, 6).map((b) => <li key={b.slug}><BrandTile b={b} logos={logos} /></li>)}</ul>
+            <ul className="btiles">{brands.slice(0, 5).map((b) => <li key={b.slug}><BrandTile b={b} logos={logos} /></li>)}</ul>
           </section>
         ) : null}
 

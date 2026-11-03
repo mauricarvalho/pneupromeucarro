@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Offer } from "@/lib/ml";
 import PriceChart from "@/components/PriceChart";
+import { brandTier, TIER_LABEL, sellerName } from "@/lib/brandTier";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
@@ -93,7 +94,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
             <div className="what">
               <span className="brand">{cap(best.brand) || "Pneu"}{best.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
               <span className="title">{best.model}</span>
-              <span className="meta">{best.items[0].seller || "Mercado Livre"}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
+              <span className="meta">{sellerName(best.items[0].seller)}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
             </div>
             <div className="price"><strong>{fmt(best.min)}</strong><span>{perSet ? "jogo de 4" : "por pneu"}</span></div>
           </div>
@@ -114,7 +115,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
                   {g.items[0].thumbnail ? <img src={g.items[0].thumbnail} alt="" loading="lazy" /> : <span className="noimg" />}
                   <span className="what">
                     <span className="brand">{cap(g.brand) || "Pneu"} {g.model}{g.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
-                    <span className="meta">{g.sellers === 1 ? "1 vendedor" : `${g.sellers} vendedores`}{g.items.some((o) => o.freeShipping) ? " · frete grátis" : ""}</span>
+                    <span className="meta">{TIER_LABEL[brandTier(g.brand)]} · {g.sellers === 1 ? "1 vendedor" : `${g.sellers} vendedores`}{g.items.some((o) => o.freeShipping) ? " · frete grátis" : ""}</span>
                     <Delta g={g} />
                   </span>
                   <span className="price">
@@ -147,7 +148,7 @@ function SellerRow({ o, fmt }: { o: Offer; fmt: (u: number) => string }) {
     <li>
       <a href={o.url} rel={o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">
         {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" /> : <span className="noimg" />}
-        <span className="what"><span className="brand">{o.seller || "Mercado Livre"}</span><span className="title">{o.title}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
+        <span className="what"><span className="brand">{sellerName(o.seller)}</span><span className="title">{o.title}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
         <span className="price">{unit > 0 ? <><strong>{fmt(unit)}</strong>{o.freeShipping ? <span className="ship">frete grátis</span> : <span className="per">frete à parte</span>}</> : <span className="per">ver preço</span>}</span>
       </a>
     </li>
@@ -166,7 +167,8 @@ function ComparePanel({ groups, perSet, onRemove, onClear }: { groups: Group[]; 
     { label: "Menor em 30 dias", cell: (g) => g.min30 != null ? <>{brl(g.min30 * mul)} <span className="muted">{g.min > g.min30 + 0.5 ? `(hoje +${brl((g.min - g.min30) * mul)})` : "(é hoje)"}</span></> : "—" },
     { label: "Tendência", cell: (g) => g.series.length > 1 ? <><PriceChart series={g.series} small /> <span className="muted">{g.delta7 != null ? `${g.delta7 > 0 ? "+" : ""}${brl(g.delta7)}` : ""}</span></> : "sem dados ainda" },
     { label: "Quem vende", cell: (g) => `${g.sellers} ${g.sellers === 1 ? "loja" : "lojas"}${g.max > g.min ? ` (${brl(g.min * mul)} a ${brl(g.max * mul)})` : ""}` },
-    { label: "Mais barato em", cell: (g) => g.items[0]?.seller || "Mercado Livre" },
+    { label: "Mais barato em", cell: (g) => sellerName(g.items[0]?.seller) },
+    { label: "Faixa", cell: (g) => TIER_LABEL[brandTier(g.brand)] },
     { label: "Frete grátis", cell: (g) => g.items.some((o) => o.freeShipping) ? "sim" : "não" },
     { label: "Vendidos", cell: (g) => { const n = g.items.reduce((a, o) => a + (o.sold || 0), 0); return n ? n.toLocaleString("pt-BR") : "—"; } },
   ];
