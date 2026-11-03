@@ -114,7 +114,27 @@ main .inner > * { min-width: 0; }
 .seg button[aria-pressed=true] { background: var(--fg); color: var(--bg); }
 .groups details { border-bottom: 1px solid var(--line); }
 .groups details:last-child { border-bottom: 0; }
-.groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px; }
+.groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 28px 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 14px 14px 14px 8px; }
+.cmp { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--panel); color: var(--muted); font: inherit; font-weight: 700; font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
+.cmp.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.compare { margin: 10px 0 12px; background: var(--panel); border: 2px solid var(--fg); border-radius: 10px; padding: 6px; }
+.offers > * { min-width: 0; }
+.compare .tablewrap { overflow-x: auto; }
+.compare table { min-width: 0; width: 100%; table-layout: fixed; font-size: 14px; }
+.compare th:first-child { width: 78px; padding-left: 8px; }
+.compare th, .compare td { padding: 8px 6px; word-wrap: break-word; }
+.compare thead th { vertical-align: top; background: transparent; }
+.compare .col { display: grid; gap: 2px; justify-items: start; }
+.compare thead img { width: 40px; height: 40px; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.compare .brand { font-family: var(--display); font-weight: 800; font-size: 14px; color: var(--fg); line-height: 1.15; }
+.compare .model { color: var(--fg); font-size: 12px; font-weight: 400; line-height: 1.25; }
+.compare tbody th { font-weight: 500; color: var(--muted); font-size: 12px; background: transparent; line-height: 1.25; }
+.compare td strong { font-family: var(--display); font-size: 19px; font-weight: 800; white-space: nowrap; }
+.compare td strong.win { background: var(--accent); padding: 1px 6px; border-radius: 4px; }
+.compare .lnk { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.go.small { padding: 8px 12px; font-size: 14px; }
+.compare .tablewrap { border: 0; }
 .groups summary::-webkit-details-marker { display: none; }
 .groups summary:hover { background: color-mix(in srgb, var(--fg) 3%, var(--panel)); }
 .groups details.best { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
@@ -130,7 +150,7 @@ main .inner > * { min-width: 0; }
 @media (max-width: 420px) { .sellers { padding-left: 12px; } }
 .offers .fine { padding: 10px 2px 0; }
 .offers-empty { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
-@media (max-width: 420px) { .olist a, .groups summary { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; padding: 12px; } .olist img, .olist .noimg { width: 56px; height: 56px; } .olist .price strong { font-size: 24px; } .olist .brand { font-size: 16px; } }
+@media (max-width: 420px) { .olist a { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; padding: 12px; } .groups summary { grid-template-columns: 26px 56px minmax(0, 1fr) auto; gap: 8px; padding: 12px 12px 12px 6px; } .olist img, .olist .noimg { width: 56px; height: 56px; } .olist .price strong { font-size: 24px; } .olist .brand { font-size: 16px; } }
 
 /* seções recolhidas */
 .fold { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }

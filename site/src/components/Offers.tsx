@@ -32,6 +32,7 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
   const [sort, setSort] = useState<Sort>("price");
   const [brand, setBrand] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
+  const [compare, setCompare] = useState<string[]>([]); // chaves de grupo escolhidas para o lado a lado (até 3)
 
   const brands = useMemo(() => {
     const c = new Map<string, number>();
@@ -57,9 +58,9 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
       g.items.push(o);
       m.set(k, g);
     }
-    const out = [...m.values()].map((g) => {
+    const out = [...m.entries()].map(([key, g]) => {
       const priced = g.items.filter((o) => unitOf(o) > 0).sort((a, b) => unitOf(a) - unitOf(b));
-      return { ...g, items: [...priced, ...g.items.filter((o) => unitOf(o) <= 0)], min: priced.length ? unitOf(priced[0]) : 0, max: priced.length ? unitOf(priced[priced.length - 1]) : 0, sellers: new Set(g.items.map((o) => o.seller || o.id)).size };
+      return { ...g, key, items: [...priced, ...g.items.filter((o) => unitOf(o) <= 0)], min: priced.length ? unitOf(priced[0]) : 0, max: priced.length ? unitOf(priced[priced.length - 1]) : 0, sellers: new Set(g.items.map((o) => o.seller || o.id)).size };
     });
     return out.sort((a, b) => {
       if (sort === "sold") return Math.max(...b.items.map((o) => o.sold || 0)) - Math.max(...a.items.map((o) => o.sold || 0));
@@ -133,11 +134,20 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
         </label>
       </div>
 
+      {view === "marcas" && compare.length > 0 ? (
+        <ComparePanel groups={groups.filter((g) => compare.includes(g.key))} onRemove={(k) => setCompare((c) => c.filter((x) => x !== k))} onClear={() => setCompare([])} />
+      ) : null}
+      {view === "marcas" && compare.length === 0 ? <p className="hint">Toque em <b>+</b> em até 3 pneus para comparar lado a lado.</p> : null}
+
       {view === "marcas" ? (
         <div className="olist groups">
           {groups.map((g, i) => (
-            <details key={`${g.brand}|${g.model}`} className={i === 0 && g.min > 0 ? "best" : ""}>
+            <details key={g.key} className={i === 0 && g.min > 0 ? "best" : ""}>
               <summary>
+                <button type="button" className={`cmp${compare.includes(g.key) ? " on" : ""}`} aria-pressed={compare.includes(g.key)} title="Comparar lado a lado"
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCompare((c) => c.includes(g.key) ? c.filter((k) => k !== g.key) : c.length >= 3 ? c : [...c, g.key]); }}>
+                  {compare.includes(g.key) ? "✓" : "+"}
+                </button>
                 {g.items[0].thumbnail ? <img src={g.items[0].thumbnail} alt="" loading="lazy" width={56} height={56} /> : <span className="noimg" />}
                 <span className="what">
                   <span className="brand">{cap(g.brand) || "Pneu"}</span>
@@ -164,5 +174,48 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
       {rows.length === 0 ? <p className="muted" style={{ padding: 16 }}>Nenhum anúncio com esse filtro.</p> : null}
       <p className="fine">Preços e frete são do Mercado Livre e podem mudar; atualizamos uma vez por dia. Parte dos links é de afiliado e nos paga comissão sem alterar o seu preço.</p>
     </section>
+  );
+}
+
+type Group = { key: string; brand: string; model: string; items: Offer[]; min: number; max: number; sellers: number };
+
+/** Lado a lado: cada pneu escolhido vira uma coluna; linhas são os critérios. A diferença é sempre contra o mais barato. */
+function ComparePanel({ groups, onRemove, onClear }: { groups: Group[]; onRemove: (k: string) => void; onClear: () => void }) {
+  const base = Math.min(...groups.filter((g) => g.min > 0).map((g) => g.min));
+  const rows: { label: string; cell: (g: Group) => React.ReactNode }[] = [
+    { label: "Por pneu", cell: (g) => g.min > 0 ? <strong className={g.min === base ? "win" : ""}>{brl(g.min)}</strong> : "—" },
+    { label: "4 pneus", cell: (g) => g.min > 0 ? brl(g.min * 4) : "—" },
+    { label: "Diferença", cell: (g) => g.min > 0 ? (g.min === base ? "mais barato" : `+${brl((g.min - base) * 4)} no jogo`) : "—" },
+    { label: "Vendedores", cell: (g) => `${g.sellers}${g.max > g.min ? ` (${brl(g.min)} a ${brl(g.max)})` : ""}` },
+    { label: "Loja", cell: () => "Mercado Livre" },
+    { label: "Vendedor (menor preço)", cell: (g) => g.items[0]?.seller || "—" },
+    { label: "Frete grátis", cell: (g) => g.items.some((o) => o.freeShipping) ? "sim" : "não" },
+    { label: "Vendidos", cell: (g) => { const n = g.items.reduce((a, o) => a + (o.sold || 0), 0); return n ? n.toLocaleString("pt-BR") : "—"; } },
+  ];
+  return (
+    <div className="compare" role="region" aria-label="Comparação lado a lado">
+      <div className="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th><button type="button" className="lnk" onClick={onClear}>limpar</button></th>
+              {groups.map((g) => (
+                <th key={g.key}><div className="col">
+                  {g.items[0]?.thumbnail ? <img src={g.items[0].thumbnail} alt="" width={40} height={40} /> : null}
+                  <span className="brand">{cap(g.brand) || "Pneu"}</span>
+                  <span className="model">{g.model}</span>
+                  <button type="button" className="lnk" onClick={() => onRemove(g.key)}>tirar</button>
+                </div></th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{groups.map((g) => <td key={g.key}>{r.cell(g)}</td>)}</tr>)}
+            <tr><th scope="row"></th>{groups.map((g) => <td key={g.key}>{g.items[0] ? <a className="go small" href={g.items[0].url} rel={g.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">Ver oferta</a> : null}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      {groups.length < 3 ? <p className="fine">Pode adicionar mais {3 - groups.length}.</p> : null}
+    </div>
   );
 }
