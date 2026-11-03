@@ -333,3 +333,8 @@ footer a { text-decoration: none; color: var(--on-asphalt); }
   .adm-main { padding: 16px 16px 48px; }
   .adm-list li { grid-template-columns: 1fr; gap: 2px; }
 }
+.creatives { display: flex; flex-wrap: wrap; gap: 14px; }
+.creatives figure { margin: 0; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.creatives img { width: 220px; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #1c1f22; }
+.adm-sec h3 { font-size: 15px; margin: 8px 0 4px; }
+.adm-sec ol.plain li, .adm-sec ul.plain li { margin-bottom: 3px; font-size: 14px; }

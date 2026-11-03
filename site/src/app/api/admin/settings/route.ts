@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { setSettings } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-const ALLOWED = /^(aff_|seo_|site_|home_)[a-z0-9_]+$/;
+const ALLOWED = /^(aff_|seo_|site_|home_|ai_)[a-z0-9_]+$/;
 
 export async function POST(req: Request) {
   const { entries } = await req.json().catch(() => ({}));

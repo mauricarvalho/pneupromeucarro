@@ -7,7 +7,11 @@ const ITEMS = [
   { href: "/admin/afiliados", label: "Afiliados e links" },
   { href: "/admin/links", label: "Fila de links ML" },
   { href: "/admin/marcas", label: "Marcas e logos" },
+  { href: "/admin/campanhas", label: "Campanhas" },
+  { href: "/admin/campanhas", label: "Campanhas" },
   { href: "/admin/seo", label: "SEO" },
+  { href: "/admin/ia", label: "IA" },
+  { href: "/admin/ia", label: "IA" },
   { href: "/admin/operacoes", label: "Operações" },
 ];
 
