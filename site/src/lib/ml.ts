@@ -1,6 +1,6 @@
 // Mercado Livre: busca pública por medida (para alimentar a fila de links) e leitura das ofertas já linkadas.
 // Anúncio sem link de afiliado ainda aparece (link direto): página vazia não converte; o link curto substitui o direto quando é gerado.
-import { parseTireSize, type TireSize } from "./tireSize";
+import { parseTireSize, kitQuantity, type TireSize } from "./tireSize";
 import { mlItemsBySize, upsertMlItems, priceHistoryBySize, type MlItemRow } from "./db";
 import { getAccessToken } from "./mlAuth";
 
@@ -65,7 +65,6 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
         if (productApi === null) productApi = dRes.status;
         const d = dRes.ok ? await dRes.json() : null;
         const up = String(c.name).toUpperCase();
-        const kit = /KIT\s*(\d)|(\d)\s*(?:PNEUS|UNID)/.exec(up);
         // Marca: atributo BRAND do catálogo é mais confiável que o título (que às vezes nem cita a marca).
         const attrBrand = String((d?.attributes || []).find((a: { id?: string }) => a.id === "BRAND")?.value_name || "").toUpperCase();
         const brand = BRANDS.find((b) => up.includes(b)) || (attrBrand && !/GEN[EÉ]RIC|SEM MARCA|RENAULT|CHEVROLET|FIAT|VOLKSWAGEN|HYUNDAI|TOYOTA|HONDA/.test(attrBrand) ? attrBrand : null);
@@ -89,9 +88,9 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
         for (const src of sources.slice(0, 5)) {
           const itemId = String(src.item_id);
           // Preço, frete, vendedor e vendidos: só chama /items se a fonte não trouxe preço (poupa chamadas e evita bloqueio).
-          let it: Src & { status?: string } | null = null;
+          let it: Src & { status?: string; title?: string } | null = null;
           if (src.price == null) {
-            const itRes = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status`, { headers, cache: "no-store" });
+            const itRes = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status,title`, { headers, cache: "no-store" });
             if (itemsApi === null) itemsApi = itRes.status;
             it = itRes.ok ? await itRes.json() : null;
           }
@@ -101,10 +100,11 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
           items.push({
             item_id: itemId,
             size: size.canonical,
-            title: c.name,
+            title: it?.title && kitQuantity(it.title) > kitQuantity(c.name) ? it.title : c.name,
             brand,
             price: price != null ? String(price) : null,
-            quantity: kit ? Number(kit[1] || kit[2]) : 1,
+            // Quantidade: título do vendedor manda (é onde "Kit 4" aparece); senão o nome do catálogo.
+            quantity: Math.max(kitQuantity(it?.title), kitQuantity(c.name)),
             free_shipping: !!(it?.shipping?.free_shipping ?? src.shipping?.free_shipping),
             permalink: itemUrl,
             thumbnail: thumb || it?.thumbnail?.replace("http://", "https://") || src.thumbnail?.replace("http://", "https://") || null,
@@ -118,6 +118,16 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   }
   // Só anúncios com preço entram: sem preço não serve para comparar e some do site.
   const priced = items.filter((i) => Number(i.price) > 0);
+  // Sanidade: kit não declarado no título. Se o preço "unitário" de um anúncio com quantity 1 for > 2,5× a mediana
+  // dos unitários da medida, é um jogo de 4 vendido como 1; se for < 40%, é 1 pneu marcado como kit. Corrige a quantidade.
+  const units = priced.map((i) => Number(i.price) / i.quantity).sort((a, b) => a - b);
+  const median = units.length ? units[Math.floor(units.length / 2)] : 0;
+  if (median > 0) for (const i of priced) {
+    const u = Number(i.price) / i.quantity;
+    if (i.quantity === 1 && u > median * 2.5 && u < median * 5.5) i.quantity = 4;
+    else if (i.quantity === 1 && u > median * 1.7 && u < median * 2.5 && /\bPAR\b|\b2\b/i.test(i.title)) i.quantity = 2;
+    else if (i.quantity > 1 && u < median * 0.4) i.quantity = 1;
+  }
   items.length = 0; items.push(...priced);
   const sellerIds = [...new Set(items.map((i) => i.seller).filter(Boolean))] as string[];
   const names = new Map<string, string>();

@@ -46,3 +46,18 @@ export function sizeFromSlug(slug: string): TireSize | null {
 export function overallDiameterMm(s: TireSize) {
   return s.rim * 25.4 + (2 * (s.width * s.aspect)) / 100;
 }
+
+/** Quantidade de pneus no anúncio, pelo título: "Kit 4 Pneus", "Jogo c/ 2", "4 Unidades", "x4", "Par"… Sem indicação: 1.
+ *  "Kit" sem número vale 4 só quando o título também diz "jogo"; senão fica 1 e a checagem por preço decide. */
+export function kitQuantity(title: string | null | undefined): number {
+  const t = String(title || "").toUpperCase().replace(/[()\[\]]/g, " ");
+  const pats = [
+    /\b(?:KIT|JOGO|COMBO|CONJUNTO)\b[^0-9]{0,14}?\b([1-8])\b/,     // Kit 4, Jogo c/ 2, Combo de 4
+    /\b([1-8])\s*(?:PNEUS?|UNID(?:ADES?)?|UN|PCS?|P[CÇ]S|PE[CÇ]AS)\b/, // 4 Pneus, 2 Unid, 4 Un
+    /\bX\s*([1-8])\b/,                                               // x4
+  ];
+  for (const re of pats) { const m = re.exec(t); if (m) return Number(m[1]); }
+  if (/\bPAR\b/.test(t)) return 2;
+  if (/\b(?:KIT|JOGO)\b/.test(t) && /\bJOGO\b/.test(t)) return 4;
+  return 1;
+}
