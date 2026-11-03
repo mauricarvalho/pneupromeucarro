@@ -43,17 +43,21 @@ export async function crawlML(size: TireSize, limit = 50): Promise<number> {
       try {
         const d = await fetch(`https://api.mercadolibre.com/products/${c.id}`, { headers, cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
         const bb = d?.buy_box_winner;
+        // O programa de afiliados só gera link para ANÚNCIO (item do vendedor), não para a página de catálogo.
+        if (!bb?.item_id) return; // sem vendedor ativo: não entra na fila
+        const itemId = String(bb.item_id);
+        const itemUrl = `https://produto.mercadolivre.com.br/${itemId.replace(/^MLB/, "MLB-")}`;
         const up = String(c.name).toUpperCase();
         const kit = /KIT\s*(\d)|(\d)\s*(?:PNEUS|UNID)/.exec(up);
         items.push({
-          item_id: c.id,
+          item_id: itemId,
           size: size.canonical,
           title: c.name,
           brand: BRANDS.find((b) => up.includes(b)) || null,
           price: bb?.price != null ? String(bb.price) : null,
           quantity: kit ? Number(kit[1] || kit[2]) : 1,
           free_shipping: !!bb?.shipping?.free_shipping,
-          permalink: d?.permalink || `https://www.mercadolivre.com.br/p/${c.id}`,
+          permalink: itemUrl,
           thumbnail: (d?.pictures?.[0]?.url || c.pictures?.[0]?.url || "").replace("http://", "https://") || null,
           seller: bb?.seller_id ? String(bb.seller_id) : null,
           sold: null,
