@@ -5,17 +5,30 @@ import type { Offer } from "@/lib/ml";
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 const unitOf = (o: Offer) => (o.price > 0 ? o.price / o.quantity : 0);
+
 /** Tira do título o que já está na linha (a medida, "pneu", "kit 4", a marca) e deixa o modelo. */
 const modelOf = (o: Offer, size: string) => {
   const re = new RegExp(`${size.replace(/[/ ]/g, "\\s*[/ ]?\\s*")}|\\bpneus?\\b|\\bkit\\s*(de\\s*)?\\d\\b|\\baro\\s*\\d+\\b${o.brand ? `|\\b${o.brand}\\b` : ""}`, "gi");
   return o.title.replace(re, " ").replace(/\s{2,}/g, " ").replace(/^[\s\-–,]+|[\s\-–,]+$/g, "") || o.title;
 };
+/** Chave de agrupamento marca+modelo: sem índice de carga/velocidade, sem palavras de anúncio, só as 2 primeiras palavras. */
+const modelKey = (o: Offer, size: string) =>
+  modelOf(o, size)
+    .toLowerCase()
+    .replace(/\b\d{2,3}[a-z]\b|\bxl\b|\brun\s*flat\b|\bnovo\b|\boriginal\b|\bpromo[çc][aã]o\b|\b(?:com|de|para)\b|[^a-z0-9 ]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter((w) => !/^\d+$/.test(w))
+    .slice(0, 2)
+    .join(" ");
 
 type Sort = "price" | "sold" | "brand";
+type View = "marcas" | "anuncios";
 
-/** Lista de ofertas da medida com ordenação e filtro por marca. Preço por pneu é o número principal;
- *  kit e frete ficam em apoio. Linhas, não cartões: comparação é leitura em coluna. */
+/** Comparador da medida. Visão "por pneu": um pneu (marca + modelo) por linha, com o menor preço entre todos os
+ *  vendedores e quantos vendem; abre para ver cada anúncio. Visão "anúncios": lista corrida ordenável. */
 export default function Offers({ offers, size }: { offers: Offer[]; size: string }) {
+  const [view, setView] = useState<View>("marcas");
   const [sort, setSort] = useState<Sort>("price");
   const [brand, setBrand] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
@@ -27,15 +40,33 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
   }, [offers]);
 
   const rows = useMemo(() => {
-    let r = offers.filter((o) => (!brand || o.brand === brand) && (!freeOnly || o.freeShipping));
-    r = [...r].sort((a, b) => {
+    const r = offers.filter((o) => (!brand || o.brand === brand) && (!freeOnly || o.freeShipping));
+    return [...r].sort((a, b) => {
       if (sort === "sold") return (b.sold || 0) - (a.sold || 0);
       if (sort === "brand") return (a.brand || "zz").localeCompare(b.brand || "zz") || unitOf(a) - unitOf(b);
-      const ua = unitOf(a) || Infinity, ub = unitOf(b) || Infinity;
-      return ua - ub;
+      return (unitOf(a) || Infinity) - (unitOf(b) || Infinity);
     });
-    return r;
   }, [offers, sort, brand, freeOnly]);
+
+  // Agrupa por marca+modelo; dentro do grupo, anúncios do mais barato ao mais caro.
+  const groups = useMemo(() => {
+    const m = new Map<string, { brand: string; model: string; items: Offer[] }>();
+    for (const o of rows) {
+      const k = `${o.brand || "?"}|${modelKey(o, size)}`;
+      const g = m.get(k) || { brand: o.brand, model: modelOf(o, size), items: [] };
+      g.items.push(o);
+      m.set(k, g);
+    }
+    const out = [...m.values()].map((g) => {
+      const priced = g.items.filter((o) => unitOf(o) > 0).sort((a, b) => unitOf(a) - unitOf(b));
+      return { ...g, items: [...priced, ...g.items.filter((o) => unitOf(o) <= 0)], min: priced.length ? unitOf(priced[0]) : 0, max: priced.length ? unitOf(priced[priced.length - 1]) : 0, sellers: new Set(g.items.map((o) => o.seller || o.id)).size };
+    });
+    return out.sort((a, b) => {
+      if (sort === "sold") return Math.max(...b.items.map((o) => o.sold || 0)) - Math.max(...a.items.map((o) => o.sold || 0));
+      if (sort === "brand") return (a.brand || "zz").localeCompare(b.brand || "zz") || (a.min || Infinity) - (b.min || Infinity);
+      return (a.min || Infinity) - (b.min || Infinity);
+    });
+  }, [rows, sort, size]);
 
   const cheapest = rows.find((o) => unitOf(o) > 0);
 
@@ -48,9 +79,39 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
     );
   }
 
+  const OfferRow = ({ o, best }: { o: Offer; best?: boolean }) => {
+    const unit = unitOf(o);
+    return (
+      <li className={best ? "best" : ""}>
+        <a href={o.url} rel={o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">
+          {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={56} height={56} /> : <span className="noimg" />}
+          <span className="what">
+            <span className="brand">{view === "marcas" ? (o.seller || "Mercado Livre") : cap(o.brand) || "Pneu"}</span>
+            <span className="title">{view === "marcas" ? o.title : modelOf(o, size)}</span>
+            <span className="meta">{view === "marcas" ? "" : (o.seller || "Mercado Livre")}{o.sold ? `${view === "marcas" ? "" : ", "}${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span>
+          </span>
+          <span className="price">
+            {unit > 0 ? (
+              <>
+                <strong>{brl(unit)}</strong>
+                <span className="per">por pneu</span>
+                <span className="kit">{o.quantity > 1 ? `kit de ${o.quantity}: ${brl(o.price)}` : `4 pneus: ${brl(unit * 4)}`}</span>
+                {o.freeShipping ? <span className="ship">frete grátis</span> : null}
+              </>
+            ) : <span className="per">ver preço</span>}
+          </span>
+        </a>
+      </li>
+    );
+  };
+
   return (
     <section className="offers" id="ofertas">
       <div className="filters" role="toolbar" aria-label="Ordenar e filtrar">
+        <div className="seg" role="group" aria-label="Visão">
+          <button type="button" aria-pressed={view === "marcas"} onClick={() => setView("marcas")}>Por pneu</button>
+          <button type="button" aria-pressed={view === "anuncios"} onClick={() => setView("anuncios")}>Todos os anúncios</button>
+        </div>
         <label>
           <span>Ordenar</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
@@ -72,34 +133,34 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
         </label>
       </div>
 
-      <ol className="olist">
-        {rows.map((o) => {
-          const unit = unitOf(o);
-          const best = o === cheapest;
-          return (
-            <li key={o.id} className={best ? "best" : ""}>
-              <a href={o.url} rel={o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">
-                {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={64} height={64} /> : <span className="noimg" />}
+      {view === "marcas" ? (
+        <div className="olist groups">
+          {groups.map((g, i) => (
+            <details key={`${g.brand}|${g.model}`} className={i === 0 && g.min > 0 ? "best" : ""}>
+              <summary>
+                {g.items[0].thumbnail ? <img src={g.items[0].thumbnail} alt="" loading="lazy" width={56} height={56} /> : <span className="noimg" />}
                 <span className="what">
-                  <span className="brand">{cap(o.brand) || "Pneu"}</span>
-                  <span className="title">{modelOf(o, size)}</span>
-                  <span className="meta">{o.seller ? `${o.seller}` : "Mercado Livre"}{o.sold ? `, ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span>
+                  <span className="brand">{cap(g.brand) || "Pneu"}</span>
+                  <span className="title">{g.model}</span>
+                  <span className="meta">{g.sellers === 1 ? "1 vendedor" : `${g.sellers} vendedores`}{g.items.some((o) => o.freeShipping) ? ", frete grátis" : ""}</span>
                 </span>
                 <span className="price">
-                  {unit > 0 ? (
+                  {g.min > 0 ? (
                     <>
-                      <strong>{brl(unit)}</strong>
+                      <strong>{brl(g.min)}</strong>
                       <span className="per">por pneu</span>
-                      <span className="kit">{o.quantity > 1 ? `kit de ${o.quantity}: ${brl(o.price)}` : `4 pneus: ${brl(unit * 4)}`}</span>
-                      {o.freeShipping ? <span className="ship">frete grátis</span> : null}
+                      <span className="kit">{g.max > g.min ? `até ${brl(g.max)}` : `4 pneus: ${brl(g.min * 4)}`}</span>
                     </>
                   ) : <span className="per">ver preço</span>}
                 </span>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
+              </summary>
+              <ol className="sellers">{g.items.map((o) => <OfferRow key={o.id} o={o} />)}</ol>
+            </details>
+          ))}
+        </div>
+      ) : (
+        <ol className="olist">{rows.map((o) => <OfferRow key={o.id} o={o} best={o === cheapest} />)}</ol>
+      )}
       {rows.length === 0 ? <p className="muted" style={{ padding: 16 }}>Nenhum anúncio com esse filtro.</p> : null}
       <p className="fine">Preços e frete são do Mercado Livre e podem mudar; atualizamos uma vez por dia. Parte dos links é de afiliado e nos paga comissão sem alterar o seu preço.</p>
     </section>

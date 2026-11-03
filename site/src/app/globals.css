@@ -97,6 +97,24 @@ main .inner > * { min-width: 0; }
 .olist .per { font-size: 12px; color: var(--muted); }
 .olist .kit { font-size: 12px; color: var(--muted); }
 .olist .ship { font-size: 12px; color: var(--good); font-weight: 600; }
+/* visão por pneu: um grupo marca+modelo por linha, abre para ver vendedores */
+.seg { flex: 1 1 100%; display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; align-self: stretch; }
+.seg button { flex: 1; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 10px; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--fg); color: var(--bg); }
+.groups details { border-bottom: 1px solid var(--line); }
+.groups details:last-child { border-bottom: 0; }
+.groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; }
+.groups summary::-webkit-details-marker { display: none; }
+.groups summary:hover { background: color-mix(in srgb, var(--fg) 3%, var(--panel)); }
+.groups details.best { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+.groups details[open] summary { border-bottom: 1px dashed var(--line-strong); }
+.sellers { list-style: none; margin: 0; padding: 0 0 0 24px; background: color-mix(in srgb, var(--fg) 2%, var(--panel)); }
+.sellers li { border-bottom: 1px solid var(--line); }
+.sellers li:last-child { border-bottom: 0; }
+.sellers a { padding: 10px 14px; }
+.sellers .brand { font-size: 14px; }
+.sellers .price strong { font-size: 18px; }
+@media (max-width: 420px) { .groups summary { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; } .sellers { padding-left: 12px; } }
 .offers .fine { padding: 10px 2px 0; }
 .offers-empty { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
 @media (max-width: 420px) { .olist a { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; } .olist img, .olist .noimg { width: 48px; height: 48px; } .olist .price strong { font-size: 19px; } .olist .title { -webkit-line-clamp: 2; } }
