@@ -152,6 +152,17 @@ main .inner > * { min-width: 0; }
 .offers-empty { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
 @media (max-width: 420px) { .olist a { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; padding: 12px; } .groups summary { grid-template-columns: 26px 56px minmax(0, 1fr) auto; gap: 8px; padding: 12px 12px 12px 6px; } .olist img, .olist .noimg { width: 56px; height: 56px; } .olist .price strong { font-size: 24px; } .olist .brand { font-size: 16px; } }
 
+/* histórico de preço */
+.spark { display: block; color: var(--fg); margin-top: 4px; }
+.olist .price .spark { justify-self: end; }
+.hist { padding: 12px 14px 4px; }
+.hist h3 { font-size: 14px; margin-bottom: 6px; }
+.chart { margin: 0; display: grid; gap: 4px; }
+.chart svg { width: 100%; height: 120px; display: block; }
+.chart figcaption { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; font-size: 12px; color: var(--muted); align-items: start; }
+.chart figcaption span:nth-child(2) { text-align: center; min-width: 0; }
+.compare td .spark { display: inline-block; vertical-align: middle; width: 80px; height: 24px; }
+
 /* seções recolhidas */
 .fold { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .fold summary { cursor: pointer; padding: 14px 16px; font-family: var(--display); font-weight: 700; font-size: 17px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }

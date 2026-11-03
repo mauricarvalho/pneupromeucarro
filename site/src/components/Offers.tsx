@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import type { Offer } from "@/lib/ml";
+import PriceChart from "@/components/PriceChart";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
@@ -160,10 +161,17 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
                       <strong>{brl(g.min)}</strong>
                       <span className="per">por pneu</span>
                       <span className="kit">{g.max > g.min ? `até ${brl(g.max)}` : `4 pneus: ${brl(g.min * 4)}`}</span>
+                      {groupSeries(g.items).length > 1 ? <PriceChart series={groupSeries(g.items)} small /> : null}
                     </>
                   ) : <span className="per">ver preço</span>}
                 </span>
               </summary>
+              {groupSeries(g.items).length > 0 ? (
+                <div className="hist">
+                  <h3>Menor preço por dia</h3>
+                  {groupSeries(g.items).length > 1 ? <PriceChart series={groupSeries(g.items)} label={`Histórico do ${cap(g.brand)} ${g.model}`} /> : <p className="muted">Começamos a acompanhar hoje: {brl(groupSeries(g.items)[0].p)}. A curva aparece a partir do segundo dia.</p>}
+                </div>
+              ) : null}
               <ol className="sellers">{g.items.map((o) => <OfferRow key={o.id} o={o} />)}</ol>
             </details>
           ))}
@@ -179,6 +187,20 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
 
 type Group = { key: string; brand: string; model: string; items: Offer[]; min: number; max: number; sellers: number };
 
+/** Menor preço do dia entre os anúncios do grupo (como o comprador veria "o mais barato daquele pneu" naquele dia). */
+function groupSeries(items: Offer[]): { d: string; p: number }[] {
+  const byDay = new Map<string, number>();
+  for (const o of items) for (const h of o.history || []) byDay.set(h.d, Math.min(byDay.get(h.d) ?? Infinity, h.p));
+  return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, p]) => ({ d, p }));
+}
+const stats30 = (s: { d: string; p: number }[]) => {
+  const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const w = s.filter((x) => x.d >= cut);
+  if (!w.length) return null;
+  const ps = w.map((x) => x.p);
+  return { min: Math.min(...ps), max: Math.max(...ps), first: w[0].p, last: w[w.length - 1].p, days: w.length };
+};
+
 /** Lado a lado: cada pneu escolhido vira uma coluna; linhas são os critérios. A diferença é sempre contra o mais barato. */
 function ComparePanel({ groups, onRemove, onClear }: { groups: Group[]; onRemove: (k: string) => void; onClear: () => void }) {
   const base = Math.min(...groups.filter((g) => g.min > 0).map((g) => g.min));
@@ -186,9 +208,11 @@ function ComparePanel({ groups, onRemove, onClear }: { groups: Group[]; onRemove
     { label: "Por pneu", cell: (g) => g.min > 0 ? <strong className={g.min === base ? "win" : ""}>{brl(g.min)}</strong> : "—" },
     { label: "4 pneus", cell: (g) => g.min > 0 ? brl(g.min * 4) : "—" },
     { label: "Diferença", cell: (g) => g.min > 0 ? (g.min === base ? "mais barato" : `+${brl((g.min - base) * 4)} no jogo`) : "—" },
-    { label: "Vendedores", cell: (g) => `${g.sellers}${g.max > g.min ? ` (${brl(g.min)} a ${brl(g.max)})` : ""}` },
+    { label: "Menor em 30 dias", cell: (g) => { const t = stats30(groupSeries(g.items)); return t ? <>{brl(t.min)}{t.days > 1 && g.min > t.min ? <span className="muted"> (hoje +{brl(g.min - t.min)})</span> : t.days > 1 ? <span className="muted"> (é hoje)</span> : <span className="muted"> (1 dia)</span>}</> : "—"; } },
+    { label: "Tendência", cell: (g) => { const s = groupSeries(g.items); const t = stats30(s); if (!t || t.days < 2) return "sem dados ainda"; const dl = t.last - t.first; return <><PriceChart series={s} small /> <span className="muted">{dl > 0 ? "+" : ""}{brl(dl)}</span></>; } },
+    { label: "Quem vende", cell: (g) => `${g.sellers}${g.max > g.min ? ` (${brl(g.min)} a ${brl(g.max)})` : ""}` },
     { label: "Loja", cell: () => "Mercado Livre" },
-    { label: "Vendedor (menor preço)", cell: (g) => g.items[0]?.seller || "—" },
+    { label: "Mais barato em", cell: (g) => g.items[0]?.seller || "—" },
     { label: "Frete grátis", cell: (g) => g.items.some((o) => o.freeShipping) ? "sim" : "não" },
     { label: "Vendidos", cell: (g) => { const n = g.items.reduce((a, o) => a + (o.sold || 0), 0); return n ? n.toLocaleString("pt-BR") : "—"; } },
   ];

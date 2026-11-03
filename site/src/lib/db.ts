@@ -38,6 +38,7 @@ export function ensureSchema() {
       await db`CREATE INDEX IF NOT EXISTS ml_items_size ON ml_items (size)`;
       await db`CREATE TABLE IF NOT EXISTS affiliate_rejected (store TEXT NOT NULL, item_id TEXT NOT NULL, reason TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (store, item_id))`;
       await db`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+      await db`CREATE TABLE IF NOT EXISTS price_history (item_id TEXT NOT NULL, day DATE NOT NULL, price NUMERIC(10,2) NOT NULL, quantity INT NOT NULL DEFAULT 1, PRIMARY KEY (item_id, day))`;
       await db`CREATE TABLE IF NOT EXISTS price_alerts (
         id SERIAL PRIMARY KEY, email TEXT NOT NULL, size TEXT NOT NULL, target NUMERIC(10,2) NOT NULL,
         token TEXT NOT NULL UNIQUE, confirmed_at TIMESTAMPTZ, notified_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -79,6 +80,9 @@ export async function upsertMlItems(items: Omit<MlItemRow, "seen_at">[]) {
     await db`INSERT INTO ml_items (item_id, size, title, brand, price, quantity, free_shipping, permalink, thumbnail, seller, sold, seen_at)
              VALUES (${i.item_id}, ${i.size}, ${i.title}, ${i.brand}, ${i.price}, ${i.quantity}, ${i.free_shipping}, ${i.permalink}, ${i.thumbnail}, ${i.seller}, ${i.sold}, now())
              ON CONFLICT (item_id) DO UPDATE SET price = EXCLUDED.price, quantity = EXCLUDED.quantity, free_shipping = EXCLUDED.free_shipping, thumbnail = EXCLUDED.thumbnail, sold = EXCLUDED.sold, seen_at = now()`;
+    // Um ponto por anúncio por dia; o último crawl do dia prevalece.
+    if (Number(i.price) > 0) await db`INSERT INTO price_history (item_id, day, price, quantity) VALUES (${i.item_id}, CURRENT_DATE, ${i.price}, ${i.quantity})
+             ON CONFLICT (item_id, day) DO UPDATE SET price = EXCLUDED.price, quantity = EXCLUDED.quantity`;
   }
 }
 
@@ -206,4 +210,17 @@ export async function inventoryStats(): Promise<{ items: number; priced: number;
                              COUNT(DISTINCT title)::int AS products, COUNT(DISTINCT seller)::int AS sellers
                       FROM ml_items WHERE seen_at > now() - interval '14 days'`) as { items: number; priced: number; sizes: number; products: number; sellers: number }[];
   return r[0];
+}
+
+/** Histórico de preço por pneu (unitário) dos anúncios da medida, últimos N dias. */
+export async function priceHistoryBySize(size: string, days = 90): Promise<Record<string, { d: string; p: number }[]>> {
+  const db = sql();
+  if (!db) return {};
+  await ensureSchema();
+  const rows = (await db`SELECT h.item_id, to_char(h.day, 'YYYY-MM-DD') AS d, (h.price / NULLIF(h.quantity,0))::float AS p
+                         FROM price_history h JOIN ml_items m ON m.item_id = h.item_id
+                         WHERE m.size = ${size} AND h.day > CURRENT_DATE - ${days}::int ORDER BY h.day`) as { item_id: string; d: string; p: number }[];
+  const out: Record<string, { d: string; p: number }[]> = {};
+  for (const r of rows) (out[r.item_id] ||= []).push({ d: r.d, p: r.p });
+  return out;
 }
