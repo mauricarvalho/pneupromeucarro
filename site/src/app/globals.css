@@ -156,6 +156,36 @@ main .inner > * { min-width: 0; }
 .how dt { font-family: var(--display); font-weight: 700; font-size: 16px; margin-bottom: 2px; }
 .how dd { margin: 0; color: var(--muted); font-size: 14px; }
 
+/* vitrine da home */
+.deals { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.deals a { display: grid; gap: 2px; justify-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-decoration: none; }
+.deals a:hover { border-color: var(--fg); }
+.deals img { width: 96px; height: 96px; object-fit: contain; background: #fff; border-radius: 4px; justify-self: center; margin-bottom: 6px; }
+.deals .b { font-family: var(--display); font-weight: 700; }
+.deals strong { font-family: var(--display); font-size: 22px; font-weight: 800; line-height: 1.1; }
+.deals .muted { font-size: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+@media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+
+/* flanco ilustrado */
+.sidephoto { margin: 0; display: grid; gap: 8px; }
+.sidephoto svg { width: 100%; height: auto; border-radius: 8px; display: block; }
+.sidephoto figcaption { font-size: 13px; color: var(--muted); }
+
+/* alerta de preço */
+.alert { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; }
+.alert h2 { margin: 0; }
+.alert .row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.alert label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+.alert input { font: inherit; font-size: 15px; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--fg); width: 100%; min-width: 0; }
+.alert .money { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 6px; padding-left: 8px; }
+.alert .money i { font-style: normal; color: var(--muted); font-size: 14px; }
+.alert .money input { border: 0; padding-left: 4px; }
+.alert .go { padding-block: 10px; }
+.alert .ok { color: var(--good); margin: 0; font-size: 14px; }
+.alert .err { color: var(--bad); margin: 0; font-size: 14px; }
+@media (max-width: 560px) { .alert .row { grid-template-columns: 1fr 1fr; } .alert .row label:nth-child(2) { grid-column: 1 / -1; } .alert .go { grid-column: 1 / -1; } }
+
 /* medida como gravação lateral */
 .sidewall { background: var(--asphalt); color: var(--on-asphalt); border-radius: 8px; padding: 18px 20px 16px; display: grid; gap: 12px; }
 .sidewall .code { font-size: clamp(28px, 6vw, 44px); line-height: 1; display: flex; flex-wrap: wrap; gap: 0 10px; }

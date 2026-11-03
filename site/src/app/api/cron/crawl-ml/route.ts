@@ -1,5 +1,9 @@
 import { crawlML, type CrawlStats } from "@/lib/ml";
 import { allSizes } from "@/lib/vehicles";
+import { dueAlerts, markNotified } from "@/lib/db";
+import { sendEmail, dealHtml } from "@/lib/email";
+
+const SITE = process.env.SITE_URL || "https://pneupromeucarro.com.br";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,7 +21,19 @@ export async function GET(req: Request) {
       try { results[s.canonical] = await crawlML(s); } catch (e) { results[s.canonical] = String(e); }
     }));
   }
+  // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.
+  let alerts = 0;
+  try {
+    const due = await dueAlerts();
+    const sent: number[] = [];
+    for (const a of due) {
+      const slug = a.size.toLowerCase().replace(/[/ ]+/g, "-");
+      if (await sendEmail(a.email, `Pneu ${a.size} abaixo de R$ ${Number(a.target).toFixed(0)}`, dealHtml(SITE, a.size, a.min, slug, a.token))) sent.push(a.id);
+    }
+    await markNotified(sent);
+    alerts = sent.length;
+  } catch (e) { console.warn("alertas", e); }
   const all = Object.values(results).filter((r): r is CrawlStats => typeof r !== "string");
   const totals = { items: all.reduce((a, r) => a + r.items, 0), priced: all.reduce((a, r) => a + r.priced, 0), itemsApi: all.find((r) => r.itemsApi)?.itemsApi ?? null };
-  return Response.json({ sizes: sizes.length, totals, results });
+  return Response.json({ sizes: sizes.length, totals, alerts, results });
 }

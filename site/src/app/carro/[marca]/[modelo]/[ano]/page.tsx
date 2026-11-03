@@ -7,6 +7,8 @@ import CostCalculator from "@/components/CostCalculator";
 import { allVehiclePages, distinctSizes, pickerIndex, versionsFor, yearsOf } from "@/lib/vehicles";
 import { searchML } from "@/lib/ml";
 import Offers from "@/components/Offers";
+import PriceAlert from "@/components/PriceAlert";
+import SidewallPhoto from "@/components/SidewallPhoto";
 
 export const revalidate = 86400;
 
@@ -65,6 +67,8 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
         <Offers offers={offers} size={main.canonical} />
         {sizes.length > 1 ? <p className="muted">Mostrando {main.canonical}. Outras medidas deste modelo: {sizes.slice(1).map((x, i) => <span key={x.slug}>{i > 0 ? ", " : ""}<Link href={`/pneu/${x.slug}`}>{x.canonical}</Link></span>)}.</p> : null}
 
+        <PriceAlert size={main.canonical} min={min || undefined} />
+
         <details className="fold" open={sizes.length > 1}>
           <summary>Medida por versão do {v0.modelo} {ano}</summary>
           <div className="tablewrap">
@@ -85,6 +89,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
 
         <details className="fold">
           <summary>O que {main.canonical} quer dizer</summary>
+          <SidewallPhoto size={main.canonical} />
           <div style={{ display: "grid", gap: 12 }}>{sizes.map((x) => <Sidewall key={x.slug} size={x} />)}</div>
         </details>
 

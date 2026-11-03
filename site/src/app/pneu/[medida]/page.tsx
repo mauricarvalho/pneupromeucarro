@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import Sidewall from "@/components/Sidewall";
 import CostCalculator from "@/components/CostCalculator";
 import Offers from "@/components/Offers";
+import PriceAlert from "@/components/PriceAlert";
+import SidewallPhoto from "@/components/SidewallPhoto";
 import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { searchML } from "@/lib/ml";
@@ -65,6 +67,8 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
       <main><div className="inner">
         <Offers offers={offers} size={s.canonical} />
 
+        <PriceAlert size={s.canonical} min={min || undefined} />
+
         <details className="fold">
           <summary>Quanto cada pneu {s.canonical} custa por km</summary>
           <CostCalculator width={s.width} rim={s.rim} sizeLabel={s.canonical} basePrice={min || undefined} />
@@ -83,6 +87,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
 
         <details className="fold">
           <summary>O que {s.canonical} quer dizer</summary>
+          <SidewallPhoto size={s.canonical} />
           <Sidewall size={s} />
           <p className="muted" style={{ marginTop: 12 }}>Índice de carga e velocidade (ex.: 88H) precisam ser iguais ou maiores que os do pneu atual. Medida diferente da original só com homologação do fabricante: muda velocímetro, ABS e consumo.</p>
         </details>

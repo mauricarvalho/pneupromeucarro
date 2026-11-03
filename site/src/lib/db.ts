@@ -38,6 +38,11 @@ export function ensureSchema() {
       await db`CREATE INDEX IF NOT EXISTS ml_items_size ON ml_items (size)`;
       await db`CREATE TABLE IF NOT EXISTS affiliate_rejected (store TEXT NOT NULL, item_id TEXT NOT NULL, reason TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (store, item_id))`;
       await db`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+      await db`CREATE TABLE IF NOT EXISTS price_alerts (
+        id SERIAL PRIMARY KEY, email TEXT NOT NULL, size TEXT NOT NULL, target NUMERIC(10,2) NOT NULL,
+        token TEXT NOT NULL UNIQUE, confirmed_at TIMESTAMPTZ, notified_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (email, size)
+      )`;
     })();
   }
   return ready;
@@ -133,4 +138,61 @@ export async function rejectItems(store: string, itemIds: string[], reason = "fo
   await ensureSchema();
   for (const id of itemIds) await db`INSERT INTO affiliate_rejected (store, item_id, reason) VALUES (${store}, ${id}, ${reason}) ON CONFLICT DO NOTHING`;
   return itemIds.length;
+}
+
+/** Ofertas do dia: o anúncio mais barato (por pneu) de cada medida, com foto e preço, para a vitrine da home. */
+export async function topDeals(limit = 6): Promise<(MlItemRow & { url: string | null; unit: number })[]> {
+  const db = sql();
+  if (!db) return [];
+  await ensureSchema();
+  return ((await db`SELECT DISTINCT ON (m.size) m.*, a.url, (m.price / NULLIF(m.quantity,0))::float AS unit
+                   FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
+                   WHERE m.price > 0 AND m.thumbnail IS NOT NULL AND m.seen_at > now() - interval '14 days'
+                     AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
+                     AND m.size = ANY(${POPULAR})
+                   ORDER BY m.size, (m.price / NULLIF(m.quantity,0)) ASC
+                   LIMIT ${limit * 3}`) as (MlItemRow & { url: string | null; unit: number })[]).sort((a, b) => a.unit - b.unit).slice(0, limit);
+}
+
+// Alertas de preço
+export type AlertRow = { id: number; email: string; size: string; target: string; token: string; confirmed_at: string | null; notified_at: string | null };
+
+export async function upsertAlert(email: string, size: string, target: number, token: string): Promise<AlertRow | null> {
+  const db = sql();
+  if (!db) return null;
+  await ensureSchema();
+  const rows = (await db`INSERT INTO price_alerts (email, size, target, token) VALUES (${email}, ${size}, ${target}, ${token})
+                         ON CONFLICT (email, size) DO UPDATE SET target = EXCLUDED.target, notified_at = NULL RETURNING *`) as AlertRow[];
+  return rows[0] || null;
+}
+
+export async function confirmAlert(token: string): Promise<AlertRow | null> {
+  const db = sql();
+  if (!db) return null;
+  const rows = (await db`UPDATE price_alerts SET confirmed_at = COALESCE(confirmed_at, now()) WHERE token = ${token} RETURNING *`) as AlertRow[];
+  return rows[0] || null;
+}
+
+export async function deleteAlert(token: string) {
+  const db = sql();
+  if (!db) return;
+  await db`DELETE FROM price_alerts WHERE token = ${token}`;
+}
+
+/** Alertas confirmados cuja medida tem anúncio abaixo do alvo e que não foram avisados nos últimos 7 dias. */
+export async function dueAlerts(): Promise<(AlertRow & { min: number })[]> {
+  const db = sql();
+  if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT p.*, x.min FROM price_alerts p
+                   JOIN (SELECT size, MIN(price / NULLIF(quantity,0))::float AS min FROM ml_items
+                         WHERE price > 0 AND seen_at > now() - interval '3 days' GROUP BY size) x ON x.size = p.size
+                   WHERE p.confirmed_at IS NOT NULL AND x.min <= p.target
+                     AND (p.notified_at IS NULL OR p.notified_at < now() - interval '7 days')`) as (AlertRow & { min: number })[];
+}
+
+export async function markNotified(ids: number[]) {
+  const db = sql();
+  if (!db || !ids.length) return;
+  await db`UPDATE price_alerts SET notified_at = now() WHERE id = ANY(${ids})`;
 }

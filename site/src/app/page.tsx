@@ -2,7 +2,8 @@ import Link from "next/link";
 import VehiclePicker from "@/components/VehiclePicker";
 import SizeSearch from "@/components/SizeSearch";
 import { allSizes, brands, loadVehicles, pickerIndex } from "@/lib/vehicles";
-import { minPriceBySize } from "@/lib/db";
+import { minPriceBySize, topDeals } from "@/lib/db";
+import SidewallPhoto from "@/components/SidewallPhoto";
 
 export const revalidate = 86400;
 
@@ -27,6 +28,12 @@ export default async function Home() {
   const index = pickerIndex();
   const sizes = allSizes();
   const prices = await minPriceBySize().catch(() => ({}) as Record<string, { price: number; n: number }>);
+  const deals = await topDeals(6).catch(() => []);
+  const tool = process.env.ML_MATT_TOOL;
+  const linkOf = (permalink: string, short: string | null) => {
+    if (tool) { const u = new URL(permalink); u.searchParams.set("matt_word", process.env.ML_AFFILIATE_ID || "cama8244823"); u.searchParams.set("matt_tool", tool); return u.toString(); }
+    return short || permalink;
+  };
   const popular = ["185-65-r15", "175-70-r14", "205-55-r16", "175-65-r14", "185-60-r15", "195-55-r16", "205-60-r16", "215-60-r17", "195-65-r15", "265-65-r17", "215-55-r17", "225-45-r17"]
     .map((s) => sizes.find((x) => x.slug === s))
     .filter(Boolean) as typeof sizes;
@@ -41,6 +48,26 @@ export default async function Home() {
       </div></section>
 
       <main><div className="inner">
+        {deals.length ? (
+          <section>
+            <h2>Ofertas de hoje</h2>
+            <p className="muted">O pneu mais barato de cada medida mais procurada.</p>
+            <ul className="deals">
+              {deals.map((d) => (
+                <li key={d.item_id}>
+                  <a href={linkOf(d.permalink, d.url)} rel="sponsored nofollow noopener" target="_blank">
+                    <img src={d.thumbnail!} alt="" loading="lazy" width={96} height={96} />
+                    <span className="code small">{d.size}</span>
+                    <span className="b">{d.brand ? d.brand.charAt(0) + d.brand.slice(1).toLowerCase() : "Pneu"}</span>
+                    <strong>{brl(d.unit)}</strong>
+                    <span className="muted">por pneu{d.free_shipping ? ", frete grátis" : ""}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <section>
           <h2>Medidas mais procuradas</h2>
           <ul className="sizes">
@@ -66,13 +93,19 @@ export default async function Home() {
           </ul>
         </section>
 
-        <section className="how">
+        <section className="two">
+          <div>
+            <h2>Onde ver a medida do seu pneu</h2>
+            <SidewallPhoto />
+          </div>
+          <div className="how">
           <h2>Como comparamos</h2>
           <dl>
             <dt>Preço por pneu</dt><dd>Anúncio de 1 ou kit de 4, a conta é a mesma: quanto custa cada pneu, com o frete separado.</dd>
             <dt>Custo por km</dt><dd>Durabilidade e consumo de combustível entram na conta. Um pneu 30% mais barato pode sair mais caro em três anos.</dd>
             <dt>Medida de fábrica</dt><dd>Cruzamos marca, modelo, ano e versão com a medida homologada, e dizemos o grau de confiança de cada linha.</dd>
           </dl>
+          </div>
         </section>
       </div></main>
     </>
