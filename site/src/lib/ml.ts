@@ -19,35 +19,47 @@ export type Offer = {
 
 const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MICHELIN","DUNLOP","HANKOOK","KUMHO","YOKOHAMA","TOYO","NEXEN","MAXXIS","GENERAL","BFGOODRICH","COOPER","FALKEN","WESTLAKE","LINGLONG","TRIANGLE","SUNFULL","APLUS","DURABLE","XBRI","ITARO","ROADSTONE","SAILUN","GITI","LANDSAIL","DOUBLESTAR","GOODRIDE","HIFLY","KENDA","NANKANG","FORMULA","SEIBERLING","BARUM","SPEEDMAX","CACHLAND","JOYROAD","ROYAL BLACK","ANSU","HAIDA","AUSTONE","DELINTE","ATLAS","MINNELL","IRIS","WANLI","ROADX","GREMAX"];
 
-/** Consulta a API pública e grava os anúncios da medida no banco (fila para gerar links). */
+/** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
+ *  /sites/MLB/search está restrito a apps homologadas; /products/search continua aberto e devolve
+ *  produtos de catálogo (uma página por modelo de pneu, agregando vendedores). */
 export async function crawlML(size: TireSize, limit = 50): Promise<number> {
-  const q = encodeURIComponent(`pneu ${size.width}/${size.aspect} r${size.rim}`);
-  const url = `https://api.mercadolibre.com/sites/MLB/search?q=${q}&category=MLB1747&limit=${limit}`;
   const token = await getAccessToken();
   if (!token) throw new Error("Mercado Livre não autorizado: abra /admin e clique em Autorizar");
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
-  if (!res.ok) throw new Error(`ML search ${res.status} para ${size.canonical}`);
+  const headers = { Authorization: `Bearer ${token}` };
+  const q = encodeURIComponent(`pneu ${size.width}/${size.aspect} r${size.rim}`);
+  const res = await fetch(`https://api.mercadolibre.com/products/search?status=active&site_id=MLB&q=${q}&limit=${limit}`, { headers, cache: "no-store" });
+  if (!res.ok) throw new Error(`ML products ${res.status} para ${size.canonical}`);
   const json = await res.json();
-  const items: Omit<MlItemRow, "seen_at">[] = [];
-  for (const r of json.results || []) {
-    const up = String(r.title || "").toUpperCase();
+  const candidates = (json.results || []).filter((r: { name?: string; domain_id?: string }) => {
+    if (r.domain_id && !/TIRE/i.test(r.domain_id)) return false;
+    const up = String(r.name || "").toUpperCase();
     const parsed = parseTireSize(up);
-    if (!parsed || parsed.canonical !== size.canonical) continue;
-    if (/MOTO|DIANTEIRO|TRASEIRO|CAMARA|CÂMARA|PROTETOR/.test(up)) continue;
-    const kit = /KIT\s*(\d)|(\d)\s*(?:PNEUS|UNID)/.exec(up);
-    items.push({
-      item_id: r.id,
-      size: size.canonical,
-      title: r.title,
-      brand: BRANDS.find((b) => up.includes(b)) || null,
-      price: String(r.price),
-      quantity: kit ? Number(kit[1] || kit[2]) : 1,
-      free_shipping: !!r.shipping?.free_shipping,
-      permalink: r.permalink,
-      thumbnail: String(r.thumbnail || "").replace("-I.jpg", "-O.jpg").replace("http://", "https://") || null,
-      seller: r.seller?.nickname || null,
-      sold: r.sold_quantity ?? null,
-    });
+    return parsed && parsed.canonical === size.canonical && !/MOTO|DIANTEIRO|TRASEIRO/.test(up);
+  });
+  // Detalhe do produto: buy_box_winner traz preço/frete do melhor vendedor. Em lotes para não estourar rate limit.
+  const items: Omit<MlItemRow, "seen_at">[] = [];
+  for (let i = 0; i < candidates.length; i += 10) {
+    await Promise.all(candidates.slice(i, i + 10).map(async (c: { id: string; name: string; pictures?: { url: string }[] }) => {
+      try {
+        const d = await fetch(`https://api.mercadolibre.com/products/${c.id}`, { headers, cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+        const bb = d?.buy_box_winner;
+        const up = String(c.name).toUpperCase();
+        const kit = /KIT\s*(\d)|(\d)\s*(?:PNEUS|UNID)/.exec(up);
+        items.push({
+          item_id: c.id,
+          size: size.canonical,
+          title: c.name,
+          brand: BRANDS.find((b) => up.includes(b)) || null,
+          price: bb?.price != null ? String(bb.price) : null,
+          quantity: kit ? Number(kit[1] || kit[2]) : 1,
+          free_shipping: !!bb?.shipping?.free_shipping,
+          permalink: d?.permalink || `https://www.mercadolivre.com.br/p/${c.id}`,
+          thumbnail: (d?.pictures?.[0]?.url || c.pictures?.[0]?.url || "").replace("http://", "https://") || null,
+          seller: bb?.seller_id ? String(bb.seller_id) : null,
+          sold: null,
+        });
+      } catch { /* ignora produto com falha */ }
+    }));
   }
   await upsertMlItems(items);
   return items.length;

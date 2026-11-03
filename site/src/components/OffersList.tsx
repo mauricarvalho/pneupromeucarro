@@ -22,7 +22,7 @@ export default function OffersList({ offers, size }: { offers: Offer[]; size: st
               {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={120} height={120} /> : <span className="noimg" />}
               <span className="ot">
                 <b>{o.brand ? o.brand.charAt(0) + o.brand.slice(1).toLowerCase() + " · " : ""}{o.title}</b>
-                <span className="muted">{o.seller}{o.sold ? ` · ${o.sold} vendidos` : ""}</span>
+                <span className="muted">{o.sold ? `${o.sold} vendidos` : "página do produto com todos os vendedores"}</span>
               </span>
               <span className="op">
                 <strong>{brl(unit)}</strong>

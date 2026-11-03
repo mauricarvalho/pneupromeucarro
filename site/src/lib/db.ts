@@ -82,7 +82,7 @@ export async function pendingMlItems(limit = 500): Promise<MlItemRow[]> {
   await ensureSchema();
   return (await db`SELECT m.* FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE a.item_id IS NULL AND m.seen_at > now() - interval '14 days'
-                   ORDER BY m.size, m.sold DESC NULLS LAST LIMIT ${limit}`) as MlItemRow[];
+                   ORDER BY m.size, m.price ASC NULLS LAST LIMIT ${limit}`) as MlItemRow[];
 }
 
 export async function linkedMlItemsBySize(size: string): Promise<(MlItemRow & { url: string })[]> {
@@ -91,7 +91,7 @@ export async function linkedMlItemsBySize(size: string): Promise<(MlItemRow & { 
   await ensureSchema();
   return (await db`SELECT m.*, a.url FROM ml_items m JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.size = ${size} AND m.seen_at > now() - interval '14 days'
-                   ORDER BY (m.price / m.quantity) ASC`) as (MlItemRow & { url: string })[];
+                   ORDER BY (m.price / m.quantity) ASC NULLS LAST`) as (MlItemRow & { url: string })[];
 }
 
 export async function getSetting(key: string): Promise<string | null> {
