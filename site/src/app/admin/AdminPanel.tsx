@@ -8,10 +8,14 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [crawlMsg, setCrawlMsg] = useState("");
-  const urls = pending.map((p) => p.permalink).join("\n");
+  const [batch, setBatch] = useState(0);
+  const BATCH = 30; // limite do gerador em lote do Mercado Afiliados
+  const total = Math.ceil(pending.length / BATCH);
+  const slice = pending.slice(batch * BATCH, (batch + 1) * BATCH);
+  const urls = slice.map((p) => p.permalink).join("\n");
 
   async function copy() {
-    try { await navigator.clipboard.writeText(urls); setMsg(`${pending.length} URLs copiadas. Cole no gerador em lote do Mercado Afiliados.`); }
+    try { await navigator.clipboard.writeText(urls); setMsg(`Lote ${batch + 1}/${total} (${slice.length} URLs) copiado. Cole no gerador, gere, depois volte e cole o resultado na caixa 3.`); }
     catch { setMsg("Não foi possível copiar; selecione o texto abaixo manualmente."); }
   }
   async function send() {
@@ -39,8 +43,13 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
       </section>
       <section className="calc">
         <h2>2. Gerar os links no painel do Mercado Afiliados</h2>
-        <p className="muted">Copie as URLs abaixo, cole no gerador em lote do painel e gere. Ordenadas por medida e popularidade; se o painel limitar a quantidade por vez, cole em partes.</p>
-        <div><button className="go" type="button" onClick={copy}>Copiar {pending.length} URLs</button> <span className="muted">{msg}</span></div>
+        <p className="muted">O gerador do Mercado Afiliados aceita 30 URLs por vez. Copie um lote, gere no painel, cole o resultado na caixa 3 e grave; depois avance para o próximo lote. Os já gravados saem da fila ao recarregar.</p>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <button className="go" type="button" onClick={copy} disabled={!slice.length}>Copiar lote {batch + 1} de {total} ({slice.length} URLs)</button>
+          <button className="chip" type="button" onClick={() => setBatch((b) => Math.max(0, b - 1))} disabled={batch === 0}>‹ anterior</button>
+          <button className="chip" type="button" onClick={() => setBatch((b) => Math.min(total - 1, b + 1))} disabled={batch >= total - 1}>próximo ›</button>
+          <span className="muted">{msg}</span>
+        </div>
         <textarea readOnly value={urls} rows={8} style={{ width: "100%", font: "13px/1.4 var(--mono)", padding: 10, border: "1px solid var(--line)", borderRadius: 6, background: "var(--bg)", color: "var(--fg)" }} />
       </section>
       <section className="calc">
