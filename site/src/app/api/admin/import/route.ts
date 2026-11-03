@@ -3,10 +3,12 @@ import { isAdmin, parseBatch, parsePositional } from "@/lib/admin";
 import { upsertAffiliateLinks, rejectItems } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+const CORS = { "Access-Control-Allow-Origin": "https://www.mercadolivre.com.br", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+export async function OPTIONS() { return new Response(null, { headers: CORS }); }
 
 /** Recebe o texto colado do gerador em lote e grava os links. Body: texto puro ou JSON {text}. */
 export async function POST(req: Request) {
-  if (!isAdmin(req)) return new Response("Unauthorized", { status: 401 });
+  if (!isAdmin(req)) return new Response("Unauthorized", { status: 401, headers: CORS });
   const ct = req.headers.get("content-type") || "";
   const body = ct.includes("application/json") ? await req.json() : { text: await req.text() };
   const text = String(body.text || "");
@@ -19,5 +21,5 @@ export async function POST(req: Request) {
   const r = await rejectItems("mercadolivre", rejected);
   revalidatePath("/pneu/[medida]", "page");
   revalidatePath("/carro/[marca]/[modelo]/[ano]", "page");
-  return Response.json({ imported: n, rejected: r, parsed: pairs.length + rejected.length });
+  return Response.json({ imported: n, rejected: r, parsed: pairs.length + rejected.length }, { headers: CORS });
 }
