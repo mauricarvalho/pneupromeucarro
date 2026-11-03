@@ -117,3 +117,15 @@ footer { background: var(--asphalt); color: var(--on-asphalt-muted); }
 footer .inner { padding-block: 26px; display: flex; flex-wrap: wrap; gap: 14px 28px; font-size: 13px; }
 footer a { text-decoration: none; color: var(--on-asphalt); }
 @media (prefers-reduced-motion: no-preference) { .chip, .car, .go { transition: background .15s, border-color .15s, filter .15s; } }
+
+/* ofertas */
+.offers { display: grid; gap: 10px; }
+.offer { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; text-decoration: none; }
+.offer:hover { border-color: var(--fg); }
+.offer img { width: 72px; height: 72px; object-fit: contain; border-radius: 6px; background: #fff; }
+.offer .noimg { width: 72px; height: 72px; border-radius: 6px; background: var(--line); display: block; }
+.offer .ot { display: grid; gap: 2px; min-width: 0; }
+.offer .ot b { font-weight: 600; font-size: 14px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.offer .op { text-align: right; display: grid; gap: 2px; }
+.offer .op strong { font-family: var(--display); font-size: 20px; font-weight: 800; }
+@media (max-width: 560px) { .offer { grid-template-columns: 56px minmax(0, 1fr); } .offer .op { grid-column: 2; text-align: left; } .offer img, .offer .noimg { width: 56px; height: 56px; } }

@@ -5,6 +5,10 @@ import VehiclePicker from "@/components/VehiclePicker";
 import Sidewall from "@/components/Sidewall";
 import CostCalculator from "@/components/CostCalculator";
 import { allVehiclePages, distinctSizes, pickerIndex, versionsFor, yearsOf } from "@/lib/vehicles";
+import { searchML } from "@/lib/ml";
+import OffersList from "@/components/OffersList";
+
+export const revalidate = 86400;
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -40,6 +44,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
   const years = yearsOf(marca, modelo);
   const v0 = rows[0];
   const main = sizes[0];
+  const offers = await searchML(main);
 
   return (
     <>
@@ -71,6 +76,8 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
             <p className="muted" style={{ marginTop: 10 }}>Alta: medida padrão documentada. Média: varia por versão ou ano, confira o manual. Baixa: em verificação, use como ponto de partida. A confirmação definitiva é a lateral do pneu atual.</p>
           </div>
         </section>
+
+        <OffersList offers={offers} size={main.canonical} />
 
         <CostCalculator width={main.width} rim={main.rim} defaultCons={consumoPadrao(v0.modelo)} sizeLabel={main.canonical} />
 

@@ -6,6 +6,10 @@ import InmetroLabel from "@/components/InmetroLabel";
 import CostCalculator from "@/components/CostCalculator";
 import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
+import { searchML } from "@/lib/ml";
+import OffersList from "@/components/OffersList";
+
+export const revalidate = 86400;
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -29,6 +33,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
   const s = sizeFromSlug(medida);
   if (!s) notFound();
   const cars = vehiclesUsingSize(medida);
+  const offers = await searchML(s);
   const byModel = new Map<string, typeof cars>();
   for (const c of cars) {
     const k = `${c.marcaSlug}/${c.modeloSlug}`;
@@ -61,6 +66,8 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
             </div>
           </div>
         </section>
+
+        <OffersList offers={offers} size={s.canonical} />
 
         <CostCalculator width={s.width} rim={s.rim} sizeLabel={s.canonical} />
 
