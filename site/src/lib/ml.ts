@@ -23,7 +23,7 @@ const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MI
 /** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
  *  /sites/MLB/search está restrito a apps homologadas; /products/search continua aberto e devolve
  *  produtos de catálogo (uma página por modelo de pneu, agregando vendedores). */
-export type CrawlStats = { items: number; priced: number; itemsApi: number | null; note?: string };
+export type CrawlStats = { items: number; priced: number; itemsApi: number | null; found?: number; candidates?: number; noBuyBox?: number; productApi?: number | null; sample?: string; note?: string };
 export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   const token = await getAccessToken();
   if (!token) throw new Error("Mercado Livre não autorizado: abra /admin e clique em Autorizar");
@@ -32,6 +32,10 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   const res = await fetch(`https://api.mercadolibre.com/products/search?status=active&site_id=MLB&q=${q}&limit=${limit}`, { headers, cache: "no-store" });
   if (!res.ok) throw new Error(`ML products ${res.status} para ${size.canonical}`);
   const json = await res.json();
+  const found: number = (json.results || []).length;
+  const sample = String(json.results?.[0]?.name || "");
+  let productApi: number | null = null;
+  let noBuyBox = 0;
   const candidates = (json.results || []).filter((r: { name?: string; domain_id?: string }) => {
     if (r.domain_id && !/TIRE/i.test(r.domain_id)) return false;
     const up = String(r.name || "").toUpperCase();
@@ -44,10 +48,12 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   for (let i = 0; i < candidates.length; i += 10) {
     await Promise.all(candidates.slice(i, i + 10).map(async (c: { id: string; name: string; pictures?: { url: string }[] }) => {
       try {
-        const d = await fetch(`https://api.mercadolibre.com/products/${c.id}`, { headers, cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+        const dRes = await fetch(`https://api.mercadolibre.com/products/${c.id}`, { headers, cache: "no-store" });
+        if (productApi === null) productApi = dRes.status;
+        const d = dRes.ok ? await dRes.json() : null;
         const bb = d?.buy_box_winner;
         // O programa de afiliados só gera link para ANÚNCIO (item do vendedor), não para a página de catálogo.
-        if (!bb?.item_id) return; // sem vendedor ativo: não entra na fila
+        if (!bb?.item_id) { noBuyBox++; return; } // sem vendedor ativo: não entra na fila
         const itemId = String(bb.item_id);
         // Preço, frete, vendedor e vendidos vêm do anúncio; o buy_box nem sempre traz price.
         const itRes = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status`, { headers, cache: "no-store" });
@@ -82,7 +88,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   }));
   for (const i of items) if (i.seller && names.has(i.seller)) i.seller = names.get(i.seller)!;
   await upsertMlItems(items);
-  return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, note: itemsApi && itemsApi !== 200 ? "/items bloqueado para esta app: preço só via buy_box" : undefined };
+  return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, found, candidates: candidates.length, noBuyBox, productApi, sample, note: itemsApi && itemsApi !== 200 ? "/items bloqueado para esta app: preço só via buy_box" : undefined };
 }
 
 /** Link de afiliado. Com ML_MATT_TOOL definido, monta o link direto do anúncio com os parâmetros de atribuição
