@@ -52,8 +52,14 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
   const min = priced.length ? Math.min(...priced) : 0;
   const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
+  const faq = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
+    { "@type": "Question", name: `Qual a medida do pneu do ${v0.marca} ${v0.modelo} ${ano}?`, acceptedAnswer: { "@type": "Answer", text: sizes.length === 1 ? `Todas as versões ${ano} usam ${sizes[0].canonical}.` : `Depende da versão: ${rows.map((r) => `${r.versao}: ${r.medida_original}`).join("; ")}.` } },
+    ...(min > 0 ? [{ "@type": "Question", name: `Quanto custa o pneu do ${v0.modelo} ${ano}?`, acceptedAnswer: { "@type": "Answer", text: `Pneus ${main.canonical} a partir de ${brl(min)} por pneu no Mercado Livre (${offers.length} anúncios, atualizado diariamente).` } }] : []),
+  ] };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
       <section className="band"><div className="inner">
         <p className="crumbs"><Link href="/">Início</Link> / {v0.marca} / {v0.modelo}</p>
         <h1>Pneu do {v0.marca} {v0.modelo} {ano}</h1>

@@ -7,9 +7,10 @@ import SidewallPhoto from "@/components/SidewallPhoto";
 import HomeCompare from "@/components/HomeCompare";
 import BrandTile from "@/components/BrandTile";
 import { brandSummaries } from "@/lib/brands";
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { searchML } from "@/lib/ml";
+import { getAffiliateConfig, mlAffiliateUrl } from "@/lib/affiliate";
+import { logoSlugs } from "@/lib/db";
+import { getSite } from "@/lib/site";
 import { sizeFromSlug } from "@/lib/tireSize";
 
 export const revalidate = 86400;
@@ -37,15 +38,12 @@ export default async function Home() {
   const prices = await minPriceBySize().catch(() => ({}) as Record<string, { price: number; n: number }>);
   const deals = await topDeals(6).catch(() => []);
   const brands = (await brandSummaries().catch(() => [])).slice(0, 12);
-  let logos = new Set<string>();
-  try { logos = new Set(readdirSync(join(process.cwd(), "public", "logos")).filter((f) => f.endsWith(".png")).map((f) => f.replace(/\.png$/, ""))); } catch {}
+  const logos = await logoSlugs().catch(() => new Set<string>());
   const demoSize = sizeFromSlug("185-65-r15")!;
   const demoOffers = await searchML(demoSize);
-  const tool = process.env.ML_MATT_TOOL;
-  const linkOf = (permalink: string, short: string | null) => {
-    if (tool) { const u = new URL(permalink); u.searchParams.set("matt_word", process.env.ML_AFFILIATE_ID || "cama8244823"); u.searchParams.set("matt_tool", tool); return u.toString(); }
-    return short || permalink;
-  };
+  const cfg = await getAffiliateConfig();
+  const site = await getSite();
+  const linkOf = (permalink: string, short: string | null) => mlAffiliateUrl(cfg, permalink, short);
   const popular = ["185-65-r15", "175-70-r14", "205-55-r16", "175-65-r14", "185-60-r15", "195-55-r16", "205-60-r16", "215-60-r17", "195-65-r15", "265-65-r17", "215-55-r17", "225-45-r17"]
     .map((s) => sizes.find((x) => x.slug === s))
     .filter(Boolean) as typeof sizes;
@@ -53,7 +51,7 @@ export default async function Home() {
   return (
     <>
       <section className="band home"><div className="inner">
-        <h1>Qual pneu serve no seu carro e onde está mais barato</h1>
+        <h1>{site.homeH1}</h1>
         <VehiclePicker index={index} />
         <SizeSearch sizes={sizes.map((s) => ({ canonical: s.canonical, slug: s.slug }))} />
         <p className="fine">{carBrands().length} marcas de carro, {loadVehicles().length} versões, {sizes.length} medidas. Preços do Mercado Livre, atualizados todo dia.</p>

@@ -2,19 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 
-export const SITE = {
-  name: "Pneu pro Meu Carro",
-  url: "https://pneupromeucarro.com.br",
-  description: "Descubra a medida de pneu original do seu carro e compare preços entre lojas, com etiqueta Inmetro e custo por km.",
-};
+import { getSite, SITE_DEFAULT } from "@/lib/site";
+import Script from "next/script";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title: { default: SITE.name, template: `%s | ${SITE.name}` },
-  description: SITE.description,
-  openGraph: { siteName: SITE.name, type: "website", locale: "pt_BR", images: [{ url: "/og.png", width: 1200, height: 630, alt: SITE.name }] },
-  twitter: { card: "summary_large_image", images: ["/og.png"] },
-};
+/** Mantido para sitemap/robots; a configuração viva vem de getSite(). */
+export const SITE = SITE_DEFAULT;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite();
+  return {
+    metadataBase: new URL(site.url),
+    title: { default: site.title, template: `%s | ${site.name}` },
+    description: site.description,
+    alternates: { canonical: "./" }, // canonical relativo: cada página aponta para si mesma no domínio canônico
+    verification: site.gsc ? { google: site.gsc } : undefined,
+    openGraph: { siteName: site.name, type: "website", locale: "pt_BR", images: [{ url: "/og.png", width: 1200, height: 630, alt: site.name }] },
+    twitter: { card: "summary_large_image", images: ["/og.png"] },
+  };
+}
 
 function Logo() {
   return (
@@ -26,7 +31,8 @@ function Logo() {
   );
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const site = await getSite();
   return (
     <html lang="pt-BR">
       <head>
@@ -34,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=Azeret+Mono:wght@600;700&display=swap" />
       </head>
       <body>
+        {site.ga4 ? (<><Script src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`} strategy="afterInteractive" /><Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga4}',{anonymize_ip:true})`}</Script></>) : null}
         <header className="top">
           <div className="inner">
             <Link href="/" className="brand"><Logo />{SITE.name}</Link>

@@ -38,6 +38,9 @@ export function ensureSchema() {
       await db`CREATE INDEX IF NOT EXISTS ml_items_size ON ml_items (size)`;
       await db`CREATE TABLE IF NOT EXISTS affiliate_rejected (store TEXT NOT NULL, item_id TEXT NOT NULL, reason TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (store, item_id))`;
       await db`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+      await db`CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+      await db`CREATE TABLE IF NOT EXISTS brand_logos (slug TEXT PRIMARY KEY, mime TEXT NOT NULL, data BYTEA NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+      await db`CREATE TABLE IF NOT EXISTS crawl_runs (id SERIAL PRIMARY KEY, started_at TIMESTAMPTZ NOT NULL, finished_at TIMESTAMPTZ, items INT, priced INT, purged INT, errors INT, detail JSONB)`;
       await db`CREATE TABLE IF NOT EXISTS price_history (item_id TEXT NOT NULL, day DATE NOT NULL, price NUMERIC(10,2) NOT NULL, quantity INT NOT NULL DEFAULT 1, PRIMARY KEY (item_id, day))`;
       await db`CREATE TABLE IF NOT EXISTS price_alerts (
         id SERIAL PRIMARY KEY, email TEXT NOT NULL, size TEXT NOT NULL, target NUMERIC(10,2) NOT NULL,
@@ -279,4 +282,49 @@ export async function mlItemsByBrand(brand: string): Promise<(MlItemRow & { url:
                    WHERE m.brand = ${brand} AND m.price > 0 AND m.seen_at > now() - interval '7 days'
                      AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
                    ORDER BY (m.price / NULLIF(m.quantity,0)) ASC`) as (MlItemRow & { url: string | null })[];
+}
+
+export async function getSettings(keys: string[]): Promise<Record<string, string>> {
+  const db = sql();
+  if (!db || !keys.length) return {};
+  await ensureSchema();
+  const rows = (await db`SELECT key, value FROM settings WHERE key = ANY(${keys})`) as { key: string; value: string }[];
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+}
+
+export async function setSettings(entries: Record<string, string>) {
+  for (const [k, v] of Object.entries(entries)) {
+    if (v === "") { const db = sql(); if (db) await db`DELETE FROM settings WHERE key = ${k}`; }
+    else await setSetting(k, v);
+  }
+}
+
+export async function putLogo(slug: string, mime: string, data: Buffer) {
+  const db = sql(); if (!db) return;
+  await ensureSchema();
+  await db`INSERT INTO brand_logos (slug, mime, data, updated_at) VALUES (${slug}, ${mime}, ${data}, now()) ON CONFLICT (slug) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, updated_at = now()`;
+}
+export async function deleteLogo(slug: string) { const db = sql(); if (!db) return; await db`DELETE FROM brand_logos WHERE slug = ${slug}`; }
+export async function getLogo(slug: string): Promise<{ mime: string; data: Buffer; updated_at: string } | null> {
+  const db = sql(); if (!db) return null;
+  await ensureSchema();
+  const r = (await db`SELECT mime, data, updated_at FROM brand_logos WHERE slug = ${slug}`) as { mime: string; data: Buffer; updated_at: string }[];
+  return r[0] || null;
+}
+export async function logoSlugs(): Promise<Set<string>> {
+  const db = sql(); if (!db) return new Set();
+  await ensureSchema();
+  return new Set(((await db`SELECT slug FROM brand_logos`) as { slug: string }[]).map((r) => r.slug));
+}
+
+export async function recordCrawlRun(r: { started_at: Date; items: number; priced: number; purged: number; errors: number; detail: unknown }) {
+  const db = sql(); if (!db) return;
+  await ensureSchema();
+  await db`INSERT INTO crawl_runs (started_at, finished_at, items, priced, purged, errors, detail) VALUES (${r.started_at}, now(), ${r.items}, ${r.priced}, ${r.purged}, ${r.errors}, ${JSON.stringify(r.detail)})`;
+  await db`DELETE FROM crawl_runs WHERE id NOT IN (SELECT id FROM crawl_runs ORDER BY id DESC LIMIT 60)`;
+}
+export async function lastCrawlRuns(n = 10) {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT id, started_at, finished_at, items, priced, purged, errors FROM crawl_runs ORDER BY id DESC LIMIT ${n}`) as { id: number; started_at: string; finished_at: string; items: number; priced: number; purged: number; errors: number }[];
 }

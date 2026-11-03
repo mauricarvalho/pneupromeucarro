@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 import { allSizes, allVehiclePages } from "@/lib/vehicles";
-import { SITE } from "./layout";
+import { getSite } from "@/lib/site";
 import { brandSummaries } from "@/lib/brands";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const brands = await brandSummaries().catch(() => []);
+  const SITE = await getSite();
   return [
     { url: SITE.url, lastModified: now, priority: 1 },
     { url: `${SITE.url}/pneu`, lastModified: now, priority: 0.8 },

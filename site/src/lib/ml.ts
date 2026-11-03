@@ -4,6 +4,7 @@ import { parseTireSize, kitQuantity, kitFromAttributes, type TireSize } from "./
 import { mlItemsBySize, upsertMlItems, priceHistoryBySize, type MlItemRow } from "./db";
 import { getAccessToken } from "./mlAuth";
 import { countTiresInPhoto } from "./photoCount";
+import { getAffiliateConfig, mlAffiliateUrl } from "./affiliate";
 
 export type Offer = {
   id: string;
@@ -156,25 +157,10 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, found, candidates: candidates.length, noBuyBox, productApi, pItemsApi, pItemsKeys, sample, note: itemsApi && itemsApi !== 200 ? "/items bloqueado: título do vendedor e ficha técnica indisponíveis (preço vem do catálogo)" : undefined };
 }
 
-/** Link de afiliado. Com ML_MATT_TOOL definido, monta o link direto do anúncio com os parâmetros de atribuição
- *  (é a URL para onde a página "social" do meli.la redireciona), sem página intermediária e sem depender do gerador.
- *  Sem a variável, usa o link curto gerado (meli.la) quando existir; senão, o permalink puro. */
-function affiliateUrl(permalink: string, short: string | null): string {
-  const tool = process.env.ML_MATT_TOOL;
-  const word = process.env.ML_AFFILIATE_ID || "cama8244823";
-  if (tool) {
-    const u = new URL(permalink);
-    u.searchParams.set("matt_word", word);
-    u.searchParams.set("matt_tool", tool);
-    return u.toString();
-  }
-  return short || permalink;
-}
-
 /** Ofertas da medida, mais baratas por pneu primeiro. */
 export async function searchML(size: TireSize): Promise<Offer[]> {
   try {
-    const [rows, hist] = await Promise.all([mlItemsBySize(size.canonical), priceHistoryBySize(size.canonical).catch(() => ({} as Record<string, { d: string; p: number }[]>))]);
+    const [rows, hist, cfg] = await Promise.all([mlItemsBySize(size.canonical), priceHistoryBySize(size.canonical).catch(() => ({} as Record<string, { d: string; p: number }[]>)), getAffiliateConfig()]);
     return rows.map((r) => ({
       history: hist[r.item_id] || [],
       id: r.item_id,
@@ -183,11 +169,11 @@ export async function searchML(size: TireSize): Promise<Offer[]> {
       price: Number(r.price),
       quantity: r.quantity,
       freeShipping: r.free_shipping,
-      url: affiliateUrl(r.permalink, r.url),
+      url: mlAffiliateUrl(cfg, r.permalink, r.url),
       thumbnail: r.thumbnail || "",
       seller: r.seller || "",
       sold: r.sold ?? undefined,
-      affiliate: !!r.url || !!process.env.ML_MATT_TOOL,
+      affiliate: !!r.url || !!cfg.mlTool,
     }));
   } catch (e) {
     console.warn("ML offers falhou", e);

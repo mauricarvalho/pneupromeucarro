@@ -1,6 +1,6 @@
 import { crawlML, type CrawlStats } from "@/lib/ml";
 import { allSizes } from "@/lib/vehicles";
-import { dueAlerts, markNotified, purgeStaleItems } from "@/lib/db";
+import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun } from "@/lib/db";
 import { sendEmail, dealHtml } from "@/lib/email";
 
 const SITE = process.env.SITE_URL || "https://pneupromeucarro.com.br";
@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   const auth = req.headers.get("authorization") || "";
   const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || (process.env.ADMIN_TOKEN && auth === `Bearer ${process.env.ADMIN_TOKEN}`) || new URL(req.url).searchParams.get("token") === process.env.ADMIN_TOKEN;
   if (!ok) return new Response("Unauthorized", { status: 401 });
+  const startedAt = new Date();
   const sizes = allSizes();
   const results: Record<string, CrawlStats | string> = {};
   // Lotes pequenos em paralelo para caber no limite de tempo da função.
@@ -36,5 +37,6 @@ export async function GET(req: Request) {
   } catch (e) { console.warn("alertas", e); }
   const all = Object.values(results).filter((r): r is CrawlStats => typeof r !== "string");
   const totals = { items: all.reduce((a, r) => a + r.items, 0), priced: all.reduce((a, r) => a + r.priced, 0), itemsApi: all.find((r) => r.itemsApi)?.itemsApi ?? null };
+  await recordCrawlRun({ started_at: startedAt, items: totals.items, priced: totals.priced, purged, errors: Object.values(results).filter((r) => typeof r === "string").length, detail: results }).catch(() => {});
   return Response.json({ sizes: sizes.length, totals, purged, alerts, results });
 }

@@ -9,7 +9,7 @@ const CORS = { "Access-Control-Allow-Origin": "https://www.mercadolivre.com.br",
 export async function OPTIONS() { return new Response(null, { headers: CORS }); }
 
 export async function GET(req: Request) {
-  if (!isAdmin(req)) return new Response("Unauthorized", { status: 401, headers: CORS });
+  if (!(await isAdmin(req))) return new Response("Unauthorized", { status: 401, headers: CORS });
   const n = Math.min(30, Number(new URL(req.url).searchParams.get("n") || 30));
   const items = (await pendingMlItems(n)).slice(0, n);
   return Response.json({ remaining: (await pendingMlItems(2000)).length, items: items.map((i) => ({ id: i.item_id, url: i.permalink, size: i.size })) }, { headers: CORS });

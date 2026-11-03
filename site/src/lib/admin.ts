@@ -1,18 +1,20 @@
 import { timingSafeEqual } from "node:crypto";
 
-/** Autoriza por ADMIN_TOKEN via header Authorization: Bearer, cookie "admin" ou ?token= (só para abrir a página). */
-export function isAdmin(req: Request): boolean {
+import { COOKIE, verifySession } from "./adminAuth";
+
+/** Autoriza por Bearer ADMIN_TOKEN (cron, bookmarklet), cookie de sessão do admin, ou ?token= (link antigo). */
+export async function isAdmin(req: Request): Promise<boolean> {
   const expected = process.env.ADMIN_TOKEN;
   if (!expected) return false;
   const url = new URL(req.url);
   const auth = req.headers.get("authorization") || "";
   const cookie = req.headers.get("cookie") || "";
-  const candidates = [
-    auth.startsWith("Bearer ") ? auth.slice(7) : "",
-    /(?:^|;\s*)admin=([^;]+)/.exec(cookie)?.[1] || "",
-    url.searchParams.get("token") || "",
-  ];
-  return candidates.some((c) => c && c.length === expected.length && timingSafeEqual(Buffer.from(c), Buffer.from(expected)));
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const qs = url.searchParams.get("token") || "";
+  const eq = (c: string) => c.length === expected.length && timingSafeEqual(Buffer.from(c), Buffer.from(expected));
+  if ((bearer && eq(bearer)) || (qs && eq(qs))) return true;
+  const sess = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(cookie)?.[1];
+  return verifySession(expected, sess);
 }
 
 /** Interpreta a saída do gerador em lote do Mercado Afiliados: pares "url-do-anuncio … meli.la/xxx" em qualquer ordem/linhas. */

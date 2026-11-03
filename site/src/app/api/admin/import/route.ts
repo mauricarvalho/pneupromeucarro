@@ -8,7 +8,7 @@ export async function OPTIONS() { return new Response(null, { headers: CORS }); 
 
 /** Recebe o texto colado do gerador em lote e grava os links. Body: texto puro ou JSON {text}. */
 export async function POST(req: Request) {
-  if (!isAdmin(req)) return new Response("Unauthorized", { status: 401, headers: CORS });
+  if (!(await isAdmin(req))) return new Response("Unauthorized", { status: 401, headers: CORS });
   const ct = req.headers.get("content-type") || "";
   const body = ct.includes("application/json") ? await req.json() : { text: await req.text() };
   const text = String(body.text || "");
