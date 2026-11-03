@@ -36,6 +36,7 @@ export function ensureSchema() {
         seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
       await db`CREATE INDEX IF NOT EXISTS ml_items_size ON ml_items (size)`;
+      await db`CREATE TABLE IF NOT EXISTS affiliate_rejected (store TEXT NOT NULL, item_id TEXT NOT NULL, reason TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (store, item_id))`;
       await db`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
     })();
   }
@@ -80,8 +81,10 @@ export async function pendingMlItems(limit = 500): Promise<MlItemRow[]> {
   const db = sql();
   if (!db) return [];
   await ensureSchema();
-  return (await db`SELECT m.* FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
-                   WHERE a.item_id IS NULL AND m.seen_at > now() - interval '14 days'
+  return (await db`SELECT m.* FROM ml_items m
+                   LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
+                   LEFT JOIN affiliate_rejected r ON r.store = 'mercadolivre' AND r.item_id = m.item_id
+                   WHERE a.item_id IS NULL AND r.item_id IS NULL AND m.seen_at > now() - interval '14 days'
                    ORDER BY m.size, m.price ASC NULLS LAST LIMIT ${limit}`) as MlItemRow[];
 }
 
@@ -107,4 +110,12 @@ export async function setSetting(key: string, value: string) {
   if (!db) return;
   await ensureSchema();
   await db`INSERT INTO settings (key, value, updated_at) VALUES (${key}, ${value}, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
+}
+
+export async function rejectItems(store: string, itemIds: string[], reason = "fora do programa") {
+  const db = sql();
+  if (!db || !itemIds.length) return 0;
+  await ensureSchema();
+  for (const id of itemIds) await db`INSERT INTO affiliate_rejected (store, item_id, reason) VALUES (${store}, ${id}, ${reason}) ON CONFLICT DO NOTHING`;
+  return itemIds.length;
 }

@@ -36,3 +36,19 @@ export function parseBatch(text: string): { itemId: string; url: string }[] {
   }
   return out;
 }
+
+/** Formato posicional do gerador: uma linha por URL de entrada, na mesma ordem — ou um link meli.la,
+ *  ou o aviso "não cumpre com os requisitos". Casa cada linha com o lote enviado. */
+export function parsePositional(resultText: string, batchIds: string[]): { links: { itemId: string; url: string }[]; rejected: string[] } {
+  const lines = resultText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const links: { itemId: string; url: string }[] = [];
+  const rejected: string[] = [];
+  lines.forEach((line, i) => {
+    const id = batchIds[i];
+    if (!id) return;
+    const short = /https?:\/\/(?:meli\.la|mercadolivre\.com\/sec)\/[A-Za-z0-9]+/.exec(line);
+    if (short) links.push({ itemId: id, url: short[0] });
+    else if (/n[ãa]o cumpre|requisitos|⚠/i.test(line)) rejected.push(id);
+  });
+  return { links, rejected };
+}

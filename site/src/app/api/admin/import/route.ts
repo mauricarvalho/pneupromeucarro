@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
-import { isAdmin, parseBatch } from "@/lib/admin";
-import { upsertAffiliateLinks } from "@/lib/db";
+import { isAdmin, parseBatch, parsePositional } from "@/lib/admin";
+import { upsertAffiliateLinks, rejectItems } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -8,10 +8,16 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   if (!isAdmin(req)) return new Response("Unauthorized", { status: 401 });
   const ct = req.headers.get("content-type") || "";
-  const text = ct.includes("application/json") ? (await req.json()).text : await req.text();
-  const pairs = parseBatch(String(text || ""));
+  const body = ct.includes("application/json") ? await req.json() : { text: await req.text() };
+  const text = String(body.text || "");
+  const batchIds: string[] = Array.isArray(body.batchIds) ? body.batchIds : [];
+  // 1) tenta pares explícitos (ID + link na linha); 2) senão, casa por posição com o lote enviado
+  let pairs = parseBatch(text);
+  let rejected: string[] = [];
+  if (!pairs.length && batchIds.length) ({ links: pairs, rejected } = parsePositional(text, batchIds));
   const n = await upsertAffiliateLinks("mercadolivre", pairs);
+  const r = await rejectItems("mercadolivre", rejected);
   revalidatePath("/pneu/[medida]", "page");
   revalidatePath("/carro/[marca]/[modelo]/[ano]", "page");
-  return Response.json({ imported: n, parsed: pairs.length });
+  return Response.json({ imported: n, rejected: r, parsed: pairs.length + rejected.length });
 }

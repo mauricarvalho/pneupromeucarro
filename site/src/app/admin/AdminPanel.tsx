@@ -20,10 +20,10 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
   }
   async function send() {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/admin/import", { method: "POST", headers: { Authorization: `Bearer ${token}`, "content-type": "text/plain" }, body: text });
+    const r = await fetch("/api/admin/import", { method: "POST", headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ text, batchIds: slice.map((p) => p.id) }) });
     const j = await r.json();
     setBusy(false);
-    setMsg(r.ok ? `${j.imported} links gravados (${j.parsed} pares reconhecidos). Recarregue a página para ver a fila atualizada.` : `Erro ${r.status}`);
+    setMsg(r.ok ? `${j.imported} links gravados, ${j.rejected} anúncios fora do programa removidos da fila (${j.parsed} de ${slice.length} linhas reconhecidas). Recarregue para o próximo lote.` : `Erro ${r.status}`);
     if (r.ok) setText("");
   }
   async function crawl() {
@@ -54,7 +54,7 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
       </section>
       <section className="calc">
         <h2>3. Colar o resultado do gerador</h2>
-        <p className="muted">Cole o texto que o painel devolveu (URL do anúncio e link meli.la, em qualquer formato). Só o que tiver link entra no site.</p>
+        <p className="muted">Cole o resultado do gerador exatamente como veio (uma linha por URL, na mesma ordem do lote copiado: link meli.la ou o aviso de "não cumpre os requisitos"). Links entram no site; os recusados saem da fila.</p>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder={"https://produto.mercadolivre.com.br/MLB-123... → https://meli.la/abc123\n..."} style={{ width: "100%", font: "13px/1.4 var(--mono)", padding: 10, border: "1px solid var(--line)", borderRadius: 6, background: "var(--bg)", color: "var(--fg)" }} />
         <div><button className="go" type="button" onClick={send} disabled={busy || !text.trim()}>{busy ? "Gravando…" : "Gravar links"}</button></div>
       </section>
