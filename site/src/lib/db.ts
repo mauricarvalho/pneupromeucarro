@@ -77,7 +77,10 @@ export async function upsertMlItems(items: Omit<MlItemRow, "seen_at">[]) {
   }
 }
 
-export async function pendingMlItems(limit = 500): Promise<MlItemRow[]> {
+// Medidas mais buscadas primeiro: os primeiros lotes já cobrem as páginas de maior tráfego.
+const POPULAR = ["185/65 R15","175/70 R14","205/55 R16","175/65 R14","185/60 R15","195/55 R16","205/60 R16","215/60 R17","165/70 R14","195/65 R15","185/70 R14","215/55 R17","205/65 R16","175/70 R13","225/55 R18","265/65 R17","215/65 R16","195/60 R16","205/50 R17","225/45 R17"];
+
+export async function pendingMlItems(limit = 600): Promise<MlItemRow[]> {
   const db = sql();
   if (!db) return [];
   await ensureSchema();
@@ -85,7 +88,7 @@ export async function pendingMlItems(limit = 500): Promise<MlItemRow[]> {
                    LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    LEFT JOIN affiliate_rejected r ON r.store = 'mercadolivre' AND r.item_id = m.item_id
                    WHERE a.item_id IS NULL AND r.item_id IS NULL AND m.seen_at > now() - interval '14 days'
-                   ORDER BY m.size, m.price ASC NULLS LAST LIMIT ${limit}`) as MlItemRow[];
+                   ORDER BY array_position(${POPULAR}::text[], m.size) NULLS LAST, m.size, m.price ASC NULLS LAST LIMIT ${limit}`) as MlItemRow[];
 }
 
 export async function linkedMlItemsBySize(size: string): Promise<(MlItemRow & { url: string })[]> {

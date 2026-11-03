@@ -23,7 +23,7 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
     const r = await fetch("/api/admin/import", { method: "POST", headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ text, batchIds: slice.map((p) => p.id) }) });
     const j = await r.json();
     setBusy(false);
-    setMsg(r.ok ? `${j.imported} links gravados, ${j.rejected} anúncios fora do programa removidos da fila (${j.parsed} de ${slice.length} linhas reconhecidas). Recarregue para o próximo lote.` : `Erro ${r.status}`);
+    setMsg(!r.ok ? `Erro ${r.status}` : j.parsed === 0 ? `Nenhuma linha reconhecida. O resultado precisa ter uma linha por URL (link meli.la ou o aviso), na mesma ordem do lote que está na tela. Se você clicou em Buscar anúncios ou avançou o lote depois de gerar, gere de novo.` : `${j.imported} links gravados, ${j.rejected} anúncios fora do programa removidos da fila (${j.parsed} de ${slice.length} linhas reconhecidas). Recarregue para o próximo lote.`);
     if (r.ok) setText("");
   }
   async function crawl() {
