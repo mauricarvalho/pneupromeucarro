@@ -23,7 +23,7 @@ const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MI
 /** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
  *  /sites/MLB/search está restrito a apps homologadas; /products/search continua aberto e devolve
  *  produtos de catálogo (uma página por modelo de pneu, agregando vendedores). */
-export type CrawlStats = { items: number; priced: number; itemsApi: number | null; found?: number; candidates?: number; noBuyBox?: number; productApi?: number | null; pItemsApi?: number | null; pItemsSample?: string; sample?: string; note?: string };
+export type CrawlStats = { items: number; priced: number; itemsApi: number | null; found?: number; candidates?: number; noBuyBox?: number; productApi?: number | null; pItemsApi?: number | null; sample?: string; note?: string };
 export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   const token = await getAccessToken();
   if (!token) throw new Error("Mercado Livre não autorizado: abra /admin e clique em Autorizar");
@@ -36,7 +36,6 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   const sample = String(json.results?.[0]?.name || "");
   let productApi: number | null = null;
   let pItemsApi: number | null = null;
-  let pItemsSample = "";
   let noBuyBox = 0;
   const candidates = (json.results || []).filter((r: { name?: string; domain_id?: string }) => {
     if (r.domain_id && !/TIRE/i.test(r.domain_id)) return false;
@@ -72,7 +71,6 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
           if (pItemsApi === null) pItemsApi = piRes.status;
           const pi = piRes.ok ? await piRes.json() : null;
           const list: Src[] = Array.isArray(pi?.results) ? pi.results : Array.isArray(pi) ? pi : [];
-          if (!pItemsSample && pi) pItemsSample = JSON.stringify(pi).slice(0, 300);
           sources = list.filter((x) => x?.item_id);
         }
         // Até 5 vendedores por produto para caber no tempo da função (50 medidas × ~25 produtos).
@@ -112,7 +110,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   }));
   for (const i of items) if (i.seller && names.has(i.seller)) i.seller = names.get(i.seller)!;
   await upsertMlItems(items);
-  return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, found, candidates: candidates.length, noBuyBox, productApi, pItemsApi, pItemsSample, sample, note: itemsApi && itemsApi !== 200 ? "/items bloqueado para esta app: preço só via buy_box" : undefined };
+  return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, found, candidates: candidates.length, noBuyBox, productApi, pItemsApi, sample, note: itemsApi && itemsApi !== 200 ? "/items bloqueado para esta app: preço só via buy_box" : undefined };
 }
 
 /** Link de afiliado. Com ML_MATT_TOOL definido, monta o link direto do anúncio com os parâmetros de atribuição
