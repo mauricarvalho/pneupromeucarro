@@ -36,6 +36,7 @@ export function ensureSchema() {
         seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
       await db`CREATE INDEX IF NOT EXISTS ml_items_size ON ml_items (size)`;
+      await db`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
     })();
   }
   return ready;
@@ -91,4 +92,19 @@ export async function linkedMlItemsBySize(size: string): Promise<(MlItemRow & { 
   return (await db`SELECT m.*, a.url FROM ml_items m JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.size = ${size} AND m.seen_at > now() - interval '14 days'
                    ORDER BY (m.price / m.quantity) ASC`) as (MlItemRow & { url: string })[];
+}
+
+export async function getSetting(key: string): Promise<string | null> {
+  const db = sql();
+  if (!db) return null;
+  await ensureSchema();
+  const rows = (await db`SELECT value FROM settings WHERE key = ${key}`) as { value: string }[];
+  return rows[0]?.value ?? null;
+}
+
+export async function setSetting(key: string, value: string) {
+  const db = sql();
+  if (!db) return;
+  await ensureSchema();
+  await db`INSERT INTO settings (key, value, updated_at) VALUES (${key}, ${value}, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
 }

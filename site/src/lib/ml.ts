@@ -2,6 +2,7 @@
 // Regra: anúncio SEM link de afiliado não é exibido no site — nenhum clique sem comissão vai ao ar.
 import { parseTireSize, type TireSize } from "./tireSize";
 import { linkedMlItemsBySize, upsertMlItems, type MlItemRow } from "./db";
+import { getAccessToken } from "./mlAuth";
 
 export type Offer = {
   id: string;
@@ -22,9 +23,9 @@ const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MI
 export async function crawlML(size: TireSize, limit = 50): Promise<number> {
   const q = encodeURIComponent(`pneu ${size.width}/${size.aspect} r${size.rim}`);
   const url = `https://api.mercadolibre.com/sites/MLB/search?q=${q}&category=MLB1747&limit=${limit}`;
-  const headers: Record<string, string> = {};
-  if (process.env.MELI_ACCESS_TOKEN) headers.Authorization = `Bearer ${process.env.MELI_ACCESS_TOKEN}`;
-  const res = await fetch(url, { headers, cache: "no-store" });
+  const token = await getAccessToken();
+  if (!token) throw new Error("Mercado Livre não autorizado: abra /admin e clique em Autorizar");
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
   if (!res.ok) throw new Error(`ML search ${res.status} para ${size.canonical}`);
   const json = await res.json();
   const items: Omit<MlItemRow, "seen_at">[] = [];

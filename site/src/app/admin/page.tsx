@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { pendingMlItems, getAffiliateLinks } from "@/lib/db";
+import { pendingMlItems, getAffiliateLinks, getSetting } from "@/lib/db";
+import { authorizeUrl } from "@/lib/mlAuth";
 import AdminPanel from "./AdminPanel";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     );
   }
   const pending = await pendingMlItems();
+  const mlUser = await getSetting("ml_user_id");
+  const mlAuthUrl = process.env.MELI_APP_ID ? authorizeUrl(`${process.env.SITE_URL || "https://pneupromeucarro.vercel.app"}/api/ml/callback`) : null;
   const linked = Object.keys(await getAffiliateLinks("mercadolivre")).length;
   const bySize = new Map<string, number>();
   for (const p of pending) bySize.set(p.size, (bySize.get(p.size) || 0) + 1);
@@ -26,6 +29,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     <main><div className="inner">
       <h1 style={{ color: "var(--fg)", marginBottom: 8 }}>Links do Mercado Livre</h1>
       <p className="muted">{linked} anúncios com link · {pending.length} aguardando link em {bySize.size} medidas{process.env.DATABASE_URL ? "" : " · DATABASE_URL não configurada"}</p>
+      <section className="verdict" style={{ marginBottom: 24 }}>
+        {mlUser ? <p>Mercado Livre autorizado (usuário {mlUser}). O token renova sozinho.</p> : mlAuthUrl ? <p>Mercado Livre ainda não autorizado. <a href={mlAuthUrl}>Autorizar com sua conta do Mercado Livre</a> (abre o ML, você aceita, volta aqui).</p> : <p>Defina MELI_APP_ID e MELI_SECRET na Vercel para habilitar a busca de anúncios.</p>}
+      </section>
       <AdminPanel token={t} pending={pending.map((p) => ({ id: p.item_id, size: p.size, title: p.title, permalink: p.permalink, price: Number(p.price), quantity: p.quantity }))} />
     </div></main>
   );
