@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: SITE.name, template: `%s | ${SITE.name}` },
   description: SITE.description,
-  openGraph: { siteName: SITE.name, type: "website", locale: "pt_BR" },
+  openGraph: { siteName: SITE.name, type: "website", locale: "pt_BR", images: [{ url: "/og.png", width: 1200, height: 630, alt: SITE.name }] },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
 
 function Logo() {
