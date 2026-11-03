@@ -93,27 +93,28 @@ main .inner > * { min-width: 0; }
 .olist { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; }
 .olist li { border-bottom: 1px solid var(--line); }
 .olist li:last-child { border-bottom: 0; }
-.olist a { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; text-decoration: none; }
+.olist a { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; text-decoration: none; }
 .olist a:hover { background: color-mix(in srgb, var(--fg) 3%, var(--panel)); }
 .olist li.best { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
-.olist img { width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 4px; }
-.olist .noimg { width: 56px; height: 56px; background: var(--line); border-radius: 4px; display: block; }
+.olist img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 6px; border: 1px solid var(--line); }
+.olist .noimg { width: 64px; height: 64px; background: var(--line); border-radius: 6px; display: block; }
 .olist .what { display: grid; gap: 2px; min-width: 0; }
-.olist .brand { font-family: var(--display); font-weight: 700; font-size: 15px; }
-.olist .title { font-size: 13px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.olist .meta { font-size: 12px; color: var(--muted); }
-.olist .price { text-align: right; display: grid; gap: 1px; justify-items: end; white-space: nowrap; }
-.olist .price strong { font-family: var(--display); font-size: 22px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.olist .per { font-size: 12px; color: var(--muted); }
-.olist .kit { font-size: 12px; color: var(--muted); }
-.olist .ship { font-size: 12px; color: var(--good); font-weight: 600; }
+.olist .brand { font-family: var(--display); font-weight: 800; font-size: 17px; line-height: 1.15; }
+.olist .title { font-size: 14px; color: var(--fg); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.olist .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.olist .price { text-align: right; display: grid; gap: 0; justify-items: end; white-space: nowrap; align-content: center; }
+.olist .price strong { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.olist .per { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.olist .kit { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.olist .ship { font-size: 12px; color: var(--good); font-weight: 700; }
+.olist li.best .price strong, .groups details.best .price strong { background: var(--accent); padding: 2px 6px; border-radius: 4px; }
 /* visão por pneu: um grupo marca+modelo por linha, abre para ver vendedores */
 .seg { flex: 1 1 100%; display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; align-self: stretch; }
 .seg button { flex: 1; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 10px; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; }
 .seg button[aria-pressed=true] { background: var(--fg); color: var(--bg); }
 .groups details { border-bottom: 1px solid var(--line); }
 .groups details:last-child { border-bottom: 0; }
-.groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; }
+.groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px; }
 .groups summary::-webkit-details-marker { display: none; }
 .groups summary:hover { background: color-mix(in srgb, var(--fg) 3%, var(--panel)); }
 .groups details.best { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
@@ -123,11 +124,13 @@ main .inner > * { min-width: 0; }
 .sellers li:last-child { border-bottom: 0; }
 .sellers a { padding: 10px 14px; }
 .sellers .brand { font-size: 14px; }
-.sellers .price strong { font-size: 18px; }
-@media (max-width: 420px) { .groups summary { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; } .sellers { padding-left: 12px; } }
+.sellers .price strong { font-size: 20px; }
+.sellers .brand { font-weight: 600; font-size: 14px; color: var(--muted); }
+.sellers .title { font-size: 13px; color: var(--muted); -webkit-line-clamp: 1; }
+@media (max-width: 420px) { .sellers { padding-left: 12px; } }
 .offers .fine { padding: 10px 2px 0; }
 .offers-empty { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
-@media (max-width: 420px) { .olist a { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; } .olist img, .olist .noimg { width: 48px; height: 48px; } .olist .price strong { font-size: 19px; } .olist .title { -webkit-line-clamp: 2; } }
+@media (max-width: 420px) { .olist a, .groups summary { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; padding: 12px; } .olist img, .olist .noimg { width: 56px; height: 56px; } .olist .price strong { font-size: 24px; } .olist .brand { font-size: 16px; } }
 
 /* seções recolhidas */
 .fold { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
