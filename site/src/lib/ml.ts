@@ -23,7 +23,8 @@ const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MI
 /** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
  *  /sites/MLB/search está restrito a apps homologadas; /products/search continua aberto e devolve
  *  produtos de catálogo (uma página por modelo de pneu, agregando vendedores). */
-export async function crawlML(size: TireSize, limit = 50): Promise<number> {
+export type CrawlStats = { items: number; priced: number; itemsApi: number | null; note?: string };
+export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   const token = await getAccessToken();
   if (!token) throw new Error("Mercado Livre não autorizado: abra /admin e clique em Autorizar");
   const headers = { Authorization: `Bearer ${token}` };
@@ -39,6 +40,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<number> {
   });
   // Detalhe do produto: buy_box_winner traz preço/frete do melhor vendedor. Em lotes para não estourar rate limit.
   const items: Omit<MlItemRow, "seen_at">[] = [];
+  let itemsApi: number | null = null; // status da primeira chamada a /items, para diagnóstico no admin
   for (let i = 0; i < candidates.length; i += 10) {
     await Promise.all(candidates.slice(i, i + 10).map(async (c: { id: string; name: string; pictures?: { url: string }[] }) => {
       try {
@@ -48,16 +50,20 @@ export async function crawlML(size: TireSize, limit = 50): Promise<number> {
         if (!bb?.item_id) return; // sem vendedor ativo: não entra na fila
         const itemId = String(bb.item_id);
         // Preço, frete, vendedor e vendidos vêm do anúncio; o buy_box nem sempre traz price.
-        const it = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status`, { headers, cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+        const itRes = await fetch(`https://api.mercadolibre.com/items/${itemId}?attributes=price,shipping,seller_id,sold_quantity,permalink,thumbnail,status`, { headers, cache: "no-store" });
+        if (itemsApi === null) itemsApi = itRes.status;
+        const it = itRes.ok ? await itRes.json() : null;
         if (it && it.status && it.status !== "active") return;
         const itemUrl = it?.permalink || `https://produto.mercadolivre.com.br/${itemId.replace(/^MLB/, "MLB-")}`;
         const up = String(c.name).toUpperCase();
         const kit = /KIT\s*(\d)|(\d)\s*(?:PNEUS|UNID)/.exec(up);
+        // Marca: atributo BRAND do catálogo é mais confiável que o título (que às vezes nem cita a marca).
+        const attrBrand = String((d?.attributes || []).find((a: { id?: string }) => a.id === "BRAND")?.value_name || "").toUpperCase();
         items.push({
           item_id: itemId,
           size: size.canonical,
           title: c.name,
-          brand: BRANDS.find((b) => up.includes(b)) || null,
+          brand: BRANDS.find((b) => up.includes(b)) || (attrBrand && !/GEN[EÉ]RIC|SEM MARCA|RENAULT|CHEVROLET|FIAT|VOLKSWAGEN|HYUNDAI|TOYOTA|HONDA/.test(attrBrand) ? attrBrand : null),
           price: it?.price != null ? String(it.price) : bb?.price != null ? String(bb.price) : null,
           quantity: kit ? Number(kit[1] || kit[2]) : 1,
           free_shipping: !!(it?.shipping?.free_shipping ?? bb?.shipping?.free_shipping),
@@ -76,7 +82,22 @@ export async function crawlML(size: TireSize, limit = 50): Promise<number> {
   }));
   for (const i of items) if (i.seller && names.has(i.seller)) i.seller = names.get(i.seller)!;
   await upsertMlItems(items);
-  return items.length;
+  return { items: items.length, priced: items.filter((i) => Number(i.price) > 0).length, itemsApi, note: itemsApi && itemsApi !== 200 ? "/items bloqueado para esta app: preço só via buy_box" : undefined };
+}
+
+/** Link de afiliado. Com ML_MATT_TOOL definido, monta o link direto do anúncio com os parâmetros de atribuição
+ *  (é a URL para onde a página "social" do meli.la redireciona), sem página intermediária e sem depender do gerador.
+ *  Sem a variável, usa o link curto gerado (meli.la) quando existir; senão, o permalink puro. */
+function affiliateUrl(permalink: string, short: string | null): string {
+  const tool = process.env.ML_MATT_TOOL;
+  const word = process.env.ML_AFFILIATE_ID || "cama8244823";
+  if (tool) {
+    const u = new URL(permalink);
+    u.searchParams.set("matt_word", word);
+    u.searchParams.set("matt_tool", tool);
+    return u.toString();
+  }
+  return short || permalink;
 }
 
 /** Ofertas da medida, mais baratas por pneu primeiro. */
@@ -90,11 +111,11 @@ export async function searchML(size: TireSize): Promise<Offer[]> {
       price: Number(r.price),
       quantity: r.quantity,
       freeShipping: r.free_shipping,
-      url: r.url || r.permalink,
+      url: affiliateUrl(r.permalink, r.url),
       thumbnail: r.thumbnail || "",
       seller: r.seller || "",
       sold: r.sold ?? undefined,
-      affiliate: !!r.url,
+      affiliate: !!r.url || !!process.env.ML_MATT_TOOL,
     }));
   } catch (e) {
     console.warn("ML offers falhou", e);

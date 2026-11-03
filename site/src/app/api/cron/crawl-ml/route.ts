@@ -1,4 +1,4 @@
-import { crawlML } from "@/lib/ml";
+import { crawlML, type CrawlStats } from "@/lib/ml";
 import { allSizes } from "@/lib/vehicles";
 
 export const dynamic = "force-dynamic";
@@ -10,12 +10,14 @@ export async function GET(req: Request) {
   const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || (process.env.ADMIN_TOKEN && auth === `Bearer ${process.env.ADMIN_TOKEN}`) || new URL(req.url).searchParams.get("token") === process.env.ADMIN_TOKEN;
   if (!ok) return new Response("Unauthorized", { status: 401 });
   const sizes = allSizes();
-  const results: Record<string, number | string> = {};
+  const results: Record<string, CrawlStats | string> = {};
   // Lotes pequenos em paralelo para caber no limite de tempo da função.
   for (let i = 0; i < sizes.length; i += 5) {
     await Promise.all(sizes.slice(i, i + 5).map(async (s) => {
       try { results[s.canonical] = await crawlML(s); } catch (e) { results[s.canonical] = String(e); }
     }));
   }
-  return Response.json({ sizes: sizes.length, results });
+  const all = Object.values(results).filter((r): r is CrawlStats => typeof r !== "string");
+  const totals = { items: all.reduce((a, r) => a + r.items, 0), priced: all.reduce((a, r) => a + r.priced, 0), itemsApi: all.find((r) => r.itemsApi)?.itemsApi ?? null };
+  return Response.json({ sizes: sizes.length, totals, results });
 }

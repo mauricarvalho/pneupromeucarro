@@ -30,8 +30,8 @@ export default function AdminPanel({ token, pending }: { token: string; pending:
     setCrawlMsg("Buscando anúncios no Mercado Livre (até 1 min)…");
     const r = await fetch("/api/cron/crawl-ml", { headers: { Authorization: `Bearer ${token}` } });
     const j = await r.json().catch(() => ({}));
-    const n = Object.values(j.results || {}).filter((v) => typeof v === "number").reduce((a: number, b) => a + (b as number), 0);
-    setCrawlMsg(r.ok ? `${n} anúncios atualizados em ${j.sizes} medidas. Recarregue a página.` : `Erro ${r.status}`);
+    const t = j.totals || { items: 0, priced: 0, itemsApi: null };
+    setCrawlMsg(r.ok ? `${t.items} anúncios em ${j.sizes} medidas, ${t.priced} com preço${t.itemsApi && t.itemsApi !== 200 ? ` (API /items respondeu ${t.itemsApi}: preço indisponível para esta app)` : ""}. Recarregue a página.` : `Erro ${r.status}`);
   }
 
   const site = typeof window !== "undefined" ? window.location.origin : "";

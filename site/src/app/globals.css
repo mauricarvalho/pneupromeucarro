@@ -60,14 +60,24 @@ nav a:hover { color: var(--on-asphalt); }
 /* seletor de carro */
 .picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; }
 .field { display: grid; gap: 4px; min-width: 0; }
-.field label { font-size: 13px; color: var(--on-asphalt-muted); }
+.field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.field select:disabled { opacity: 0.45; }
+.field select:invalid, .field select option[value=""] { color: var(--on-asphalt-muted); }
 .field select { font: inherit; font-weight: 500; padding: 11px 10px; border: 1px solid #3a3f45; background: var(--asphalt-2); color: var(--on-asphalt); border-radius: 6px; width: 100%; }
 .go { font: inherit; font-weight: 700; font-family: var(--display); background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 12px 20px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; text-align: center; }
 .go:hover { filter: brightness(0.95); }
 .picker.compact { margin-top: 6px; }
-.picker.compact .field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .picker.compact .field select, .picker.compact .go { padding-block: 9px; font-size: 14px; }
 @media (max-width: 640px) { .picker { grid-template-columns: 1fr 1fr; } .picker .field:first-child { grid-column: 1 / -1; } .picker .go { grid-column: 1 / -1; } }
+
+.sizesearch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.sizesearch input { font: inherit; padding: 11px 12px; border: 1px solid #3a3f45; background: var(--asphalt-2); color: var(--on-asphalt); border-radius: 6px; width: 100%; min-width: 0; }
+.sizesearch input::placeholder { color: var(--on-asphalt-muted); }
+.sizesearch .go { background: transparent; color: var(--on-asphalt); border: 1px solid #3a3f45; }
+.sizesearch .err { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--accent); }
+.carsrow { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.carsrow a { display: inline-block; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 6px; text-decoration: none; background: var(--panel); font-size: 14px; font-weight: 500; }
+.carsrow a:hover { border-color: var(--fg); }
 
 /* conteúdo */
 main .inner { padding-block: 16px 56px; display: grid; gap: 24px; }

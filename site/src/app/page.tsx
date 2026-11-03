@@ -1,9 +1,25 @@
 import Link from "next/link";
 import VehiclePicker from "@/components/VehiclePicker";
+import SizeSearch from "@/components/SizeSearch";
 import { allSizes, brands, loadVehicles, pickerIndex } from "@/lib/vehicles";
 import { minPriceBySize } from "@/lib/db";
 
 export const revalidate = 86400;
+
+const POPULAR_CARS = [
+  { name: "Chevrolet Onix", href: "/carro/chevrolet/onix/2024" },
+  { name: "Hyundai HB20", href: "/carro/hyundai/hb20/2024" },
+  { name: "Fiat Strada", href: "/carro/fiat/strada/2024" },
+  { name: "Volkswagen Polo", href: "/carro/volkswagen/polo/2024" },
+  { name: "Fiat Argo", href: "/carro/fiat/argo/2024" },
+  { name: "Toyota Corolla", href: "/carro/toyota/corolla/2024" },
+  { name: "Jeep Compass", href: "/carro/jeep/compass/2024" },
+  { name: "Chevrolet Tracker", href: "/carro/chevrolet/tracker/2024" },
+  { name: "Volkswagen T-Cross", href: "/carro/volkswagen/t-cross/2024" },
+  { name: "Hyundai Creta", href: "/carro/hyundai/creta/2024" },
+  { name: "Toyota Hilux", href: "/carro/toyota/hilux/2024" },
+  { name: "Fiat Mobi", href: "/carro/fiat/mobi/2024" },
+];
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
@@ -20,13 +36,13 @@ export default async function Home() {
       <section className="band home"><div className="inner">
         <h1>Qual pneu serve no seu carro e onde está mais barato</h1>
         <VehiclePicker index={index} />
+        <SizeSearch sizes={sizes.map((s) => ({ canonical: s.canonical, slug: s.slug }))} />
         <p className="fine">{brands().length} marcas, {loadVehicles().length} versões, {sizes.length} medidas. Preços do Mercado Livre, atualizados todo dia.</p>
       </div></section>
 
       <main><div className="inner">
         <section>
-          <h2>Ou vá direto pela medida</h2>
-          <p className="muted">Está gravada na lateral do pneu atual, no formato 185/65 R15.</p>
+          <h2>Medidas mais procuradas</h2>
           <ul className="sizes">
             {popular.map((s) => {
               const p = prices[s.canonical];
@@ -41,6 +57,13 @@ export default async function Home() {
             })}
           </ul>
           <p className="muted"><Link href="/pneu">Todas as {sizes.length} medidas, por aro</Link></p>
+        </section>
+
+        <section>
+          <h2>Carros mais procurados</h2>
+          <ul className="carsrow">
+            {POPULAR_CARS.map((c) => <li key={c.href}><Link href={c.href}>{c.name}</Link></li>)}
+          </ul>
         </section>
 
         <section className="how">
