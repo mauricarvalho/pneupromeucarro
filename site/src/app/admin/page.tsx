@@ -1,0 +1,32 @@
+import { cookies } from "next/headers";
+import { pendingMlItems, getAffiliateLinks } from "@/lib/db";
+import AdminPanel from "./AdminPanel";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Admin", robots: { index: false, follow: false } };
+
+export default async function Admin({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+  const { token } = await searchParams;
+  const cookieToken = (await cookies()).get("admin")?.value;
+  const t = token || cookieToken || "";
+  const ok = !!process.env.ADMIN_TOKEN && t === process.env.ADMIN_TOKEN;
+  if (!ok) {
+    return (
+      <main><div className="inner">
+        <h1 style={{ color: "var(--fg)" }}>Admin</h1>
+        <p className="muted">{process.env.ADMIN_TOKEN ? "Abra esta página com ?token=SEU_TOKEN." : "Defina a variável ADMIN_TOKEN na Vercel para habilitar o admin."}</p>
+      </div></main>
+    );
+  }
+  const pending = await pendingMlItems();
+  const linked = Object.keys(await getAffiliateLinks("mercadolivre")).length;
+  const bySize = new Map<string, number>();
+  for (const p of pending) bySize.set(p.size, (bySize.get(p.size) || 0) + 1);
+  return (
+    <main><div className="inner">
+      <h1 style={{ color: "var(--fg)", marginBottom: 8 }}>Links do Mercado Livre</h1>
+      <p className="muted">{linked} anúncios com link · {pending.length} aguardando link em {bySize.size} medidas{process.env.DATABASE_URL ? "" : " · DATABASE_URL não configurada"}</p>
+      <AdminPanel token={t} pending={pending.map((p) => ({ id: p.item_id, size: p.size, title: p.title, permalink: p.permalink, price: Number(p.price), quantity: p.quantity }))} />
+    </div></main>
+  );
+}

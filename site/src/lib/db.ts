@@ -1,0 +1,94 @@
+import { neon } from "@neondatabase/serverless";
+
+// Cliente SQL simples (sem ORM): o schema é pequeno e SQL explícito é mais fácil de auditar.
+// Sem DATABASE_URL (build local, preview sem banco) as funções devolvem vazio em vez de quebrar a página.
+export function sql() {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  return neon(url);
+}
+
+let ready: Promise<void> | null = null;
+export function ensureSchema() {
+  const db = sql();
+  if (!db) return Promise.resolve();
+  if (!ready) {
+    ready = (async () => {
+      await db`CREATE TABLE IF NOT EXISTS affiliate_links (
+        store TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        url TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (store, item_id)
+      )`;
+      await db`CREATE TABLE IF NOT EXISTS ml_items (
+        item_id TEXT PRIMARY KEY,
+        size TEXT NOT NULL,
+        title TEXT NOT NULL,
+        brand TEXT,
+        price NUMERIC,
+        quantity INT NOT NULL DEFAULT 1,
+        free_shipping BOOLEAN NOT NULL DEFAULT false,
+        permalink TEXT NOT NULL,
+        thumbnail TEXT,
+        seller TEXT,
+        sold INT,
+        seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
+      await db`CREATE INDEX IF NOT EXISTS ml_items_size ON ml_items (size)`;
+    })();
+  }
+  return ready;
+}
+
+export async function getAffiliateLinks(store: string): Promise<Record<string, string>> {
+  const db = sql();
+  if (!db) return {};
+  await ensureSchema();
+  const rows = (await db`SELECT item_id, url FROM affiliate_links WHERE store = ${store}`) as { item_id: string; url: string }[];
+  return Object.fromEntries(rows.map((r) => [r.item_id, r.url]));
+}
+
+export async function upsertAffiliateLinks(store: string, pairs: { itemId: string; url: string }[]) {
+  const db = sql();
+  if (!db || !pairs.length) return 0;
+  await ensureSchema();
+  let n = 0;
+  for (const p of pairs) {
+    await db`INSERT INTO affiliate_links (store, item_id, url) VALUES (${store}, ${p.itemId}, ${p.url})
+             ON CONFLICT (store, item_id) DO UPDATE SET url = EXCLUDED.url`;
+    n++;
+  }
+  return n;
+}
+
+export type MlItemRow = { item_id: string; size: string; title: string; brand: string | null; price: string | null; quantity: number; free_shipping: boolean; permalink: string; thumbnail: string | null; seller: string | null; sold: number | null };
+
+export async function upsertMlItems(items: Omit<MlItemRow, "seen_at">[]) {
+  const db = sql();
+  if (!db || !items.length) return;
+  await ensureSchema();
+  for (const i of items) {
+    await db`INSERT INTO ml_items (item_id, size, title, brand, price, quantity, free_shipping, permalink, thumbnail, seller, sold, seen_at)
+             VALUES (${i.item_id}, ${i.size}, ${i.title}, ${i.brand}, ${i.price}, ${i.quantity}, ${i.free_shipping}, ${i.permalink}, ${i.thumbnail}, ${i.seller}, ${i.sold}, now())
+             ON CONFLICT (item_id) DO UPDATE SET price = EXCLUDED.price, quantity = EXCLUDED.quantity, free_shipping = EXCLUDED.free_shipping, thumbnail = EXCLUDED.thumbnail, sold = EXCLUDED.sold, seen_at = now()`;
+  }
+}
+
+export async function pendingMlItems(limit = 500): Promise<MlItemRow[]> {
+  const db = sql();
+  if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT m.* FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
+                   WHERE a.item_id IS NULL AND m.seen_at > now() - interval '14 days'
+                   ORDER BY m.size, m.sold DESC NULLS LAST LIMIT ${limit}`) as MlItemRow[];
+}
+
+export async function linkedMlItemsBySize(size: string): Promise<(MlItemRow & { url: string })[]> {
+  const db = sql();
+  if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT m.*, a.url FROM ml_items m JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
+                   WHERE m.size = ${size} AND m.seen_at > now() - interval '14 days'
+                   ORDER BY (m.price / m.quantity) ASC`) as (MlItemRow & { url: string })[];
+}
