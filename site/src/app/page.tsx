@@ -4,6 +4,9 @@ import SizeSearch from "@/components/SizeSearch";
 import { allSizes, brands, loadVehicles, pickerIndex } from "@/lib/vehicles";
 import { minPriceBySize, topDeals } from "@/lib/db";
 import SidewallPhoto from "@/components/SidewallPhoto";
+import HomeCompare from "@/components/HomeCompare";
+import { searchML } from "@/lib/ml";
+import { sizeFromSlug } from "@/lib/tireSize";
 
 export const revalidate = 86400;
 
@@ -29,6 +32,8 @@ export default async function Home() {
   const sizes = allSizes();
   const prices = await minPriceBySize().catch(() => ({}) as Record<string, { price: number; n: number }>);
   const deals = await topDeals(6).catch(() => []);
+  const demoSize = sizeFromSlug("185-65-r15")!;
+  const demoOffers = await searchML(demoSize);
   const tool = process.env.ML_MATT_TOOL;
   const linkOf = (permalink: string, short: string | null) => {
     if (tool) { const u = new URL(permalink); u.searchParams.set("matt_word", process.env.ML_AFFILIATE_ID || "cama8244823"); u.searchParams.set("matt_tool", tool); return u.toString(); }
@@ -67,6 +72,8 @@ export default async function Home() {
             </ul>
           </section>
         ) : null}
+
+        <HomeCompare offers={demoOffers} size={demoSize.canonical} slug={demoSize.slug} />
 
         <section>
           <h2>Medidas mais procuradas</h2>

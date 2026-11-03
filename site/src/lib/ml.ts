@@ -30,25 +30,36 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   if (!token) throw new Error("Mercado Livre não autorizado: abra /admin e clique em Autorizar");
   const headers = { Authorization: `Bearer ${token}` };
   const q = encodeURIComponent(`pneu ${size.width}/${size.aspect} r${size.rim}`);
-  const res = await fetch(`https://api.mercadolibre.com/products/search?status=active&site_id=MLB&q=${q}&limit=${limit}`, { headers, cache: "no-store" });
-  if (!res.ok) throw new Error(`ML products ${res.status} para ${size.canonical}`);
-  const json = await res.json();
-  const found: number = (json.results || []).length;
-  const sample = String(json.results?.[0]?.name || "");
+  let found = 0, sample = "";
   let productApi: number | null = null;
   let pItemsApi: number | null = null;
   let noBuyBox = 0;
-  const candidates = (json.results || []).filter((r: { name?: string; domain_id?: string }) => {
-    if (r.domain_id && !/TIRE/i.test(r.domain_id)) return false;
-    const up = String(r.name || "").toUpperCase();
-    const parsed = parseTireSize(up);
-    return parsed && parsed.canonical === size.canonical && !/MOTO|DIANTEIRO|TRASEIRO/.test(up);
-  });
-  // Detalhe do produto: buy_box_winner traz preço/frete do melhor vendedor. Em lotes para não estourar rate limit.
   const items: Omit<MlItemRow, "seen_at">[] = [];
   let itemsApi: number | null = null; // status da primeira chamada a /items, para diagnóstico no admin
-  for (let i = 0; i < candidates.length; i += 10) {
-    await Promise.all(candidates.slice(i, i + 10).map(async (c: { id: string; name: string; pictures?: { url: string }[] }) => {
+  const candidates: { id: string; name: string; pictures?: { url: string }[] }[] = [];
+  // Pagina o catálogo até juntar 20 anúncios com preço (máx. 3 páginas): medidas raras precisam ir mais fundo.
+  for (let offset = 0; offset < limit * 3; offset += limit) {
+    if (offset > 0 && items.filter((i) => Number(i.price) > 0).length >= 20) break;
+    const res = await fetch(`https://api.mercadolibre.com/products/search?status=active&site_id=MLB&q=${q}&limit=${limit}&offset=${offset}`, { headers, cache: "no-store" });
+    if (!res.ok) { if (offset === 0) throw new Error(`ML products ${res.status} para ${size.canonical}`); break; }
+    const json = await res.json();
+    const page = (json.results || []) as { id: string; name: string; domain_id?: string; pictures?: { url: string }[] }[];
+    if (!page.length) break;
+    found += page.length;
+    if (!sample) sample = String(page[0]?.name || "");
+    const pageCands = page.filter((r) => {
+      if (r.domain_id && !/TIRE/i.test(r.domain_id)) return false;
+      const up = String(r.name || "").toUpperCase();
+      const parsed = parseTireSize(up);
+      return parsed && parsed.canonical === size.canonical && !/MOTO|DIANTEIRO|TRASEIRO/.test(up);
+    });
+    candidates.push(...pageCands);
+    await processCandidates(pageCands);
+    if (page.length < limit) break;
+  }
+  async function processCandidates(cands: typeof candidates) {
+  for (let i = 0; i < cands.length; i += 10) {
+    await Promise.all(cands.slice(i, i + 10).map(async (c: { id: string; name: string; pictures?: { url: string }[] }) => {
       try {
         const dRes = await fetch(`https://api.mercadolibre.com/products/${c.id}`, { headers, cache: "no-store" });
         if (productApi === null) productApi = dRes.status;
@@ -104,6 +115,10 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
       } catch { /* ignora produto com falha */ }
     }));
   }
+  }
+  // Só anúncios com preço entram: sem preço não serve para comparar e some do site.
+  const priced = items.filter((i) => Number(i.price) > 0);
+  items.length = 0; items.push(...priced);
   const sellerIds = [...new Set(items.map((i) => i.seller).filter(Boolean))] as string[];
   const names = new Map<string, string>();
   await Promise.all(sellerIds.map(async (id) => {

@@ -34,6 +34,7 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
   const [sort, setSort] = useState<Sort>("price");
   const [brand, setBrand] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
+  const [newOnly, setNewOnly] = useState(true); // remold fora por padrão: comparar remold com novo engana
   const [compare, setCompare] = useState<string[]>([]); // chaves de grupo escolhidas para o lado a lado (até 3)
 
   const brands = useMemo(() => {
@@ -43,13 +44,13 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
   }, [offers]);
 
   const rows = useMemo(() => {
-    const r = offers.filter((o) => (!brand || o.brand === brand) && (!freeOnly || o.freeShipping));
+    const r = offers.filter((o) => (!brand || o.brand === brand) && (!freeOnly || o.freeShipping) && (!newOnly || !isRemold(o)));
     return [...r].sort((a, b) => {
       if (sort === "sold") return (b.sold || 0) - (a.sold || 0);
       if (sort === "brand") return (a.brand || "zz").localeCompare(b.brand || "zz") || unitOf(a) - unitOf(b);
       return (unitOf(a) || Infinity) - (unitOf(b) || Infinity);
     });
-  }, [offers, sort, brand, freeOnly]);
+  }, [offers, sort, brand, freeOnly, newOnly]);
 
   // Agrupa por marca+modelo; dentro do grupo, anúncios do mais barato ao mais caro.
   const groups = useMemo(() => {
@@ -134,6 +135,12 @@ export default function Offers({ offers, size }: { offers: Offer[]; size: string
           <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
           <span>só frete grátis</span>
         </label>
+        {offers.some(isRemold) ? (
+          <label className="check">
+            <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
+            <span>só pneu novo</span>
+          </label>
+        ) : null}
       </div>
 
       {view === "marcas" && compare.length > 0 ? (

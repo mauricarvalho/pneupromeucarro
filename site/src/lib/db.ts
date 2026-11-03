@@ -106,7 +106,7 @@ export async function mlItemsBySize(size: string): Promise<(MlItemRow & { url: s
   if (!db) return [];
   await ensureSchema();
   return (await db`SELECT m.*, a.url FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
-                   WHERE m.size = ${size} AND m.seen_at > now() - interval '14 days'
+                   WHERE m.size = ${size} AND m.seen_at > now() - interval '7 days' AND m.price > 0
                      AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
                    ORDER BY (m.price IS NULL OR m.price = 0), (m.price / NULLIF(m.quantity,0)) ASC NULLS LAST`) as (MlItemRow & { url: string | null })[];
 }
@@ -224,4 +224,13 @@ export async function priceHistoryBySize(size: string, days = 90): Promise<Recor
   const out: Record<string, { d: string; p: number }[]> = {};
   for (const r of rows) (out[r.item_id] ||= []).push({ d: r.d, p: r.p });
   return out;
+}
+
+/** Limpeza: anúncios sem preço (não comparáveis) e anúncios não vistos há 7 dias (saíram do ar ou do catálogo). */
+export async function purgeStaleItems(): Promise<number> {
+  const db = sql();
+  if (!db) return 0;
+  await ensureSchema();
+  const r = (await db`DELETE FROM ml_items WHERE price IS NULL OR price <= 0 OR seen_at < now() - interval '7 days' RETURNING item_id`) as { item_id: string }[];
+  return r.length;
 }
