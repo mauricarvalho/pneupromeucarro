@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   if (!isAdmin(req)) return new Response("Unauthorized", { status: 401 });
   const token = await getAccessToken();
-  const h = token ? { Authorization: `Bearer ${token}` } : {};
+  const h: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
   const tests: Record<string, string> = {
     search_q_auth: "https://api.mercadolibre.com/sites/MLB/search?q=pneu%20185%2F65%20r15&limit=3",
     search_q_anon: "https://api.mercadolibre.com/sites/MLB/search?q=pneu%20185%2F65%20r15&limit=3#anon",
