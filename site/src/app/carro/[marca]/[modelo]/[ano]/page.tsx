@@ -7,7 +7,6 @@ import CostCalculator from "@/components/CostCalculator";
 import { allVehiclePages, distinctSizes, pickerIndex, versionsFor, yearsOf } from "@/lib/vehicles";
 import { searchML } from "@/lib/ml";
 import Offers from "@/components/Offers";
-import PriceAlert from "@/components/PriceAlert";
 import SidewallPhoto from "@/components/SidewallPhoto";
 
 export const revalidate = 86400;
@@ -67,7 +66,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
         <Offers offers={offers} size={main.canonical} />
         {sizes.length > 1 ? <p className="muted">Mostrando {main.canonical}. Outras medidas deste modelo: {sizes.slice(1).map((x, i) => <span key={x.slug}>{i > 0 ? ", " : ""}<Link href={`/pneu/${x.slug}`}>{x.canonical}</Link></span>)}.</p> : null}
 
-        <PriceAlert size={main.canonical} min={min || undefined} />
+        {/* <PriceAlert size={main.canonical} min={min || undefined} /> — desligado por ora, até o e-mail (Resend) estar configurado */}
 
         <details className="fold" open={sizes.length > 1}>
           <summary>Medida por versão do {v0.modelo} {ano}</summary>

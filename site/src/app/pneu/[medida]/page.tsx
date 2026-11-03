@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import Sidewall from "@/components/Sidewall";
 import CostCalculator from "@/components/CostCalculator";
 import Offers from "@/components/Offers";
-import PriceAlert from "@/components/PriceAlert";
 import SidewallPhoto from "@/components/SidewallPhoto";
 import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
@@ -67,7 +66,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
       <main><div className="inner">
         <Offers offers={offers} size={s.canonical} />
 
-        <PriceAlert size={s.canonical} min={min || undefined} />
+        {/* <PriceAlert size={s.canonical} min={min || undefined} /> — desligado por ora, até o e-mail (Resend) estar configurado */}
 
         <details className="fold">
           <summary>Quanto cada pneu {s.canonical} custa por km</summary>
