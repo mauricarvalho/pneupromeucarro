@@ -4,8 +4,8 @@ export const metadata: Metadata = { title: "Como funciona", description: "Como o
 export default function Page() {
   return (
     <main><div className="inner">
-      <h1 style={{ color: "var(--fg)" }}>Como funciona</h1>
-      <section className="card">
+      <h1 style={{ color: "var(--fg)", marginBottom: 8 }}>Como funciona</h1>
+      <section className="calc">
         <h3>A medida do seu carro</h3>
         <p>Mantemos uma base de versões de carros vendidos no Brasil com a medida de pneu original de fábrica, compilada a partir de manuais e fichas técnicas. Cada linha tem um grau de confiança; quando a medida varia por versão ou ano, dizemos isso. A confirmação final é sempre a lateral do pneu que está no carro.</p>
         <h3>Além do preço</h3>

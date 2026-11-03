@@ -10,7 +10,7 @@ export default function Sizes() {
   for (const s of sizes) byRim.set(s.rim, [...(byRim.get(s.rim) || []), s]);
   return (
     <main><div className="inner">
-      <h1 style={{ color: "var(--fg)" }}>Medidas de pneu por aro</h1>
+      <h1 style={{ color: "var(--fg)", marginBottom: 8 }}>Medidas de pneu por aro</h1>
       {[...byRim.entries()].map(([rim, list]) => (
         <section key={rim}>
           <h2>Aro {rim}</h2>

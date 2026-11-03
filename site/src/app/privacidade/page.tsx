@@ -4,8 +4,8 @@ export const metadata: Metadata = { title: "Política de privacidade", descripti
 export default function Page() {
   return (
     <main><div className="inner">
-      <h1 style={{ color: "var(--fg)" }}>Política de privacidade</h1>
-      <section className="card">
+      <h1 style={{ color: "var(--fg)", marginBottom: 8 }}>Política de privacidade</h1>
+      <section className="calc">
         <h3>O que coletamos</h3>
         <p>Dados de navegação (páginas visitadas, dispositivo, origem do acesso) por meio de ferramenta de análise, para medir uso do site. Se você se cadastrar em alertas de preço, guardamos seu e-mail (ou identificador do Telegram), a medida de pneu e, se informar, o modelo do carro.</p>
         <h3>O que não coletamos</h3>
