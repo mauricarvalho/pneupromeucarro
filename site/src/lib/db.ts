@@ -409,3 +409,13 @@ export async function overridesCount(): Promise<{ hidden: number; qty: number; r
   const r = (await db`SELECT COUNT(*) FILTER (WHERE hidden)::int AS hidden, COUNT(*) FILTER (WHERE quantity IS NOT NULL)::int AS qty, COUNT(*) FILTER (WHERE remold)::int AS remold, COUNT(*) FILTER (WHERE reviewed)::int AS reviewed FROM item_overrides`) as { hidden: number; qty: number; remold: number; reviewed: number }[];
   return r[0];
 }
+
+/** Todos os anúncios com preço dos últimos 7 dias (com link), para análise em memória. Inclui remold (quem usa filtra). */
+export async function allPricedItems(): Promise<(MlItemRow & { reviewed: boolean; hidden: boolean; url: string | null })[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT m.*, a.url, COALESCE(o.reviewed, false) AS reviewed, COALESCE(o.hidden, false) AS hidden FROM ml_items m
+                   LEFT JOIN affiliate_links a ON a.store IN ('mercadolivre','lomadee') AND a.item_id = m.item_id
+                   LEFT JOIN item_overrides o ON o.item_id = m.item_id
+                   WHERE m.price > 0 AND m.seen_at > now() - interval '7 days' AND a.item_id IS NOT NULL`) as (MlItemRow & { reviewed: boolean; hidden: boolean; url: string | null })[];
+}

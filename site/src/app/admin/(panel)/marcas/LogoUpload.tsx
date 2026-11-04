@@ -58,7 +58,7 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes }
         <span className="price" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
           <button type="button" className="go small" onClick={() => (open ? setOpen(false) : search())} disabled={busy === "search"}>{busy === "search" ? "buscando…" : open ? "Fechar" : "Buscar logo"}</button>
           <label className="lnk" style={{ cursor: "pointer" }}>{has ? "subir arquivo" : "subir arquivo"}<input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" style={{ display: "none" }} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
-          {has ? <button type="button" className="lnk" onClick={remove}>remover</button> : null}
+          {has ? <button type="button" className="lnk" onClick={remove}>remover</button> : <span />}
         </span>
       </div>
 

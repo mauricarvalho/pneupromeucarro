@@ -527,7 +527,7 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 
 /* ---- Admin: anomalias ---- */
 .anom { display: grid; gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.anom-head, .anom-row { display: grid; grid-template-columns: 48px minmax(0, 2.2fr) minmax(110px, 0.8fr) minmax(160px, 1.2fr) auto; gap: 14px; align-items: center; padding: 10px 14px; }
+.anom-head, .anom-row { display: grid; grid-template-columns: 48px minmax(0, 2fr) 96px minmax(200px, 1.3fr) 130px 96px; gap: 14px; align-items: center; padding: 10px 14px; }
 .anom-head { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--bg); }
 .anom-row { border-bottom: 1px solid var(--line); }
 .anom-row:last-child { border-bottom: 0; }
@@ -539,13 +539,14 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 .anom-price { display: grid; gap: 2px; }
 .anom-price b { font-family: var(--display); font-size: 20px; font-weight: 800; line-height: 1; }
 .anom-diag { display: grid; gap: 4px; justify-items: start; }
-.anom-act { display: flex; gap: 8px; align-items: center; }
-.anom-act select { font: inherit; font-size: 13px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.anom-act { display: grid; } .anom-act .go { width: 100%; text-align: center; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.anom-more select { width: 100%; }
+.anom-more select { font: inherit; font-size: 13px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); }
 @media (max-width: 760px) {
   .anom-head { display: none; }
-  .anom-row { grid-template-columns: 48px minmax(0, 1fr); grid-template-areas: "img what" "price price" "diag diag" "act act"; gap: 8px 12px; }
+  .anom-row { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "img what price" "diag diag diag" "act act more"; gap: 8px 12px; }
   .anom-row img, .anom-row .noimg { grid-area: img; }
-  .anom-what { grid-area: what; } .anom-price { grid-area: price; } .anom-diag { grid-area: diag; } .anom-act { grid-area: act; flex-wrap: wrap; }
+  .anom-what { grid-area: what; } .anom-price { grid-area: price; } .anom-diag { grid-area: diag; } .anom-act { grid-area: act; } .anom-more { grid-area: more; }
   .anom-what a { white-space: normal; }
 }
 
@@ -574,7 +575,7 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 /* ---- Alinhamentos ---- */
 .tools li { display: grid; }
 .tools a { height: 100%; align-content: start; }
-@media (min-width: 761px) { .brow .price { min-width: 320px; justify-content: flex-end; } }
+@media (min-width: 761px) { .brow .price { display: grid !important; grid-template-columns: 140px 96px 72px; gap: 8px; align-items: center; justify-items: start; } .brow .price .go { width: 100%; text-align: center; } }
 
 /* ---- Como funciona (interativo) ---- */
 .hw { display: grid; gap: 10px; }
