@@ -7,7 +7,9 @@ import CostCalculator from "@/components/CostCalculator";
 import Price from "@/components/Price";
 import { allVehiclePages, distinctSizes, versionsFor, yearsOf } from "@/lib/vehicles";
 import { searchML } from "@/lib/ml";
-import { sizeAvg30 } from "@/lib/db";
+import { sizeAvg30, logoVersions } from "@/lib/db";
+import { sizeDaily } from "@/lib/series";
+import PriceChart from "@/components/PriceChart";
 import { sellerName } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
 import { getSite, fill } from "@/lib/site";
@@ -48,7 +50,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
   const years = yearsOf(marca, modelo);
   const v0 = rows[0];
   const main = sizes[0];
-  const [offers, avg30] = await Promise.all([searchML(main), sizeAvg30(main.canonical).catch(() => null)]);
+  const [offers, avg30, daily, logoV] = await Promise.all([searchML(main), sizeAvg30(main.canonical).catch(() => null), sizeDaily(main.canonical, 30).catch(() => []), logoVersions().catch(() => ({} as Record<string, number>))]);
   const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title)).sort((a, b) => a.price / a.quantity - b.price / b.quantity);
   const best = fresh[0] || offers.filter((o) => o.price > 0).sort((a, b) => a.price / a.quantity - b.price / b.quantity)[0];
   const min = best ? best.price / best.quantity : 0;
@@ -82,15 +84,20 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
       <main><div className="inner">
         {best ? (
           <>
-            <p className="muted" style={{ margin: 0 }}>Para {main.canonical} achamos <b style={{ color: "var(--fg)" }}>{offers.length} ofertas</b>, a partir de <b style={{ color: "var(--fg)" }}>{brl(min)} por pneu</b> ({brl(min * 4)} o jogo).{diff != null ? (diff < -2 ? ` Hoje está ${brl(-diff)} abaixo da média do mês.` : diff > 2 ? ` Hoje está ${brl(diff)} acima da média do mês.` : " Hoje está na média do mês.") : ""}</p>
+            <p className="muted" style={{ margin: 0 }}>Para {main.canonical} achamos <b style={{ color: "var(--fg)" }}>{offers.length} ofertas</b> de {new Set(fresh.map((o) => o.brand).filter(Boolean)).size} marcas, comparadas pelo preço por pneu.{avg30 && avg30.days >= 3 ? ` Média dos últimos ${avg30.days} dias: ${brl(avg30.avg)}.` : ""}</p>
             <div className="bestcard">
               <div className="bh"><span className="lbl">Melhor oferta hoje</span></div>
               <div className="row">
-                {best.thumbnail ? <img src={best.thumbnail} alt="" /> : <span className="noimg" />}
+                <span className="thumb">{best.thumbnail ? <img src={best.thumbnail} alt="" /> : <span className="noimg" />}{best.brand ? <img className="blogo" src={`/logos/${best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")}${logoV[best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")] ? `?v=${logoV[best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")]}` : ""}`} alt="" loading="lazy" style={logoV[best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")] ? undefined : { display: "none" }} /> : null}</span>
                 <div className="what"><span className="brand">{cap(best.brand) || "Pneu"}</span><span className="title">{modelLabel(canonicalModel(best.brand, best.title))}</span><span className="meta">{sellerName(best.seller)}{best.freeShipping ? " · frete grátis" : ""}</span></div>
-                <div className="price"><Price v={min} size="lg" accent /><span>por pneu</span></div>
+                <div className="price ctx">
+                  <Price v={min} size="xl" />
+                  <span>por pneu · jogo <b>{brl(min * 4)}</b></span>
+                  {diff != null ? (Math.abs(diff) < 2 ? <span className="ctx-avg muted">na média dos últimos {avg30!.days} dias</span> : diff < 0 ? <span className="ctx-avg good">{brl(-diff)} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl(diff)} acima da média do mês</span>) : null}
+                  {daily.length >= 7 ? <PriceChart series={daily.map((d) => ({ d: d.d, p: d.med }))} small label={`Mediana de ${main.canonical} nos últimos ${daily.length} dias`} /> : null}
+                </div>
               </div>
-              <Link className="go" href={`/pneu/${main.slug}`}>Ver as {offers.length} ofertas</Link>
+              <Link className="go with-price" href={`/pneu/${main.slug}`}>Ver as {offers.length} ofertas <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{main.canonical} →</span></Link>
             </div>
             {minis.length ? <div className="minis">{minis.map(([b, u]) => <Link key={b} href={`/pneu/${main.slug}?marca=${b.toLowerCase().replace(/\s+/g, "-")}`}><small>{cap(b)}</small><Price v={u} size="sm" /></Link>)}</div> : null}
           </>
