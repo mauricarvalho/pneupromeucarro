@@ -13,7 +13,7 @@ export default async function Marcas() {
   return (
     <>
       <h1>Marcas e logos</h1>
-      <p className="muted">{brands.length} marcas com anúncio em 2+ medidas. Clique em <b>Buscar logo</b> para ver candidatos (Wikidata, Commons, Google Imagens) e escolher; ou suba um arquivo ou cole a URL de uma imagem. Tudo é normalizado para 600×240 PNG transparente. Sem logo o site usa a foto de um pneu da marca e o nome em texto.</p>
+      <p className="muted"><a href="/api/admin/brands?format=txt" target="_blank">lista de nomes</a> · <a href="/api/admin/brands">exportar CSV</a> (para pedir logos a outra ferramenta). {brands.length} marcas com anúncio em 2+ medidas. Clique em <b>Buscar logo</b> para ver candidatos (Wikidata, Commons, Google Imagens) e escolher; ou suba um arquivo ou cole a URL de uma imagem. Tudo é normalizado para 600×240 PNG transparente. Sem logo o site usa a foto de um pneu da marca e o nome em texto.</p>
       <AdminTabs tabs={[{ id: "marcas", label: "Marcas e logos" }, { id: "auto", label: "Buscar automaticamente" }, { id: "fontes", label: "Fontes de busca" }]}>
         <div key="marcas">
       <BrandList brands={brands.map((b) => ({ slug: b.slug, label: b.label, brand: b.brand, thumb: b.thumb, items: b.items, sizes: b.sizes, hasLogo: logos.has(b.slug) }))} hiddenInit={[...hidden]} />

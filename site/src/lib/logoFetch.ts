@@ -133,7 +133,7 @@ export async function findCandidates(slug: string, brandfetchId = "", q = "", do
     hits.sort((a, b) => score(a) - score(b));
     for (const t of hits.slice(0, 8)) { const file = t.replace(/^File:/, ""); out.push({ url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`, source: "Wikimedia Commons", label: file }); }
   } catch {}
-  if (brandfetchId) for (const [kind, path] of [["logo", "/logo"], ["símbolo", "/symbol"], ["ícone", "/icon"], ["padrão", ""]] as const) out.push({ url: `https://cdn.brandfetch.io/${s.domain}${path}?c=${brandfetchId}`, source: `Brandfetch (${kind})`, label: s.domain });
+  if (brandfetchId && process.env.BRANDFETCH_ENABLED === "1") for (const [kind, path] of [["logo", "/logo"], ["símbolo", "/symbol"], ["ícone", "/icon"], ["padrão", ""]] as const) out.push({ url: `https://cdn.brandfetch.io/${s.domain}${path}?c=${brandfetchId}`, source: `Brandfetch (${kind})`, label: s.domain });
   if (google?.key) {
     out.push(...(await fromGoogleImages(q || `${label || slug} tires logo png`, google.key, google.cx)));
     if (!q) out.push(...(await fromGoogleImages(`${label || slug} pneus logo`, google.key, google.cx)).map((c) => ({ ...c, source: c.source.replace("Google Imagens", "Google Imagens (pt)") })));
