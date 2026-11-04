@@ -93,7 +93,7 @@ export function buildCampaign(t: Target, siteUrl: string) {
   const table = (rows: string[][]) => rows.map((r) => r.map(esc).join(",")).join("\n");
   const negList = "PMC negativas";
   const bulk = {
-    campaigns: table([["Campaign", "Campaign state", "Campaign type", "Networks", "Budget", "Budget type", "Bid Strategy Type"], [campaign, "Paused", "Search", "Google search", "10", "Daily", "Maximize clicks"]]),
+    campaigns: table([["Campaign", "Campaign state", "Campaign type", "Networks", "Budget", "Budget type", "Bid Strategy Type", "EU political ads"], [campaign, "Paused", "Search", "Google search", "10", "Daily", "Maximize clicks", "Does not contain EU political advertising"]]),
     adgroups: table([["Campaign", "Ad group", "Ad group state", "Max CPC", "Ad group type"], [campaign, adGroup, "Enabled", "1.50", "Standard"]]),
     keywords: table([["Campaign", "Ad group", "Keyword", "Match type", "Status"], ...keywords.map((k) => [campaign, adGroup, k.text, k.match, "Enabled"])]),
     negatives: table([["Negative keyword list", "Keyword", "Match type"], ...negatives.map((n) => [negList, n, "Broad"])]),
