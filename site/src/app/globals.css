@@ -671,3 +671,7 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
   .compare .go.small { padding: 8px 14px; font-size: 15px; }
 }
 .compare tbody th { white-space: nowrap; }
+/* painel do "Como funciona" com altura fixa por viewport: trocar de passo não mexe no layout */
+.hw-panel { min-height: 360px; }
+.hw-demo { min-height: 190px; align-content: start; }
+@media (min-width: 820px) { .hw-panel { min-height: 340px; height: 100%; } .hw-grid { align-items: stretch; } }
