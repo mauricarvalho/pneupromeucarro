@@ -114,7 +114,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
               <span className="meta">{sellerName(best.items[0].seller)}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
             </div>
             <div className="price ctx">
-              <Price v={perSet ? best.min * 4 : best.min} size="lg" accent />
+              <Price v={perSet ? best.min * 4 : best.min} size="xl" />
               <span>{perSet ? <>jogo de 4 · por pneu <b>{brl(best.min)}</b></> : <>por pneu · jogo <b>{brl(best.min * 4)}</b></>}</span>
               {avg30 && avg30.days >= 3 ? (Math.abs(best.min - avg30.avg) < 2 ? <span className="ctx-avg muted">na média dos últimos {avg30.days} dias</span> : best.min < avg30.avg ? <span className="ctx-avg good">{brl((avg30.avg - best.min) * (perSet ? 4 : 1))} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl((best.min - avg30.avg) * (perSet ? 4 : 1))} acima da média do mês</span>) : null}
               {best.series.length >= 7 ? <PriceChart series={best.series} small label={`Preço do ${cap(best.brand)} nos últimos ${best.series.length} dias`} /> : null}
