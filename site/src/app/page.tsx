@@ -4,6 +4,7 @@ import HomeCompare from "@/components/HomeCompare";
 import BrandTile from "@/components/BrandTile";
 import SidewallPhoto from "@/components/SidewallPhoto";
 import HowItWorks from "@/components/HowItWorks";
+import Price from "@/components/Price";
 import { allSizes, loadVehicles } from "@/lib/vehicles";
 import { minPriceBySize, priceDrops, topDeals, logoSlugs, logoVersions } from "@/lib/db";
 import { brandSummaries } from "@/lib/brands";
@@ -15,7 +16,7 @@ import { KNOWN } from "@/lib/brandTier";
 
 export const revalidate = 86400;
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 
 export default async function Home() {
@@ -78,7 +79,7 @@ export default async function Home() {
                 <li key={d.id}><a href={d.url} rel="sponsored nofollow noopener" target="_blank">
                   <img src={d.thumb} alt="" loading="lazy" />
                   <span className="w">{d.size} · {cap(d.brand || "") || "Pneu"}</span>
-                  <strong>{brl(d.unit)}</strong>
+                  <Price v={d.unit} size="md" />
                   {d.delta < 0 ? <span className="d">↓ {brl(-d.delta)} em 7 dias</span> : <span className="w">por pneu</span>}
                 </a></li>
               ))}
@@ -101,7 +102,7 @@ export default async function Home() {
           <div className="sec-head"><h2>Medidas mais procuradas</h2><Link href="/pneu">todas as {sizes.length}</Link></div>
           <ul className="sizes">
             {popular.map((s) => { const p = prices[s.canonical]; return (
-              <li key={s.slug}><Link href={`/pneu/${s.slug}`}><span className="code small">{s.canonical}</span>{p ? <span className="p">a partir de <b>{brl(p.price)}</b></span> : <span className="p">ver anúncios</span>}</Link></li>
+              <li key={s.slug}><Link href={`/pneu/${s.slug}`}><span className="code small">{s.canonical}</span>{p ? <span className="p">a partir de <Price v={p.price} size="sm" /></span> : <span className="p">ver anúncios</span>}</Link></li>
             ); })}
           </ul>
         </section>

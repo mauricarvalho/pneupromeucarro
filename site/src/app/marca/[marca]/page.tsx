@@ -13,7 +13,7 @@ export async function generateStaticParams() {
   return (await brandSummaries().catch(() => [])).map((b) => ({ marca: b.slug }));
 }
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const slugOfSize = (s: string) => s.toLowerCase().replace(/[/ ]+/g, "-");
 
 export async function generateMetadata({ params }: { params: Promise<{ marca: string }> }): Promise<Metadata> {

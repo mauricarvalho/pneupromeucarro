@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Offer } from "@/lib/ml";
 import PriceChart from "@/components/PriceChart";
+import Price from "@/components/Price";
 import { brandTier, TIER_LABEL, sellerName } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 const unitOf = (o: Offer) => (o.price > 0 ? o.price / o.quantity : 0);
 const isRemold = (o: Offer) => /remold|recauchut|reform|recap/i.test(o.title);
@@ -93,9 +94,9 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
               <span className="title">{modelOf(best.items[0])}</span>
               <span className="meta">{sellerName(best.items[0].seller)}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
             </div>
-            <div className="price"><strong>{fmt(best.min)}</strong><span>{perSet ? "jogo de 4" : "por pneu"}</span></div>
+            <div className="price"><Price v={perSet ? best.min * 4 : best.min} size="lg" accent /><span>{perSet ? "jogo de 4" : "por pneu"}</span></div>
           </div>
-          <a className="go" href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">Ver na loja</a>
+          <a href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
           {best.sellers > 1 ? <details className="more"><summary>Outros {best.sellers - 1} vendedores deste pneu</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol></details> : null}
         </div>
       ) : null}
@@ -116,7 +117,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
                     <Delta g={g} />
                   </span>
                   <span className="price">
-                    {g.min > 0 ? <><strong>{fmt(g.min)}</strong><span className="per">{best ? `+${brl((g.min - best.min) * (perSet ? 4 : 1))}` : perSet ? "jogo de 4" : "por pneu"}</span></> : <span className="per">ver preço</span>}
+                    {g.min > 0 ? <><Price v={perSet ? g.min * 4 : g.min} size="sm" /><span className="per">{best ? `+${brl((g.min - best.min) * (perSet ? 4 : 1))}` : perSet ? "jogo de 4" : "por pneu"}</span></> : <span className="per">ver preço</span>}
                   </span>
                 </summary>
                 {g.series.length ? <div className="hist"><h3>Menor preço por dia</h3>{g.series.length > 1 ? <PriceChart series={g.series} label={`Histórico do ${cap(g.brand)} ${g.model}`} /> : <p className="muted">Começamos a acompanhar hoje: {brl(g.series[0].p)}.</p>}</div> : null}
@@ -146,7 +147,7 @@ function SellerRow({ o, fmt }: { o: Offer; fmt: (u: number) => string }) {
       <a href={o.url} rel={o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">
         {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" /> : <span className="noimg" />}
         <span className="what"><span className="brand">{sellerName(o.seller)}</span><span className="title">{modelOf(o)}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
-        <span className="price">{unit > 0 ? <><strong>{fmt(unit)}</strong>{o.freeShipping ? <span className="ship">frete grátis</span> : <span className="per">frete à parte</span>}</> : <span className="per">ver preço</span>}</span>
+        <span className="price">{unit > 0 ? <><Price v={unit} size="sm" />{o.freeShipping ? <span className="ship">frete grátis</span> : <span className="per">frete à parte</span>}</> : <span className="per">ver preço</span>}</span>
       </a>
     </li>
   );

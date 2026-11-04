@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Sidewall from "@/components/Sidewall";
 import SidewallPhoto from "@/components/SidewallPhoto";
 import CostCalculator from "@/components/CostCalculator";
+import Price from "@/components/Price";
 import { allVehiclePages, distinctSizes, versionsFor, yearsOf } from "@/lib/vehicles";
 import { searchML } from "@/lib/ml";
 import { sizeAvg30 } from "@/lib/db";
@@ -16,7 +17,7 @@ export const dynamicParams = false;
 export function generateStaticParams() { return allVehiclePages(); }
 
 type P = { marca: string; modelo: string; ano: string };
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 const isRemold = (t: string) => /remold|recauchut|reform|recap/i.test(t);
 const slugOfSize = (s: string) => s.toLowerCase().replace(/[/ ]+/g, "-");
@@ -87,11 +88,11 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
               <div className="row">
                 {best.thumbnail ? <img src={best.thumbnail} alt="" /> : <span className="noimg" />}
                 <div className="what"><span className="brand">{cap(best.brand) || "Pneu"}</span><span className="title">{modelLabel(canonicalModel(best.brand, best.title))}</span><span className="meta">{sellerName(best.seller)}{best.freeShipping ? " · frete grátis" : ""}</span></div>
-                <div className="price"><strong>{brl(min)}</strong><span>por pneu</span></div>
+                <div className="price"><Price v={min} size="lg" accent /><span>por pneu</span></div>
               </div>
               <Link className="go" href={`/pneu/${main.slug}`}>Ver as {offers.length} ofertas</Link>
             </div>
-            {minis.length ? <div className="minis">{minis.map(([b, u]) => <Link key={b} href={`/pneu/${main.slug}?marca=${b.toLowerCase().replace(/\s+/g, "-")}`}><small>{cap(b)}</small><strong>{brl(u)}</strong></Link>)}</div> : null}
+            {minis.length ? <div className="minis">{minis.map(([b, u]) => <Link key={b} href={`/pneu/${main.slug}?marca=${b.toLowerCase().replace(/\s+/g, "-")}`}><small>{cap(b)}</small><Price v={u} size="sm" /></Link>)}</div> : null}
           </>
         ) : (
           <div className="offers-empty"><h2>Ofertas de {main.canonical}</h2><p>Ainda não temos anúncios desta medida; buscamos novos todo dia. <Link href={`/pneu/${main.slug}`}>Ver a página da medida</Link>.</p></div>

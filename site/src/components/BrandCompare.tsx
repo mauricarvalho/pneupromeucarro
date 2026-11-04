@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { BrandSummary } from "@/lib/brands";
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (r: number | null) => r == null ? "—" : r < 0.97 ? `${Math.round((1 - r) * 100)}% abaixo` : r > 1.03 ? `${Math.round((r - 1) * 100)}% acima` : "na média";
 const slugOfSize = (s: string) => s.toLowerCase().replace(/[/ ]+/g, "-");
 

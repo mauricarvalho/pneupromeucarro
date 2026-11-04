@@ -3,7 +3,7 @@ import type { Offer } from "@/lib/ml";
 import { brandTier, sellerName } from "@/lib/brandTier";
 import { canonicalModel } from "@/lib/models";
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 
 /** Amostra do comparador na home: as 3 marcas mais baratas (pneu novo) da medida mais procurada, lado a lado, com dados reais. */

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { BrandSummary } from "@/lib/brands";
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Tile de marca: nome em texto (tipografia própria) + foto de um pneu da marca. Se existir /logos/<slug>.png, usa o logo. */
 export default function BrandTile({ b, logos, versions = {} }: { b: BrandSummary; logos: Set<string>; versions?: Record<string, number> }) {

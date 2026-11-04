@@ -740,3 +740,23 @@ main .inner > section:first-child { margin-top: 4px; }
 .anom-sim a { color: var(--fg); }
 .drops a { height: 100%; grid-template-rows: 72px auto auto auto; align-content: start; }
 .drops .w { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Preço estilo etiqueta ---- */
+.tag-price { display: inline-flex; align-items: flex-start; font-family: var(--display); font-weight: 800; line-height: 1; white-space: nowrap; color: var(--fg); }
+.tag-price .cur { font-size: .42em; font-weight: 700; margin-right: .12em; margin-top: .22em; opacity: .75; }
+.tag-price .int { font-size: 1em; letter-spacing: -.01em; }
+.tag-price .cents { font-size: .5em; font-weight: 700; margin-top: .14em; margin-left: .04em; opacity: .9; }
+.tag-price.sm { font-size: 20px; } .tag-price.md { font-size: 26px; } .tag-price.lg { font-size: 36px; } .tag-price.xl { font-size: 44px; }
+.tag-price.accent { background: var(--accent); color: #fff; padding: .12em .3em .1em .25em; border-radius: .18em; }
+.tag-price.accent .cur, .tag-price.accent .cents { opacity: .95; }
+/* CTA com preço dentro do botão */
+.go.with-price { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.go.with-price .tag-price { color: inherit; }
+.bestcard .price .tag-price, .olist .price .tag-price, .sizes .tag-price, .minis .tag-price { line-height: 1; }
+.bestcard .price .tag-price span, .olist .price .tag-price span, .drops .tag-price span, .sizes .tag-price span { font-size: inherit; color: inherit; }
+.bestcard .price .tag-price .cur, .olist .price .tag-price .cur, .drops .tag-price .cur, .sizes .tag-price .cur { font-size: .42em; }
+.bestcard .price .tag-price .cents, .olist .price .tag-price .cents, .drops .tag-price .cents, .sizes .tag-price .cents { font-size: .5em; }
+.bestcard .price .tag-price.lg { font-size: 40px; }
+.bestcard .price > span:last-child { margin-top: 4px; }
+@media (max-width: 420px) { .bestcard .price .tag-price.lg { font-size: 32px; } }
+.tag-price.accent, .tag-price.accent span, .bestcard .price .tag-price.accent span { color: #fff !important; }

@@ -18,7 +18,7 @@ export const revalidate = 86400;
 export const dynamicParams = false;
 export function generateStaticParams() { return allSizes().map((s) => ({ medida: s.slug })); }
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isRemold = (t: string) => /remold|recauchut|reform|recap/i.test(t);
 
 export async function generateMetadata({ params }: { params: Promise<{ medida: string }> }): Promise<Metadata> {
