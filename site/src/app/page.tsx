@@ -55,22 +55,19 @@ export default async function Home() {
         <h1>{site.homeH1.includes(".") ? <>{site.homeH1.split(".")[0]}.<br /><span>{site.homeH1.split(".").slice(1).join(".").trim()}</span></> : site.homeH1}</h1>
         <p className="lead">Medida certa de fábrica, preço por pneu comparado entre lojas e marcas, e histórico para saber se hoje está bom.</p>
         <CarSearch cars={cars} />
-        <aside className="hero-side" aria-label="Números de hoje">
-          {cheapest > 0 ? <div className="stat accent"><b>{brl(cheapest)}</b><span>menor preço por pneu hoje{cheapestSize ? ` (${cheapestSize})` : ""}</span></div> : null}
-          {totalOffers > 0 ? <div className="stat"><b>{totalOffers.toLocaleString("pt-BR")}</b><span>anúncios com preço, em {pricedSizes} medidas</span></div> : null}
-          <div className="stat"><b>{drops.length ? drops.length : "24h"}</b><span>{drops.length ? "pneus caíram de preço nos últimos 7 dias" : "preços conferidos todo dia"}</span></div>
-          <Link className="stat" href="/calculadora" style={{ textDecoration: "none" }}><b style={{ fontSize: 18 }}>Vai trocar de medida?</b><span>Calculadora: diâmetro, velocímetro e equivalentes →</span></Link>
+        <aside className="hero-side" aria-label="Onde ver a medida">
+          <SidewallPhoto size="185/65 R15" />
+          <p className="hero-tip">Não sabe a medida? Ela fica gravada na lateral do pneu, perto da borda. <Link href="/idade-do-pneu">Ali também está a idade (DOT)</Link>.</p>
         </aside>
+        <ul className="proof">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14v6H5zm2 6v2m10-2v2M7.5 14h.01M16.5 14h.01" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>Medida de fábrica por versão</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><circle cx="18" cy="15" r="3" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg>Preço por pneu, kit ou unidade</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 11h10l2-7H7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>Compra na loja, sem cadastro</li>
+        </ul>
         <div className="sizechips"><span>ou a medida:</span>{popular.slice(0, 3).map((s) => <Link key={s.slug} href={`/pneu/${s.slug}`}>{s.canonical}</Link>)}<Link href="/pneu" style={{ fontFamily: "var(--body)", fontSize: 13, border: 0, padding: 0, color: "var(--accent-text)", fontWeight: 600 }}>todas</Link></div>
       </div></section>
 
       <main><div className="inner">
-        <div className="steps">
-          <div><b>1</b><span>Achamos a medida de fábrica do seu carro</span></div>
-          <div><b>2</b><span>Comparamos lojas pelo preço por pneu</span></div>
-          <div><b>3</b><span>Você compra na loja, sem cadastro</span></div>
-        </div>
-
         {showcase.length ? (
           <section>
             <div className="sec-head"><h2>{drops.length ? "Caíram de preço hoje" : "Mais baratos de hoje"}</h2><Link href="/pneu">ver todas</Link></div>
@@ -113,7 +110,7 @@ export default async function Home() {
         ) : null}
 
         <section className="two">
-          <div><h2>Onde ver a medida do seu pneu</h2><SidewallPhoto /></div>
+          <div className="only-mobile"><h2>Onde ver a medida do seu pneu</h2><SidewallPhoto /></div>
           <div className="how">
             <h2>Como comparamos</h2>
             <dl>

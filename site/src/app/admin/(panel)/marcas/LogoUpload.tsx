@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { normalizeLogoBlob } from "@/lib/logoCanvas";
 
 type Cand = { url: string; source: string; label: string };
 
@@ -13,13 +14,16 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes }
   const [q, setQ] = useState("");
   const [cands, setCands] = useState<Cand[] | null>(null);
   const [busy, setBusy] = useState("");
-  const [raw, setRaw] = useState(false);
 
-  async function upload(file: File) {
-    const fd = new FormData(); fd.set("slug", slug); fd.set("file", file);
-    const r = await fetch("/api/admin/logo", { method: "POST", body: fd });
-    setMsg(r.ok ? "Salvo (normalizado 600×240)." : await r.text());
+  async function send(blob: Blob, label: string) {
+    const fd = new FormData(); fd.set("slug", slug); fd.set("file", new File([blob], `${slug}.png`, { type: "image/png" }));
+    const r = await fetch("/api/admin/logo?raw=1", { method: "POST", body: fd });
+    setMsg(r.ok ? `Salvo (${label}, 600×240 PNG, ${Math.round(blob.size / 1024)} KB).` : await r.text());
     if (r.ok) { setHas(true); setV((x) => x + 1); }
+    return r.ok;
+  }
+  async function upload(file: File) {
+    try { await send(await normalizeLogoBlob(file), "arquivo"); } catch (e) { setMsg(String((e as Error).message)); }
   }
   async function remove() {
     const r = await fetch(`/api/admin/logo?slug=${slug}`, { method: "DELETE" });
@@ -33,10 +37,12 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes }
   }
   async function pick(url: string) {
     setBusy(url);
-    const r = await fetch("/api/admin/logo/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, url }) });
-    const j = await r.json().catch(() => ({}));
-    if (j.ok) { setHas(true); setV((x) => x + 1); setMsg(`Salvo (${j.size} dentro de 600×240, ${Math.round(j.bytes / 1024)} KB).`); setOpen(false); }
-    else setMsg(j.error || `erro ${r.status}`);
+    try {
+      const r = await fetch(`/api/admin/logo/preview?u=${encodeURIComponent(url)}`);
+      if (!r.ok) throw new Error(`download: ${await r.text()}`);
+      const ok = await send(await normalizeLogoBlob(await r.blob()), "escolhido");
+      if (ok) setOpen(false);
+    } catch (e) { setMsg(String((e as Error).message)); }
     setBusy("");
   }
 
@@ -58,15 +64,15 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes }
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${label} logo`} style={{ flex: 1, minWidth: 200 }} onKeyDown={(e) => e.key === "Enter" && search()} />
             <button type="button" className="go small" onClick={search} disabled={busy === "search"}>Buscar de novo</button>
-            <label className="muted" style={{ fontSize: 13 }}><input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> ver original (sem normalizar)</label>
+
           </div>
-          <p className="muted" style={{ margin: 0 }}>A prévia já mostra como fica no site: bordas recortadas, encaixado em 600×240 com respiro, fundo transparente, PNG. Clique em <b>Usar</b> no melhor. Prefira SVG do Commons (vetor) a ícones do Clearbit.</p>
+          <p className="muted" style={{ margin: 0 }}>Prévia do original. Ao clicar em <b>Usar</b>, o navegador recorta as bordas, encaixa em 600×240 com respiro, deixa o fundo transparente e envia como PNG. Prefira SVG do Commons (vetor) a ícones do Clearbit.</p>
           {cands === null ? <p className="muted">procurando…</p> : !cands.length ? <p className="muted">nada encontrado; tente outro termo (ex.: "{label} tyres logo") ou suba o arquivo.</p> : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
               {cands.map((c) => (
                 <figure key={c.url} style={{ margin: 0, border: "1px solid var(--line)", borderRadius: 10, padding: 8, display: "grid", gap: 6, background: "var(--panel)" }}>
                   <div style={{ background: "repeating-conic-gradient(#e6e6e2 0 25%, transparent 0 50%) 0 0/16px 16px", borderRadius: 6, display: "grid", placeItems: "center", minHeight: 90 }}>
-                    <img src={`/api/admin/logo/preview?u=${encodeURIComponent(c.url)}${raw ? "&raw=1" : ""}`} alt="" style={{ maxWidth: "100%", maxHeight: 88, objectFit: "contain" }} onError={(e) => { (e.currentTarget.parentElement as HTMLElement).innerHTML = '<span class="muted" style="font-size:12px">não carregou</span>'; }} />
+                    <img src={`/api/admin/logo/preview?u=${encodeURIComponent(c.url)}`} alt="" style={{ maxWidth: "100%", maxHeight: 88, objectFit: "contain" }} onError={(e) => { (e.currentTarget.parentElement as HTMLElement).innerHTML = '<span class="muted" style="font-size:12px">não carregou</span>'; }} />
                   </div>
                   <figcaption className="muted" style={{ fontSize: 11, wordBreak: "break-all" }}>{c.source}<br />{c.label}</figcaption>
                   <button type="button" className="go small" disabled={!!busy} onClick={() => pick(c.url)}>{busy === c.url ? "salvando…" : "Usar"}</button>

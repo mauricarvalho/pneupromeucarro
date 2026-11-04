@@ -475,14 +475,15 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 }
 .hero-side { display: none; }
 @media (min-width: 1000px) {
-  .hero-side { display: grid; gap: 0; background: var(--fg); color: var(--bg); border-radius: 16px; padding: 8px 20px; }
-  .hero-side .stat { display: grid; gap: 2px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.12); color: inherit; }
-  .hero-side .stat:last-child { border-bottom: 0; }
-  .hero-side .stat b { font-family: var(--display); font-size: 34px; font-weight: 800; line-height: 1; color: var(--bg); }
-  .hero-side .stat span { font-size: 13px; color: rgba(255,255,255,0.65); }
-  .hero-side .stat.accent b { color: var(--accent); }
-  .hero-side a.stat b { font-size: 18px; color: var(--accent); }
+  .hero-side { display: grid; gap: 8px; }
+  .hero-side .sidephoto { margin: 0; }
+  .hero-side .sidephoto figcaption { display: none; }
+  .hero-side .sidephoto svg { width: 100%; height: auto; border-radius: 14px; }
+  .hero-tip { margin: 0; font-size: 13px; color: var(--muted); }
 }
+.proof { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.proof li { display: inline-flex; align-items: center; gap: 6px; }
+.proof svg { width: 18px; height: 18px; color: var(--accent-text); flex: none; }
 
 /* ---- Ferramentas: DOT, índice de carga, hub ---- */
 .tools { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -521,3 +522,5 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 .conv-out a { font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: none; }
 .pt { display: grid; gap: 12px; }
 @media (max-width: 560px) { .conv-row { grid-template-columns: 1fr 1fr; } .conv-row label:nth-child(2) { grid-column: 1 / -1; } }
+
+@media (min-width: 1000px) { .only-mobile { display: none; } .two:has(.only-mobile) { grid-template-columns: 1fr; } .two .how { max-width: 680px; } }

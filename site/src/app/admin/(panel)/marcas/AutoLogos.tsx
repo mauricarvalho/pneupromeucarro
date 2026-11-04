@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { normalizeLogoBlob } from "@/lib/logoCanvas";
 
 /** Busca logos automaticamente, uma marca por vez, mostrando progresso. Só as sem logo (ou todas, com "refazer"). */
 export default function AutoLogos({ slugs, missing }: { slugs: string[]; missing: string[] }) {
@@ -10,10 +11,24 @@ export default function AutoLogos({ slugs, missing }: { slugs: string[]; missing
     let ok = 0;
     for (const slug of list) {
       setLog((l) => [...l, `${slug}: buscando…`]);
-      const r = await fetch("/api/admin/logo/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug }) });
-      const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-      if (j.ok) ok++;
-      setLog((l) => [...l.slice(0, -1), `${slug}: ${j.ok ? `ok (${j.source}, ${Math.round(j.bytes / 1024)} KB)` : j.error}`]);
+      let line = "";
+      try {
+        const c = await fetch("/api/admin/logo/candidates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug }) }).then((r) => r.json());
+        const cands: { url: string; source: string; label: string }[] = c.candidates || [];
+        let done = false;
+        for (const cand of cands.slice(0, 3)) {
+          const r = await fetch(`/api/admin/logo/preview?u=${encodeURIComponent(cand.url)}`);
+          if (!r.ok) continue;
+          const png = await normalizeLogoBlob(await r.blob()).catch(() => null);
+          if (!png) continue;
+          const fd = new FormData(); fd.set("slug", slug); fd.set("file", new File([png], `${slug}.png`, { type: "image/png" }));
+          const up = await fetch("/api/admin/logo?raw=1", { method: "POST", body: fd });
+          if (up.ok) { line = `ok (${cand.source}: ${cand.label}, ${Math.round(png.size / 1024)} KB)`; done = true; ok++; break; }
+          line = `upload ${up.status}: ${await up.text()}`;
+        }
+        if (!done && !line) line = cands.length ? "nenhum candidato carregou" : "nada encontrado";
+      } catch (e) { line = String((e as Error).message); }
+      setLog((l) => [...l.slice(0, -1), `${slug}: ${line}`]);
     }
     setLog((l) => [...l, `— ${ok}/${list.length} encontrados. Recarregue a página para ver; apague os que vierem errados (variante antiga, fundo).`]);
     setBusy(false);

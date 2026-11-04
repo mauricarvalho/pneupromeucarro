@@ -5,6 +5,9 @@ import sharp from "sharp";
 export const LOGO_W = 600, LOGO_H = 240, PAD = 20;
 
 export async function normalizeLogo(input: Buffer, mime: string): Promise<{ buf: Buffer; mime: string; width: number; height: number }> {
+  try { return await normalizeInner(input, mime); } catch { return { buf: input, mime, width: 0, height: 0 }; } // sem sharp (Vercel), grava como veio
+}
+async function normalizeInner(input: Buffer, mime: string) {
   let img = sharp(input, { density: /svg/.test(mime) ? 300 : undefined, limitInputPixels: 50e6 }).ensureAlpha();
   // trim usa a cor do canto como fundo: funciona para branco e para transparente. threshold tolera JPEG.
   try { img = sharp(await img.trim({ threshold: 12 }).toBuffer()).ensureAlpha(); } catch { /* imagem uniforme: segue sem recorte */ }
