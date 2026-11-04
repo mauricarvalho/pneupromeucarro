@@ -3,8 +3,8 @@ import { pendingMlItems } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** Próximo lote de até 30 anúncios sem link, para o bookmarklet do gerador. CORS liberado só para o domínio do ML. */
-const CORS = { "Access-Control-Allow-Origin": "https://www.mercadolivre.com.br", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+/** Próximo lote de até 30 anúncios sem link, para o bookmarklet do gerador. CORS aberto (a rota exige Bearer ADMIN_TOKEN; a extensão chama de chrome-extension://). */
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 
 export async function OPTIONS() { return new Response(null, { headers: CORS }); }
 

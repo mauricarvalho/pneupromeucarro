@@ -3,7 +3,7 @@ import { isAdmin, parseBatch, parsePositional, parseCreateLinkJson } from "@/lib
 import { upsertAffiliateLinks, rejectItems } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-const CORS = { "Access-Control-Allow-Origin": "https://www.mercadolivre.com.br", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 export async function OPTIONS() { return new Response(null, { headers: CORS }); }
 
 /** Recebe o texto colado do gerador em lote e grava os links. Body: texto puro ou JSON {text}. */
