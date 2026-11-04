@@ -110,6 +110,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
           <Sidewall size={s} />
           <p className="muted" style={{ marginTop: 12 }}>Índice de carga e velocidade (ex.: 88H) precisam ser iguais ou maiores que os do pneu atual. Medida diferente da original só com homologação do fabricante.</p>
         </details>
+        <script id="hash-open" dangerouslySetInnerHTML={{ __html: "if(location.hash==='#custo'){var d=document.getElementById('custo');if(d){d.open=true;d.scrollIntoView()}}" }} />
       </div></main>
     </>
   );

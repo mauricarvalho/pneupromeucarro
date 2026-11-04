@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import InchConverter from "@/components/InchConverter";
 import { allSizes } from "@/lib/vehicles";
+import { inchToMetric, label, slugOf } from "@/lib/tireCalc";
 
 export const revalidate = 86400;
 export const metadata: Metadata = {
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "./" },
 };
 
-const TABLE: [string, string][] = [["27x8.5R14", "205/75 R14"], ["29x9.5R15", "235/75 R15"], ["30x9.5R15", "245/75 R15"], ["31x10.5R15", "265/75 R15"], ["32x11.5R15", "295/75 R15"], ["33x12.5R15", "315/75 R15"], ["31x10.5R16", "265/70 R16"], ["32x11.5R16", "285/70 R16"], ["33x12.5R16", "305/70 R16"], ["31x10.5R17", "265/65 R17"], ["33x12.5R17", "305/65 R17"], ["35x12.5R17", "315/70 R17"], ["33x12.5R18", "305/60 R18"], ["35x12.5R18", "315/65 R18"], ["33x12.5R20", "305/55 R20"], ["35x12.5R20", "315/60 R20"]];
+const INCH: [number, number, number][] = [[27, 8.5, 14], [29, 9.5, 15], [30, 9.5, 15], [31, 10.5, 15], [32, 11.5, 15], [33, 12.5, 15], [31, 10.5, 16], [32, 11.5, 16], [33, 12.5, 16], [31, 10.5, 17], [33, 12.5, 17], [35, 12.5, 17], [33, 12.5, 18], [35, 12.5, 18], [33, 12.5, 20], [35, 12.5, 20]];
+const f1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
 export default function Conversor() {
   const known = allSizes().map((s) => s.slug);
@@ -33,9 +35,9 @@ export default function Conversor() {
         <InchConverter known={known} />
         <details className="fold" open>
           <summary>Equivalências mais usadas</summary>
-          <div className="tablewrap"><table><thead><tr><th>Polegadas</th><th>Métrico mais próximo</th><th>Ofertas</th></tr></thead>
-            <tbody>{TABLE.map(([i, m]) => { const slug = m.toLowerCase().replace(/[/ ]+/g, "-"); return <tr key={i}><td className="m">{i}</td><td className="m">{m}</td><td>{known.includes(slug) ? <Link href={`/pneu/${slug}`}>ver preços</Link> : <span className="muted">—</span>}</td></tr>; })}</tbody></table></div>
-          <p className="muted">"Mais próximo" significa ±2% de diâmetro; dentro disso velocímetro e ABS não sentem. Confira sempre a tala da roda e a folga na caixa de roda.</p>
+          <div className="tablewrap"><table><thead><tr><th>Polegadas</th><th>Métrica mais próxima</th><th>Δ diâmetro</th><th>Alternativa</th><th>Δ</th></tr></thead>
+            <tbody>{INCH.map(([od, w, r]) => { const { options } = inchToMetric(od, w, r); const [a, b] = options; const cell = (o: typeof a) => o ? (known.includes(slugOf(o.dim)) ? <Link href={`/pneu/${slugOf(o.dim)}`}>{label(o.dim)}</Link> : label(o.dim)) : "—"; return <tr key={`${od}x${w}R${r}`}><td className="m">{od}x{w}R{r}</td><td className="m">{cell(a)}</td><td>{a ? `${a.delta > 0 ? "+" : ""}${f1(a.delta)}%` : ""}</td><td className="m">{cell(b)}</td><td>{b ? `${b.delta > 0 ? "+" : ""}${f1(b.delta)}%` : ""}</td></tr>; })}</tbody></table></div>
+          <p className="muted">Calculado pela geometria, não copiado de tabela: largura comercial mais próxima e os dois perfis vizinhos, com a diferença de diâmetro real. Dentro de ±3% velocímetro e ABS não sentem; confira tala da roda e folga na caixa de roda.</p>
         </details>
         <p className="trust">Para comparar duas medidas em detalhe (velocímetro, rotações, tala), use a <Link href="/calculadora">calculadora</Link>.</p>
       </div></main>

@@ -50,12 +50,18 @@ export function parseDim(s: string): Dim | null {
   return m ? { width: +m[1], aspect: +m[2], rim: +m[3] } : null;
 }
 
-/** Medida "flotation" (polegadas: 31x10.50R15) ↔ métrica. Arredonda largura para múltiplo de 5 mm e perfil para múltiplo de 5. */
-export function inchToMetric(odIn: number, widthIn: number, rim: number): Dim & { exact: { width: number; aspect: number } } {
+/** Medida "flotation" (polegadas: 31x10.50R15) → métricas mais próximas. Largura vai para a largura comercial mais
+ *  próxima (múltiplo de 10 terminado em 5); o perfil é escolhido pelo diâmetro mais próximo, e devolvemos as duas
+ *  opções vizinhas com a diferença de diâmetro, porque o mercado não tem equivalência única (33x12.5 pode ser 315/70 ou 315/75). */
+export function inchToMetric(odIn: number, widthIn: number, rim: number): { exact: { width: number; aspect: number }; options: { dim: Dim; delta: number }[] } {
   const widthMm = widthIn * 25.4;
+  const width = WIDTHS.reduce((a, b) => (Math.abs(b - widthMm) < Math.abs(a - widthMm) ? b : a));
   const sidewall = ((odIn - rim) * 25.4) / 2;
-  const aspect = (sidewall / widthMm) * 100;
-  return { width: Math.round(widthMm / 5) * 5, aspect: Math.round(aspect / 5) * 5, rim, exact: { width: widthMm, aspect } };
+  const aspectExact = (sidewall / width) * 100;
+  const lo = Math.floor(aspectExact / 5) * 5, hi = lo + 5;
+  const targetMm = odIn * 25.4;
+  const options = [lo, hi].filter((a) => a >= 25 && a <= 85).map((aspect) => { const dim = { width, aspect, rim }; return { dim, delta: (geometry(dim).diameter / targetMm - 1) * 100 }; }).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta));
+  return { exact: { width: widthMm, aspect: aspectExact }, options };
 }
 export function metricToInch(d: Dim) {
   const g = geometry(d);

@@ -1,7 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { putLogo, getSettings } from "@/lib/db";
 import { findLogo } from "@/lib/logoFetch";
-import { normalizeLogo } from "@/lib/logoNormalize";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
@@ -14,9 +13,8 @@ export async function POST(req: Request) {
   try {
   const f = await findLogo(s, site_brandfetch_id || "");
   if (!f) return Response.json({ ok: false, slug: s, error: "não encontrado nas fontes (Commons/Brandfetch/Clearbit)" });
-  const n = await normalizeLogo(f.buf, f.mime);
-  await putLogo(s, n.mime, n.buf);
+  await putLogo(s, f.mime, f.buf);
   revalidatePath("/"); revalidatePath("/marcas"); revalidatePath(`/marca/${s}`);
-  return Response.json({ ok: true, slug: s, source: f.source, bytes: n.buf.length, mime: n.mime });
+  return Response.json({ ok: true, slug: s, source: f.source, bytes: f.buf.length, mime: f.mime });
   } catch (e) { return Response.json({ ok: false, slug: s, error: String((e as Error).message) }); }
 }
