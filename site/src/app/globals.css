@@ -642,3 +642,19 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 .seo-prow.head { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--bg); }
 .seo-prow a { font-family: var(--mono); font-size: 13px; color: var(--fg); padding-top: 8px; word-break: break-all; }
 @media (max-width: 760px) { .seo-prow { grid-template-columns: 1fr; } .seo-prow.head { display: none; } }
+
+/* ---- Como funciona: comparador mini + ferramentas ---- */
+.hw-cmp-grid { display: grid; grid-template-columns: 78px repeat(3, minmax(0, 1fr)); gap: 6px 8px; align-items: center; font-size: 12px; }
+.hw-cmp-head { display: grid; gap: 0; } .hw-cmp-head b { font-family: var(--display); font-size: 14px; } .hw-cmp-head small { color: rgba(255,255,255,0.6); font-size: 11px; }
+.hw-cmp-lbl { color: rgba(255,255,255,0.6); font-size: 11px; }
+.hw-cmp-cell { background: rgba(255,255,255,0.06); border-radius: 6px; padding: 5px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hw-cmp-cell b { font-family: var(--display); font-size: 15px; }
+.hw-cmp-cell.best { background: var(--accent); color: #fff; }
+.hw-cmp-cell small { color: rgba(255,255,255,0.6); font-size: 10px; }
+.hw-tools { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hw-tools a { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: center; padding: 9px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; text-decoration: none; min-width: 0; }
+.hw-tools a:hover { border-color: var(--fg); }
+.hw-tico { width: 32px; height: 32px; border-radius: 8px; background: var(--bg); display: grid; place-items: center; color: var(--accent-text); } .hw-tico svg { width: 18px; height: 18px; }
+.hw-tools b { display: block; font-size: 13px; font-weight: 700; } .hw-tools small { font-size: 11px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 820px) { .hw-tools { grid-template-columns: repeat(6, minmax(0, 1fr)); } .hw-tools a { grid-template-columns: 1fr; gap: 6px; } }
+@media (max-width: 420px) { .hw-cmp-grid { grid-template-columns: 62px repeat(3, minmax(0, 1fr)); font-size: 11px; } .hw-cmp-cell b { font-size: 13px; } }

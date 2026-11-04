@@ -13,7 +13,7 @@ const STEPS = [
   },
   {
     n: 2, title: "Compare pelo preço por pneu", short: "Kit de 4 ou unidade, mesma conta",
-    text: "Anúncio de kit, anúncio de 1, frete grátis ou não: convertemos tudo para preço por pneu e mostramos o histórico, para você saber se hoje está bom.",
+    text: "Tudo vira preço por pneu (kit de 4, kit de 2 ou unidade). Marque até três e compare lado a lado: preço de hoje, menor dos últimos 30 dias, tendência e frete.",
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="18" cy="15" r="3" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>,
     demo: <Demo2 />,
   },
@@ -39,20 +39,22 @@ function Demo1() {
   );
 }
 function Demo2() {
-  const rows = [{ l: "Kit 4 pneus", p: 1196, q: 4 }, { l: "1 pneu", p: 329, q: 1 }, { l: "Kit 2 pneus", p: 698, q: 2 }];
-  const units = rows.map((r) => r.p / r.q);
-  const min = Math.min(...units), max = Math.max(...units);
+  const cols = [
+    { brand: "Pirelli", model: "Cinturato P1", unit: 329, kit: 1316, min30: 319, trend: "+R$ 10", frete: true },
+    { brand: "Goodyear", model: "Assurance", unit: 299, kit: 1196, min30: 299, trend: "é hoje", frete: true, best: true },
+    { brand: "Xbri", model: "Fastway F1", unit: 309, kit: 1236, min30: 289, trend: "+R$ 20", frete: false },
+  ];
+  const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR")}`;
   return (
-    <div className="hw-demo hw-bars">
-      <div className="hw-bar" style={{ fontSize: 11, opacity: 0.7 }}><span>anúncio</span><span>preço por pneu (barra menor = mais barato)</span><span style={{ textAlign: "right" }}>por pneu</span></div>
-      {rows.map((r, k) => (
-        <div key={r.l} className={`hw-bar ${units[k] === min ? "best" : ""}`}>
-          <span className="hw-lbl">{r.l} <small>R$ {r.p.toLocaleString("pt-BR")}</small></span>
-          <span className="hw-track"><span className="hw-fill" style={{ width: `${(units[k] / max) * 100}%` }} /></span>
-          <b>R$ {Math.round(units[k])}<small>{units[k] === min ? " menor" : ""}</small></b>
-        </div>
-      ))}
-      <p className="hw-note">O kit de 4 por R$ 1.196 sai mais barato por pneu que a unidade de R$ 329.</p>
+    <div className="hw-demo hw-cmp">
+      <div className="hw-cmp-grid">
+        <span />{cols.map((c) => <span key={c.model} className="hw-cmp-head"><b>{c.brand}</b><small>{c.model}</small></span>)}
+        <span className="hw-cmp-lbl">por pneu</span>{cols.map((c) => <span key={c.model} className={`hw-cmp-cell${c.best ? " best" : ""}`}><b>{brl(c.unit)}</b></span>)}
+        <span className="hw-cmp-lbl">jogo de 4</span>{cols.map((c) => <span key={c.model} className="hw-cmp-cell">{brl(c.kit)}</span>)}
+        <span className="hw-cmp-lbl">mín. 30 dias</span>{cols.map((c) => <span key={c.model} className="hw-cmp-cell">{brl(c.min30)} <small>({c.trend})</small></span>)}
+        <span className="hw-cmp-lbl">frete</span>{cols.map((c) => <span key={c.model} className="hw-cmp-cell">{c.frete ? "grátis" : "a calcular"}</span>)}
+      </div>
+      <p className="hw-note">Marque até 3 na lista de ofertas e veja lado a lado. Aqui a <b>Goodyear</b> é a mais barata por pneu e está no menor preço dos últimos 30 dias: bom dia para comprar.</p>
     </div>
   );
 }
@@ -91,6 +93,19 @@ export default function HowItWorks() {
           <div className="hw-dots">{STEPS.map((_, k) => <button key={k} type="button" className={k === i ? "on" : ""} aria-label={`passo ${k + 1}`} onClick={() => { setI(k); setManual(true); }} />)}</div>
         </div>
       </div>
+      <ul className="hw-tools" aria-label="Ferramentas">
+        {TOOLS.map((t) => <li key={t.href}><Link href={t.href}><span className="hw-tico">{t.icon}</span><span><b>{t.t}</b><small>{t.d}</small></span></Link></li>)}
+      </ul>
     </section>
   );
 }
+
+const I = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const TOOLS = [
+  { href: "/calculadora", t: "Calculadora de medidas", d: "diâmetro, velocímetro, equivalentes", icon: I("M4 4h16v16H4zM8 8h8M8 12h8M8 16h5") },
+  { href: "/trocar-aro/185-65-r15", t: "Trocar de aro", d: "15 → 16 ou 17 sem erro", icon: I("M12 3a9 9 0 110 18 9 9 0 010-18zm0 5a4 4 0 110 8 4 4 0 010-8z") },
+  { href: "/idade-do-pneu", t: "Idade do pneu (DOT)", d: "semana e ano de fabricação", icon: I("M12 3a9 9 0 110 18 9 9 0 010-18zm0 4v5l3 2") },
+  { href: "/indice-carga-velocidade", t: "Índice de carga", d: "88H = 560 kg · 210 km/h", icon: I("M3 12h3l3-7 4 14 3-7h5") },
+  { href: "/pressao-dos-pneus", t: "Pressão certa", d: "etiqueta, carga, psi/bar", icon: I("M4 14a8 8 0 0116 0M12 14l4-4M12 14h.01") },
+  { href: "/conversor-polegadas", t: "Polegadas ↔ métrico", d: "31x10.5 R15 = 265/75 R15", icon: I("M3 7h18M3 17h18M7 7v3M12 7v5M17 7v3M7 17v-3M12 17v-5M17 17v-3") },
+];
