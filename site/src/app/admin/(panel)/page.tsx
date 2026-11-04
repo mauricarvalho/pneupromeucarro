@@ -23,7 +23,8 @@ export default async function Painel() {
     <>
       <h1>Painel</h1>
       <div className="adm-cards">
-        <div><b>{inv.items}</b><span>anúncios com preço</span></div>
+        <div><b>{inv.priced}</b><span>anúncios no site (com link)</span></div>
+        <div><b>{inv.items - inv.priced}</b><span>na fila, sem link</span></div>
         <div><b>{inv.products}</b><span>pneus distintos</span></div>
         <div><b>{inv.sellers}</b><span>vendedores</span></div>
         <div><b>{inv.sizes}/{sizes.length}</b><span>medidas com oferta</span></div>

@@ -79,7 +79,9 @@ export async function upsertMlItems(items: Omit<MlItemRow, "seen_at">[]) {
   const db = sql();
   if (!db || !items.length) return;
   await ensureSchema();
+  const rejected = new Set(((await db`SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre'`) as { item_id: string }[]).map((r) => r.item_id));
   for (const i of items) {
+    if (rejected.has(i.item_id)) continue; // vendedor fora do programa: nunca volta para o site
     await db`INSERT INTO ml_items (item_id, size, title, brand, price, quantity, free_shipping, permalink, thumbnail, seller, sold, seen_at)
              VALUES (${i.item_id}, ${i.size}, ${i.title}, ${i.brand}, ${i.price}, ${i.quantity}, ${i.free_shipping}, ${i.permalink}, ${i.thumbnail}, ${i.seller}, ${i.sold}, now())
              ON CONFLICT (item_id) DO UPDATE SET price = EXCLUDED.price, quantity = EXCLUDED.quantity, free_shipping = EXCLUDED.free_shipping, thumbnail = EXCLUDED.thumbnail, sold = EXCLUDED.sold, seen_at = now()`;
@@ -110,7 +112,7 @@ export async function mlItemsBySize(size: string): Promise<(MlItemRow & { url: s
   await ensureSchema();
   return (await db`SELECT m.*, a.url FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.size = ${size} AND m.seen_at > now() - interval '7 days' AND m.price > 0
-                     AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
+                     AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre')
                    ORDER BY (m.price IS NULL OR m.price = 0), (m.price / NULLIF(m.quantity,0)) ASC NULLS LAST`) as (MlItemRow & { url: string | null })[];
 }
 
@@ -119,8 +121,9 @@ export async function minPriceBySize(): Promise<Record<string, { price: number; 
   const db = sql();
   if (!db) return {};
   await ensureSchema();
-  const rows = (await db`SELECT size, MIN(price / NULLIF(quantity,0))::float AS price, COUNT(*)::int AS n FROM ml_items
-                         WHERE price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' GROUP BY size`) as { size: string; price: number; n: number }[];
+  const rows = (await db`SELECT m.size, MIN(m.price / NULLIF(m.quantity,0))::float AS price, COUNT(*)::int AS n FROM ml_items m
+                         WHERE m.price > 0 AND m.seen_at > now() - interval '7 days' AND m.title !~* 'remold|recauchut|reform|recap'
+                           AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre') GROUP BY m.size`) as { size: string; price: number; n: number }[];
   return Object.fromEntries(rows.map((r) => [r.size, { price: r.price, n: r.n }]));
 }
 
@@ -156,7 +159,7 @@ export async function topDeals(limit = 6, brands?: string[]): Promise<(MlItemRow
   return ((await db`SELECT DISTINCT ON (m.size) m.*, a.url, (m.price / NULLIF(m.quantity,0))::float AS unit
                    FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.price > 0 AND m.thumbnail IS NOT NULL AND m.seen_at > now() - interval '14 days'
-                     AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
+                     AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre')
                      AND m.size = ANY(${POPULAR})
                      AND m.title !~* 'remold|recauchut|reform|recap'
                      AND (${BR}::text[] IS NULL OR m.brand = ANY(${BR}::text[]))
@@ -212,9 +215,9 @@ export async function inventoryStats(): Promise<{ items: number; priced: number;
   const db = sql();
   if (!db) return { items: 0, priced: 0, sizes: 0, products: 0, sellers: 0 };
   await ensureSchema();
-  const r = (await db`SELECT COUNT(*)::int AS items, COUNT(*) FILTER (WHERE price > 0)::int AS priced, COUNT(DISTINCT size)::int AS sizes,
+  const r = (await db`SELECT COUNT(*)::int AS items, COUNT(*) FILTER (WHERE m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre'))::int AS priced, COUNT(DISTINCT size)::int AS sizes,
                              COUNT(DISTINCT title)::int AS products, COUNT(DISTINCT seller)::int AS sellers
-                      FROM ml_items WHERE seen_at > now() - interval '14 days'`) as { items: number; priced: number; sizes: number; products: number; sellers: number }[];
+                      FROM ml_items m WHERE seen_at > now() - interval '7 days'`) as { items: number; priced: number; sizes: number; products: number; sellers: number }[];
   return r[0];
 }
 
@@ -236,7 +239,8 @@ export async function purgeStaleItems(): Promise<number> {
   const db = sql();
   if (!db) return 0;
   await ensureSchema();
-  const r = (await db`DELETE FROM ml_items WHERE price IS NULL OR price <= 0 OR seen_at < now() - interval '7 days' RETURNING item_id`) as { item_id: string }[];
+  const r = (await db`DELETE FROM ml_items WHERE price IS NULL OR price <= 0 OR seen_at < now() - interval '7 days'
+                      OR item_id IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre') RETURNING item_id`) as { item_id: string }[];
   return r.length;
 }
 
@@ -250,7 +254,7 @@ export async function brandSizeStats(): Promise<BrandSizeRow[]> {
   await ensureSchema();
   return (await db`SELECT brand, size, MIN(price / NULLIF(quantity,0))::float AS min, COUNT(DISTINCT title)::int AS models, COUNT(*)::int AS items,
                           COUNT(*) FILTER (WHERE free_shipping)::int AS free
-                   FROM ml_items WHERE price > 0 AND brand IS NOT NULL AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap'
+                   FROM ml_items m WHERE price > 0 AND brand IS NOT NULL AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre')
                    GROUP BY brand, size`) as BrandSizeRow[];
 }
 
@@ -260,7 +264,7 @@ export async function sizeMedians(): Promise<Record<string, number>> {
   if (!db) return {};
   await ensureSchema();
   const rows = (await db`SELECT size, percentile_cont(0.5) WITHIN GROUP (ORDER BY price / NULLIF(quantity,0))::float AS med
-                         FROM ml_items WHERE price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' GROUP BY size`) as { size: string; med: number }[];
+                         FROM ml_items m WHERE price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre') GROUP BY size`) as { size: string; med: number }[];
   return Object.fromEntries(rows.map((r) => [r.size, r.med]));
 }
 
@@ -269,8 +273,8 @@ export async function brandThumbs(): Promise<Record<string, string>> {
   const db = sql();
   if (!db) return {};
   await ensureSchema();
-  const rows = (await db`SELECT DISTINCT ON (brand) brand, thumbnail FROM ml_items
-                         WHERE brand IS NOT NULL AND thumbnail IS NOT NULL AND price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap'
+  const rows = (await db`SELECT DISTINCT ON (brand) brand, thumbnail FROM ml_items m
+                         WHERE brand IS NOT NULL AND thumbnail IS NOT NULL AND price > 0 AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre')
                          ORDER BY brand, sold DESC NULLS LAST`) as { brand: string; thumbnail: string }[];
   return Object.fromEntries(rows.map((r) => [r.brand, r.thumbnail]));
 }
@@ -282,7 +286,7 @@ export async function mlItemsByBrand(brand: string): Promise<(MlItemRow & { url:
   await ensureSchema();
   return (await db`SELECT m.*, a.url FROM ml_items m LEFT JOIN affiliate_links a ON a.store = 'mercadolivre' AND a.item_id = m.item_id
                    WHERE m.brand = ${brand} AND m.price > 0 AND m.seen_at > now() - interval '7 days'
-                     AND m.item_id NOT IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre')
+                     AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre')
                    ORDER BY (m.price / NULLIF(m.quantity,0)) ASC`) as (MlItemRow & { url: string | null })[];
 }
 
@@ -344,6 +348,7 @@ export async function priceDrops(limit = 8, brands?: string[]): Promise<(MlItemR
                    WHERE m.price > 0 AND m.thumbnail IS NOT NULL AND m.seen_at > now() - interval '7 days'
                      AND m.title !~* 'remold|recauchut|reform|recap' AND m.size = ANY(${POPULAR})
                      AND (m.price / NULLIF(m.quantity,0)) < h.before * 0.97
+                     AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre')
                      AND (${BR}::text[] IS NULL OR m.brand = ANY(${BR}::text[]))
                    ORDER BY (h.before - m.price / NULLIF(m.quantity,0)) DESC LIMIT ${limit}`) as (MlItemRow & { url: string | null; unit: number; before: number })[];
 }
@@ -355,6 +360,6 @@ export async function sizeAvg30(size: string): Promise<{ avg: number; days: numb
   await ensureSchema();
   const r = (await db`SELECT AVG(dmin)::float AS avg, COUNT(*)::int AS days FROM (
                         SELECT h.day, MIN(h.price / NULLIF(h.quantity,0)) AS dmin FROM price_history h JOIN ml_items m ON m.item_id = h.item_id
-                        WHERE m.size = ${size} AND h.day > CURRENT_DATE - 30 AND m.title !~* 'remold|recauchut|reform|recap' GROUP BY h.day) x`) as { avg: number | null; days: number }[];
+                        WHERE m.size = ${size} AND h.day > CURRENT_DATE - 30 AND m.title !~* 'remold|recauchut|reform|recap' AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store = 'mercadolivre') GROUP BY h.day) x`) as { avg: number | null; days: number }[];
   return r[0]?.avg ? { avg: r[0].avg, days: r[0].days } : null;
 }
