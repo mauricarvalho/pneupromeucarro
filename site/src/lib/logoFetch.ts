@@ -62,16 +62,48 @@ async function fromClearbit(domain: string): Promise<Found | null> {
   return buf.length > MAX ? null : { buf, mime: "image/png", source: `Clearbit: ${domain}` };
 }
 
-export type Candidate = { url: string; source: string; label: string };
+export type Candidate = { url: string; source: string; label: string; direct?: boolean };
 const ALLOWED_HOSTS = ["commons.wikimedia.org", "upload.wikimedia.org", "cdn.brandfetch.io", "logo.clearbit.com", "www.google.com"];
 /** Hosts conhecidos sempre; qualquer https quando `direct` (URL colada pelo admin). */
 export const allowedLogoUrl = (u: string, direct = false) => { try { const x = new URL(u); return x.protocol === "https:" && (direct || ALLOWED_HOSTS.includes(x.hostname)); } catch { return false; } };
 
-/** Lista candidatos (sem baixar): até 8 do Commons + Brandfetch (se houver chave) + Clearbit. `q` sobrescreve a busca. */
-export async function findCandidates(slug: string, brandfetchId = "", q = "", domain = ""): Promise<Candidate[]> {
+/** Wikidata: a propriedade P154 ("logo image") aponta para o arquivo oficial no Commons. É a fonte mais confiável para marcas conhecidas. */
+async function fromWikidata(name: string): Promise<Candidate[]> {
+  const out: Candidate[] = [];
+  try {
+    const u = new URL("https://www.wikidata.org/w/api.php");
+    u.search = new URLSearchParams({ action: "wbsearchentities", search: name, language: "en", type: "item", limit: "6", format: "json" }).toString();
+    const j = (await (await get(u.toString())).json()) as { search?: { id: string; label?: string; description?: string }[] };
+    for (const e of (j.search || []).slice(0, 6)) {
+      const c = new URL("https://www.wikidata.org/w/api.php");
+      c.search = new URLSearchParams({ action: "wbgetclaims", entity: e.id, property: "P154", format: "json" }).toString();
+      const k = (await (await get(c.toString())).json()) as { claims?: { P154?: { mainsnak?: { datavalue?: { value?: string } } }[] } };
+      for (const cl of k.claims?.P154 || []) { const f = cl.mainsnak?.datavalue?.value; if (f) out.push({ url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}`, source: `Wikidata (logo oficial de "${e.label || e.id}"${e.description ? `, ${e.description}` : ""})`, label: f }); }
+      if (out.length >= 3) break;
+    }
+  } catch {}
+  return out;
+}
+
+/** Google Imagens via Custom Search JSON API (chave + cx do admin). Resultados são de qualquer site: o proxy aceita com direct=1. */
+async function fromGoogleImages(q: string, key: string, cx: string): Promise<Candidate[]> {
+  if (!key || !cx) return [];
+  try {
+    const u = new URL("https://www.googleapis.com/customsearch/v1");
+    u.search = new URLSearchParams({ key, cx, q, searchType: "image", num: "8", safe: "active", fileType: "png,svg,jpg", imgType: "clipart" }).toString();
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
+    const j = (await r.json()) as { items?: { link: string; displayLink?: string; title?: string }[]; error?: { message?: string } };
+    if (j.error) return [{ url: "", source: "Google Imagens", label: `erro: ${j.error.message}` }];
+    return (j.items || []).map((it) => ({ url: it.link, source: `Google Imagens (${it.displayLink || ""})`, label: it.title || it.link, direct: true }));
+  } catch { return []; }
+}
+
+/** Lista candidatos (sem baixar): Wikidata (logo oficial) → Commons (busca) → Brandfetch → Google Imagens (se houver chave) → favicon. */
+export async function findCandidates(slug: string, brandfetchId = "", q = "", domain = "", google?: { key: string; cx: string }, label = ""): Promise<Candidate[]> {
   const base = LOGO_SOURCES[slug] || { domain: `${slug}.com`, q: `${slug} tire logo` };
   const s = { ...base, domain: domain || base.domain };
   const out: Candidate[] = [];
+  if (!q) out.push(...(await fromWikidata(label || slug)), ...(await fromWikidata(`${label || slug} tire`)).filter((c) => !out.some((o) => o.url === c.url)));
   try {
     const u = new URL("https://commons.wikimedia.org/w/api.php");
     u.search = new URLSearchParams({ action: "query", list: "search", srnamespace: "6", srsearch: q || s.q, srlimit: "30", format: "json" }).toString();
@@ -81,9 +113,10 @@ export async function findCandidates(slug: string, brandfetchId = "", q = "", do
     for (const t of hits.slice(0, 8)) { const file = t.replace(/^File:/, ""); out.push({ url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`, source: "Wikimedia Commons", label: file }); }
   } catch {}
   if (brandfetchId) for (const [kind, path] of [["logo", "/logo"], ["símbolo", "/symbol"], ["ícone", "/icon"], ["padrão", ""]] as const) out.push({ url: `https://cdn.brandfetch.io/${s.domain}${path}?c=${brandfetchId}`, source: `Brandfetch (${kind})`, label: s.domain });
-  out.push({ url: `https://logo.clearbit.com/${s.domain}?size=512&format=png`, source: "Clearbit (ícone)", label: s.domain });
+  if (google?.key) out.push(...(await fromGoogleImages(q || `${label || slug} logo`, google.key, google.cx)));
   out.push({ url: `https://www.google.com/s2/favicons?domain=${s.domain}&sz=256`, source: "Google (favicon, baixa qualidade)", label: s.domain });
-  return out;
+  // sem duplicatas
+  return out.filter((c, i) => c.url && out.findIndex((o) => o.url === c.url) === i);
 }
 
 /** Baixa uma URL candidata (só hosts conhecidos). */

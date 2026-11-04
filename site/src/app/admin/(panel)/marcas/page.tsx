@@ -7,15 +7,19 @@ import AutoLogos from "./AutoLogos";
 export const dynamic = "force-dynamic";
 
 export default async function Marcas() {
-  const [brands, logos, v] = await Promise.all([brandSummaries(), logoSlugs(), getSettings(["site_brandfetch_id"])]);
+  const [brands, logos, v] = await Promise.all([brandSummaries(), logoSlugs(), getSettings(["site_brandfetch_id", "g_cse_key", "g_cse_cx"])]);
   return (
     <>
       <h1>Marcas e logos</h1>
       <p className="muted">{brands.length} marcas com anúncio em 2+ medidas. Clique em <b>Buscar logo</b> para ver candidatos (Commons, Brandfetch, Clearbit) já no padrão do site e escolher; ou suba um arquivo. Tudo é normalizado para 600×240 PNG transparente, com bordas recortadas. Sem logo o site usa a foto de um pneu da marca e o nome em texto.</p>
       <AutoLogos slugs={brands.map((b) => b.slug)} missing={brands.filter((b) => !logos.has(b.slug)).map((b) => b.slug)} />
       <details className="fold" style={{ marginBottom: 12 }}>
-        <summary>Chave do Brandfetch (opcional, melhora a cobertura das marcas pequenas)</summary>
-        <SettingsForm values={v} fields={[{ key: "site_brandfetch_id", label: "Brandfetch client id", type: "password", hint: "Grátis em developers.brandfetch.com → Register → Logo API → Client ID. Sem ela a busca usa só Commons e Clearbit." }]} />
+        <summary>Fontes de busca: Google Imagens (recomendado) e Brandfetch</summary>
+        <SettingsForm values={v} fields={[
+          { key: "g_cse_key", label: "Google: chave de API (Custom Search JSON API)", type: "password", hint: "Google Cloud → APIs e serviços → Credenciais → Criar chave de API; ative a 'Custom Search API' no projeto. 100 buscas/dia grátis." },
+          { key: "g_cse_cx", label: "Google: ID do mecanismo de pesquisa (cx)", hint: "programmablesearchengine.google.com → Adicionar → 'Pesquisar em toda a web' ligado → Pesquisa de imagens ligada → copie o ID (cx). Com os dois, a busca de logo mostra os mesmos resultados do Google Imagens." },
+          { key: "site_brandfetch_id", label: "Brandfetch client id (opcional)", type: "password", hint: "Se a prévia do Brandfetch der 403, a chave está errada ou a conta não tem acesso ao Logo Link; pode deixar vazio." },
+        ]} />
       </details>
       <div className="olist groups">
         {brands.map((b) => <LogoUpload key={b.slug} slug={b.slug} label={b.label} thumb={b.thumb} hasLogo={logos.has(b.slug)} items={b.items} sizes={b.sizes} />)}

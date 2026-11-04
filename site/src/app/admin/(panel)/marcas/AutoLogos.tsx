@@ -14,10 +14,10 @@ export default function AutoLogos({ slugs, missing }: { slugs: string[]; missing
       let line = "";
       try {
         const c = await fetch("/api/admin/logo/candidates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug }) }).then((r) => r.json());
-        const cands: { url: string; source: string; label: string }[] = c.candidates || [];
+        const cands: { url: string; source: string; label: string; direct?: boolean }[] = c.candidates || [];
         let done = false;
         for (const cand of cands.slice(0, 3)) {
-          const r = await fetch(`/api/admin/logo/preview?u=${encodeURIComponent(cand.url)}`);
+          const r = await fetch(`/api/admin/logo/preview?u=${encodeURIComponent(cand.url)}${cand.direct ? "&direct=1" : ""}`);
           if (!r.ok) continue;
           const png = await normalizeLogoBlob(await r.blob()).catch(() => null);
           if (!png) continue;
