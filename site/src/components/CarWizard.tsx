@@ -99,26 +99,27 @@ export default function CarWizard({ index, siteUrl = "", embed = false }: { inde
 }
 
 /** Silhuetas originais em vista lateral, uma por tipo de carroceria; roda e aro em escala com a medida escolhida. */
-const BODIES: Record<Kind, { body: string; win: string; wheels: [number, number]; h: number }> = {
-  compact: { body: "M22 60 L22 44 Q22 40 26 40 L48 40 L62 24 Q65 20 70 20 L118 20 Q126 20 130 26 L142 40 L168 40 Q176 40 176 46 L176 60 Z", win: "M64 38 L72 24 L116 24 L130 38 Z M96 24 L96 38", wheels: [56, 146], h: 60 },
-  hatch:   { body: "M16 60 L16 42 Q16 38 20 38 L44 38 L60 20 Q63 16 68 16 L124 16 Q132 16 136 22 L152 38 L180 38 Q188 38 188 44 L188 60 Z", win: "M62 36 L70 20 L122 20 L140 36 Z M98 20 L98 36", wheels: [54, 154], h: 60 },
-  sedan:   { body: "M10 60 L10 44 Q10 40 14 40 L40 40 L58 22 Q61 18 66 18 L124 18 Q132 18 138 24 L156 40 L186 40 Q194 40 194 46 L194 60 Z", win: "M60 38 L68 22 L122 22 L144 38 Z M98 22 L98 38", wheels: [50, 160], h: 60 },
-  suv:     { body: "M12 60 L12 36 Q12 32 16 32 L36 32 L52 14 Q55 10 60 10 L136 10 Q141 10 144 14 L162 32 L186 32 Q194 32 194 38 L194 60 Z", win: "M54 30 L62 14 L134 14 L154 30 Z M98 14 L98 30", wheels: [52, 156], h: 60 },
-  pickup:  { body: "M8 60 L8 40 Q8 36 12 36 L58 36 L70 16 Q72 12 76 12 L110 12 Q114 12 116 15 L126 36 L196 36 Q200 36 200 40 L200 60 Z M126 36 L126 22 L196 22 L196 36", win: "M72 34 L78 18 L110 18 L120 34 Z", wheels: [48, 168], h: 60 },
-  van:     { body: "M14 60 L14 30 Q14 24 20 24 L48 24 L58 12 Q60 10 64 10 L184 10 Q192 10 192 18 L192 60 Z", win: "M52 28 L60 14 L186 14 L186 28 Z M100 14 L100 28 M146 14 L146 28", wheels: [50, 158], h: 60 },
+const BODIES: Record<Kind, { body: string; win: string; wheels: [number, number]; h: number; r0: number; extra?: string }> = {
+  compact: { body: "M26 62 L26 46 Q26 42 30 42 L50 42 L62 26 Q65 22 70 22 L116 22 Q124 22 128 28 L140 42 L164 42 Q172 42 172 48 L172 62 Z", win: "M64 40 L72 26 L114 26 L128 40 Z M96 26 L96 40", wheels: [58, 144], h: 62, r0: 12.5 },
+  hatch:   { body: "M16 62 L16 44 Q16 40 20 40 L44 40 L60 22 Q63 18 68 18 L124 18 Q132 18 136 24 L152 40 L180 40 Q188 40 188 46 L188 62 Z", win: "M62 38 L70 22 L122 22 L140 38 Z M98 22 L98 38", wheels: [54, 154], h: 62, r0: 13.5 },
+  sedan:   { body: "M8 62 L8 46 Q8 42 12 42 L38 42 L56 24 Q59 20 64 20 L120 20 Q128 20 134 26 L150 42 L190 42 Q198 42 198 48 L198 62 Z", win: "M58 40 L66 24 L118 24 L140 40 Z M96 24 L96 40", wheels: [48, 160], h: 62, r0: 13.5 },
+  suv:     { body: "M12 60 L12 34 Q12 30 16 30 L36 30 L50 14 Q53 10 58 10 L138 10 Q143 10 146 14 L164 30 L188 30 Q196 30 196 36 L196 60 Z", win: "M52 28 L60 14 L136 14 L156 28 Z M98 14 L98 28", wheels: [52, 156], h: 62, r0: 16, extra: "M60 8 L136 8" },
+  pickup:  { body: "M6 60 L6 40 Q6 36 10 36 L58 36 L70 16 Q72 12 76 12 L110 12 Q114 12 116 15 L126 36 L198 36 Q202 36 202 40 L202 60 Z M126 36 L126 22 L198 22 L198 36", win: "M72 34 L78 18 L110 18 L120 34 Z", wheels: [46, 170], h: 62, r0: 16.5 },
+  van:     { body: "M12 62 L12 28 Q12 22 18 22 L46 22 L56 10 Q58 8 62 8 L186 8 Q194 8 194 16 L194 62 Z", win: "M50 26 L58 12 L188 12 L188 26 Z M100 12 L100 26 M146 12 L146 26", wheels: [48, 160], h: 62, r0: 14 },
 };
 function CarSvg({ kind, lit, label, size }: { kind: Kind; lit: boolean; label?: string; size?: string }) {
   const b = BODIES[kind];
   // 175/70 R14 ≈ 596 mm → r 14; 265/60 R18 ≈ 775 mm → r 18. Aro proporcional ao diâmetro do aro.
   const m = size?.match(/(\d{3})\/(\d{2})\s*R(\d{2})/);
   const diam = m ? +m[3] * 25.4 + 2 * (+m[1] * +m[2]) / 100 : 620;
-  const r = Math.max(12, Math.min(20, 14 + (diam - 596) / 45));
-  const rr = m ? Math.max(5, Math.min(11, (+m[3] - 13) * 0.8 + 5.5)) : 7;
+  const r = m ? Math.max(12, Math.min(20, 14 + (diam - 596) / 45)) : b.r0;
+  const rr = m ? Math.max(5, Math.min(11, (+m[3] - 13) * 0.8 + 5.5)) : b.r0 * 0.5;
   const cy = b.h;
   return (
     <svg viewBox="0 0 208 88" className={`carsvg ${kind}${lit ? " lit" : ""}`}>
       <path d={b.body} className="body" />
       <path d={b.win} className="win" />
+      {b.extra ? <path d={b.extra} className="win" /> : null}
       {b.wheels.map((cx) => (
         <g key={cx} className="wheel">
           <circle cx={cx} cy={cy} r={r} className="tire" />

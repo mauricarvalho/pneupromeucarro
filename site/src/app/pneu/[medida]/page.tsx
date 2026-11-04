@@ -11,7 +11,7 @@ import PriceAlert from "@/components/PriceAlert";
 import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { searchML } from "@/lib/ml";
-import { sizeAvg30 } from "@/lib/db";
+import { sizeAvg30, logoVersions } from "@/lib/db";
 import { sizeDaily } from "@/lib/series";
 import PriceChart from "@/components/PriceChart";
 import FromPrice from "@/components/FromPrice";
@@ -47,7 +47,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
   const s = sizeFromSlug(medida);
   if (!s) notFound();
   const cars = vehiclesUsingSize(medida);
-  const [offers, avg30, site, daily] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite(), sizeDaily(s.canonical, 30).catch(() => [])]);
+  const [offers, avg30, site, daily, logoV] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite(), sizeDaily(s.canonical, 30).catch(() => []), logoVersions().catch(() => ({} as Record<string, number>))]);
   const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title));
   const priced = (fresh.length ? fresh : offers.filter((o) => o.price > 0)).map((o) => o.price / o.quantity);
   // Mínimo por marca: o topo (client) usa quando a URL tem ?marca=, para o "a partir de" bater com a lista filtrada. A página continua estática.
@@ -90,7 +90,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
       </div></section>
 
       <main><div className="inner">
-        <Suspense><Offers offers={offers} size={s.canonical} alerts={alerts} /></Suspense>
+        <Suspense><Offers offers={offers} size={s.canonical} alerts={alerts} logoV={logoV} /></Suspense>
 
         {alerts ? <div id="alerta"><PriceAlert size={s.canonical} min={min || undefined} /></div> : null}
 

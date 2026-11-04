@@ -13,8 +13,8 @@ const unitOf = (o: Offer) => (o.price > 0 ? o.price / o.quantity : 0);
 const isRemold = (o: Offer) => /remold|recauchut|reform|recap/i.test(o.title);
 const brandSlug = (b: string) => b.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 /** Foto do anúncio com o logo da marca em faixa na base; a faixa some se a marca não tem logo. */
-function Thumb({ o, big }: { o: Offer; big?: boolean }) {
-  const logo = o.brand ? `/logos/${brandSlug(o.brand)}` : null;
+function Thumb({ o, big, v }: { o: Offer; big?: boolean; v?: number }) {
+  const logo = o.brand ? `/logos/${brandSlug(o.brand)}${v ? `?v=${v}` : ""}` : null;
   return (
     <span className="thumb">
       {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={big ? 56 : undefined} height={big ? 56 : undefined} /> : <span className="noimg" />}
@@ -38,7 +38,7 @@ function groupSeries(items: Offer[]) {
 const cutoff = (days: number) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
 
 /** Comparador da medida: melhor oferta em cartão, demais pneus (marca+modelo) em lista com seleção para o lado a lado. */
-export default function Offers({ offers, size, alerts }: { offers: Offer[]; size: string; alerts?: boolean }) {
+export default function Offers({ offers, size, alerts, logoV = {} }: { offers: Offer[]; size: string; alerts?: boolean; logoV?: Record<string, number> }) {
   const [perSet, setPerSet] = useState(false); // false: por pneu; true: jogo de 4
   const [showFilters, setShowFilters] = useState(false);
   const [sort, setSort] = useState<Sort>("price");
@@ -107,7 +107,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
         <div className="bestcard" style={{ marginTop: 12 }}>
           <div className="bh"><span className="lbl">Melhor oferta {brand ? `${cap(brand)} ` : ""}hoje</span><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Delta g={best} /><button type="button" className={`cmp-pill${compare.includes(best.key) ? " on" : ""}`} aria-pressed={compare.includes(best.key)} onClick={() => setCompare((c) => c.includes(best.key) ? c.filter((k) => k !== best.key) : c.length >= 3 ? c : [...c, best.key])}>{compare.includes(best.key) ? "✓ na comparação" : "+ comparar"}</button></span></div>
           <div className="row">
-            <Thumb o={best.items[0]} big />
+            <Thumb o={best.items[0]} big v={logoV[brandSlug(best.brand || "")]} />
             <div className="what">
               <span className="brand">{cap(best.brand) || "Pneu"}{best.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
               <span className="title">{modelOf(best.items[0])}</span>
@@ -129,7 +129,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
                 <summary>
                   <button type="button" className={`cmp${compare.includes(g.key) ? " on" : ""}`} aria-pressed={compare.includes(g.key)} aria-label={`Comparar ${cap(g.brand)} ${g.model}`}
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCompare((c) => c.includes(g.key) ? c.filter((k) => k !== g.key) : c.length >= 3 ? c : [...c, g.key]); }}>{compare.includes(g.key) ? "✓" : ""}</button>
-                  <Thumb o={g.items[0]} />
+                  <Thumb o={g.items[0]} v={logoV[brandSlug(g.brand || "")]} />
                   <span className="what">
                     <span className="brand">{cap(g.brand) || "Pneu"} {modelOf(g.items[0])}{g.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
                     <span className="meta">{TIER_LABEL[brandTier(g.brand)]} · {g.sellers === 1 ? "1 vendedor" : `${g.sellers} vendedores`}{g.items.some((o) => o.freeShipping) ? " · frete grátis" : ""}</span>
