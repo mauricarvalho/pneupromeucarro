@@ -127,7 +127,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
         </>
       ) : null}
       {rows.length === 0 ? <p className="muted" style={{ padding: 16 }}>Nenhum anúncio com esse filtro.</p> : null}
-      <p className="fine">Preços e frete são do Mercado Livre e podem mudar; atualizamos uma vez por dia. Ganhamos comissão da loja; o seu preço não muda.</p>
+      <p className="fine">Preços e frete são das lojas (Mercado Livre, PneuStore e parceiras) e podem mudar; atualizamos uma vez por dia. Ganhamos comissão da loja; o seu preço não muda.</p>
 
       <div className={`actionbar${picked.length >= 2 ? " has-compare" : ""}`}>
         {picked.length >= 2 ? <a className="go dark" href="#ofertas" onClick={(e) => { e.preventDefault(); document.querySelector(".compare")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Comparar {picked.map((g) => cap(g.brand)).join(" × ")}</a>

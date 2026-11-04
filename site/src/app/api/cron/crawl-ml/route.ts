@@ -1,4 +1,5 @@
 import { crawlML, type CrawlStats } from "@/lib/ml";
+import { crawlLomadee, getLomadeeConfig } from "@/lib/lomadee";
 import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
 import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun } from "@/lib/db";
@@ -24,6 +25,12 @@ export async function GET(req: Request) {
       try { results[s.canonical] = await crawlML(s); } catch (e) { results[s.canonical] = String(e); }
     }));
   }
+  // Lomadee (PneuStore e outras lojas): só quando configurado; erros não derrubam o crawl do ML.
+  const lm: Record<string, unknown> = {};
+  const lmCfg = await getLomadeeConfig();
+  if (lmCfg.token && lmCfg.source) for (let i = 0; i < sizes.length; i += 5) {
+    await Promise.all(sizes.slice(i, i + 5).map(async (s) => { try { lm[s.canonical] = await crawlLomadee(s, lmCfg); } catch (e) { lm[s.canonical] = String(e); } }));
+  }
   const purged = await purgeStaleItems().catch(() => 0);
   // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.
   let alerts = 0;
@@ -40,5 +47,5 @@ export async function GET(req: Request) {
   const all = Object.values(results).filter((r): r is CrawlStats => typeof r !== "string");
   const totals = { items: all.reduce((a, r) => a + r.items, 0), priced: all.reduce((a, r) => a + r.priced, 0), itemsApi: all.find((r) => r.itemsApi)?.itemsApi ?? null };
   await recordCrawlRun({ started_at: startedAt, items: totals.items, priced: totals.priced, purged, errors: Object.values(results).filter((r) => typeof r === "string").length, detail: results }).catch(() => {});
-  return Response.json({ sizes: sizes.length, totals, purged, alerts, results });
+  return Response.json({ sizes: sizes.length, totals, purged, alerts, lomadee: lm, results });
 }

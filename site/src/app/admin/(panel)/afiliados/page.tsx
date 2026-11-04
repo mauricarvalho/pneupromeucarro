@@ -1,11 +1,12 @@
 import { getSettings, getSetting } from "@/lib/db";
 import { authorizeUrl } from "@/lib/mlAuth";
 import SettingsForm from "../SettingsForm";
+import LomadeeTest from "./LomadeeTest";
 
 export const dynamic = "force-dynamic";
 
 export default async function Afiliados() {
-  const v = await getSettings(["aff_ml_tool", "aff_ml_word", "aff_pneustore_link", "aff_lomadee_source", "aff_lomadee_key", "aff_awin_id", "aff_awin_token", "aff_amazon_tag"]);
+  const v = await getSettings(["aff_ml_tool", "aff_ml_word", "aff_pneustore_link", "aff_lomadee_source", "aff_lomadee_key", "aff_lomadee_stores", "aff_awin_id", "aff_awin_token", "aff_amazon_tag"]);
   const mlUser = await getSetting("ml_user_id");
   const mlAuthUrl = process.env.MELI_APP_ID ? authorizeUrl(`${process.env.SITE_URL || "https://pneupromeucarro.vercel.app"}/api/ml/callback`) : null;
   return (
@@ -23,12 +24,14 @@ export default async function Afiliados() {
       </section>
 
       <section className="adm-sec">
-        <h2>Lomadee (PneuStore)</h2>
+        <h2>Lomadee (PneuStore, Magalu, Americanas e outras lojas)</h2>
         <SettingsForm values={v} fields={[
           { key: "aff_lomadee_source", label: "Source ID", hint: "Em Lomadee → Minhas fontes." },
-          { key: "aff_lomadee_key", label: "App token (API)", type: "password", hint: "Para importar o feed de ofertas da PneuStore (próxima fase)." },
+          { key: "aff_lomadee_key", label: "App token (API)", type: "password", hint: "Lomadee → Desenvolvedor → Minhas aplicações → App Token. Com token + Source ID, o crawl diário também busca 'pneu <medida>' na API de ofertas do Lomadee: todas as lojas afiliadas entram no comparador com link já atribuído, identificadas pelo nome da loja." },
+          { key: "aff_lomadee_stores", label: "Limitar a lojas (IDs, separados por vírgula; opcional)", placeholder: "5632,5766", hint: "Vazio = todas as lojas em que você está aprovado. Os IDs aparecem em Lomadee → Lojas." },
           { key: "aff_pneustore_link", label: "Deeplink da PneuStore", placeholder: "https://redir.lomadee.com/v2/deeplink?...&url=", hint: "Prefixo do deeplink; a URL do produto é anexada no fim. Quando preenchido, cada medida ganha 'ver na PneuStore'." },
         ]} />
+        <LomadeeTest />
       </section>
 
       <section className="adm-sec">
