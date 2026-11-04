@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
-    "start": "next start"
+    "start": "next start",
+    "logos": "node scripts/logos.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
