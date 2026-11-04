@@ -13,6 +13,7 @@ export default function AdminPanel({ token, pending, site }: { token: string; pe
 
   return (
     <div className="adm-ops">
+      <details className="fold"><summary>Guia visual (4 passos)</summary><a href="/extensao-guia.png" target="_blank" rel="noopener"><img src="/extensao-guia.png" alt="Guia em 4 passos: baixar a extensão, carregar no Chrome, clicar no botão laranja no gerador do Mercado Afiliados, regenerar páginas no admin" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--line)" }} /></a></details>
       <section className="adm-sec">
         <h2>1. Instale a extensão (uma vez)</h2>
         <ol className="plain">
