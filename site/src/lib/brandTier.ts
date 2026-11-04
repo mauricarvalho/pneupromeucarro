@@ -18,7 +18,7 @@ export function sellerName(s: string | null | undefined): string {
   const up = s.toUpperCase().trim().replace(/[_.-]+/g, " ");
   if (SELLERS[up]) return SELLERS[up];
   if (/^[A-Z0-9 ]+$/.test(up)) {
-    const words = up.replace(/(PNEUS?|COMERCIO|LTDA|DISTRIBUIDORA|AUTO|CENTER|SHOP|STORE|IMPORT|EXPORT|OFICIAL|MERCADO|LIVRE)/g, " $1 ").replace(/\s+/g, " ").trim().split(" ");
+    const words = up.replace(/(PNEUS?|COMERCIO|LTDA|DISTRIBUIDORA|AUTO|CENTER|SHOP|STORE|IMPORT|EXPORT|OFICIAL|MERCADO|LIVRE|RODAS)/g, " $1 ").replace(/(\d+)([A-Z])/g, "$1 $2").replace(/([A-Z])(\d+)/g, "$1 $2").replace(/\s+/g, " ").trim().split(" ");
     return words.map((w) => (w.length <= 2 ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(" ");
   }
   return s;

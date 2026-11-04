@@ -86,7 +86,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
 
       {best ? (
         <div className="bestcard" style={{ marginTop: 12 }}>
-          <div className="bh"><span className="lbl">Melhor oferta hoje</span><Delta g={best} /></div>
+          <div className="bh"><span className="lbl">Melhor oferta hoje</span><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Delta g={best} /><button type="button" className={`cmp cmp-lbl${compare.includes(best.key) ? " on" : ""}`} aria-pressed={compare.includes(best.key)} onClick={() => setCompare((c) => c.includes(best.key) ? c.filter((k) => k !== best.key) : c.length >= 3 ? c : [...c, best.key])}>{compare.includes(best.key) ? "✓ na comparação" : "+ comparar"}</button></span></div>
           <div className="row">
             {best.items[0].thumbnail ? <img src={best.items[0].thumbnail} alt="" /> : <span className="noimg" />}
             <div className="what">
