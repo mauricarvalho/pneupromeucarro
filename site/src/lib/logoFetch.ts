@@ -100,12 +100,15 @@ async function fromGoogleImages(q: string, key: string, cx: string): Promise<Can
   if (!key || !cx) return [];
   try {
     const u = new URL("https://www.googleapis.com/customsearch/v1");
-    u.search = new URLSearchParams({ key, cx, q, searchType: "image", num: "8", safe: "active", fileType: "png,svg,jpg", imgType: "clipart" }).toString();
+    u.search = new URLSearchParams({ key, cx, q, searchType: "image", num: "8", safe: "active" }).toString();
     const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
-    const j = (await r.json()) as { items?: { link: string; displayLink?: string; title?: string }[]; error?: { message?: string } };
-    if (j.error) return [{ url: "", source: "Google Imagens", label: `erro: ${j.error.message}` }];
-    return (j.items || []).map((it) => ({ url: it.link, source: `Google Imagens (${it.displayLink || ""})`, label: it.title || it.link, direct: true }));
-  } catch { return []; }
+    const text = await r.text();
+    let j: { items?: { link: string; displayLink?: string; title?: string }[]; error?: { message?: string; code?: number }; searchInformation?: { totalResults?: string } } = {};
+    try { j = JSON.parse(text); } catch { return [{ url: "", source: "Google Imagens", label: `erro: HTTP ${r.status} ${text.slice(0, 120)}` }]; }
+    if (j.error) return [{ url: "", source: "Google Imagens", label: `erro: ${j.error.code || r.status} ${j.error.message}` }];
+    if (!j.items?.length) return [{ url: "", source: "Google Imagens", label: `erro: 0 resultados (totalResults=${j.searchInformation?.totalResults ?? "?"}) — confira 'Pesquisa de imagens' e 'Pesquisar em toda a Web' no mecanismo` }];
+    return j.items.map((it) => ({ url: it.link, source: `Google Imagens (${it.displayLink || ""})`, label: it.title || it.link, direct: true }));
+  } catch (e) { return [{ url: "", source: "Google Imagens", label: `erro: ${String((e as Error).message)}` }]; }
 }
 
 /** Lista candidatos (sem baixar): Wikidata (logo oficial) → Commons (busca) → Brandfetch → Google Imagens (se houver chave) → favicon. */
@@ -138,7 +141,7 @@ export async function findCandidates(slug: string, brandfetchId = "", q = "", do
   }
   out.push({ url: `https://www.google.com/s2/favicons?domain=${s.domain}&sz=256`, source: "Google (favicon, baixa qualidade)", label: s.domain });
   // sem duplicatas
-  return out.filter((c, i) => c.url && out.findIndex((o) => o.url === c.url) === i);
+  return out.filter((c, i) => (c.url ? out.findIndex((o) => o.url === c.url) === i : /^erro:/.test(c.label)));
 }
 
 /** Baixa uma URL candidata (só hosts conhecidos). */

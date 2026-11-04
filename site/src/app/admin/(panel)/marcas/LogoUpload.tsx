@@ -71,9 +71,9 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes, 
 
           </div>
           <p className="muted" style={{ margin: 0 }}>Prévia do original. Ao clicar em <b>Usar</b>, o navegador recorta as bordas, encaixa em 600×240 com respiro, deixa o fundo transparente e envia como PNG. Prefira SVG do Commons (vetor) a ícones do Clearbit.</p>
-          {cands === null ? <p className="muted">procurando…</p> : !cands.length ? <p className="muted">nada encontrado; tente outro termo (ex.: "{label} tyres logo") ou suba o arquivo.</p> : (
+          {cands === null ? <p className="muted">procurando…</p> : <>{cands.filter((c) => !c.url).map((c) => <p key={c.label} style={{ color: "var(--bad)", margin: 0 }}>{c.source}: {c.label}</p>)}</> && !cands.filter((c) => c.url).length ? <p className="muted">nada encontrado; tente outro termo (ex.: "{label} tyres logo") ou suba o arquivo.</p> : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
-              {cands.map((c) => (
+              {cands.filter((c) => c.url).map((c) => (
                 <figure key={c.url} style={{ margin: 0, border: "1px solid var(--line)", borderRadius: 10, padding: 8, display: "grid", gap: 6, background: "var(--panel)" }}>
                   <div style={{ background: "repeating-conic-gradient(#e6e6e2 0 25%, transparent 0 50%) 0 0/16px 16px", borderRadius: 6, display: "grid", placeItems: "center", minHeight: 90 }}>
                     <img src={`/api/admin/logo/preview?u=${encodeURIComponent(c.url)}${c.direct ? "&direct=1" : ""}`} alt="" style={{ maxWidth: "100%", maxHeight: 88, objectFit: "contain" }} onError={(e) => { const el = e.currentTarget.parentElement as HTMLElement; el.innerHTML = '<span class="muted" style="font-size:12px">não carregou</span>'; fetch(`/api/admin/logo/preview?u=${encodeURIComponent(c.url)}${c.direct ? "&direct=1" : ""}`).then((r) => (r.ok ? null : r.text().then((t) => setErrs((x) => ({ ...x, [c.url]: `${r.status}: ${t.slice(0, 80)}` }))))).catch(() => {}); }} />
