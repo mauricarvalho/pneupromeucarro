@@ -68,6 +68,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <span>© {new Date().getFullYear()} {SITE.name}</span>
             <Link href="/sobre">Sobre</Link>
             <Link href="/ferramentas">Ferramentas</Link>
+            <Link href="/dados">Dados</Link>
+            <Link href="/incorporar">Incorporar</Link>
             <Link href="/como-ganhamos-dinheiro">Como ganhamos dinheiro</Link>
             <Link href="/privacidade">Privacidade</Link>
             <span>As medidas listadas são referência; confirme no manual do seu veículo ou na lateral do pneu atual.</span>

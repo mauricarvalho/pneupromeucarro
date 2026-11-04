@@ -13,6 +13,8 @@ const TOOLS = [
   { href: "/trocar-aro/185-65-r15", t: "Trocar de aro", d: "Subir de aro 15 para 16 ou 17 sem mexer no velocímetro: as medidas equivalentes para cada medida original." },
   { href: "/pressao-dos-pneus", t: "Pressão dos pneus", d: "Onde ver a calibragem certa, quanto colocar com carga, quente × frio e conversor psi/bar/kPa." },
   { href: "/rodizio-alinhamento-balanceamento", t: "Rodízio, alinhamento e balanceamento", d: "Quando fazer, como é o esquema de troca por tração e o que cobrar da oficina." },
+  { href: "/dados", t: "Índice de preço de pneus", d: "Dados abertos do mês: mediana por medida, premium vs. entrada, quedas e altas. Livre para citar." },
+  { href: "/incorporar", t: "Incorpore no seu site", d: "Calculadora e conversor como widget gratuito para blogs, fóruns e lojas." },
   { href: "/pneu/185-65-r15#custo", t: "Custo por km", d: "Na página de cada medida: preço, durabilidade e consumo juntos, para saber se o premium se paga." },
 ];
 

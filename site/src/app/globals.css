@@ -862,3 +862,19 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .media-txt a:hover { text-decoration: underline; } .media-txt small { font-size: 11px; color: var(--muted); }
 .media-row .lnk { justify-self: end; }
 @media (max-width: 640px) { .media-head { grid-template-columns: minmax(0, 1fr) auto; } .media-head .muted { grid-column: 1 / -1; } .media-txt a { white-space: normal; } }
+
+/* ---- Dados ---- */
+.dados-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.dados-cards .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 4px; }
+.dados-cards .stat b { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; }
+.dados-cards .stat span { font-size: 13px; color: var(--muted); }
+.dados-brands { display: grid; gap: 4px; } .dados-brands li { display: grid; grid-template-columns: minmax(0,1fr) 60px 90px; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.dados-brands span { font-family: var(--display); font-weight: 700; font-size: 16px; text-align: right; } .dados-brands small { color: var(--muted); font-size: 11px; text-align: right; }
+.good { color: var(--good); } .bad { color: var(--bad); }
+/* ---- Embed ---- */
+body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
+.embed-root { padding: 12px; } .embed { display: grid; gap: 10px; }
+.embed-by { margin: 0; font-size: 12px; color: var(--muted); text-align: right; } .embed-by a { color: var(--accent-text); font-weight: 600; }
+.code-block { background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 10px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0; }
+.dados-cards .stat .tag-price { font-size: 30px; } .dados-cards .stat .tag-price span { font-size: inherit; color: inherit; } .dados-cards .stat .tag-price .cur { font-size: .42em; } .dados-cards .stat .tag-price .cents { font-size: .5em; }
+.dados-cards .stat .tag-price + span { margin-top: 2px; }

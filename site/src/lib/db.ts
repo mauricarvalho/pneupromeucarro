@@ -438,3 +438,23 @@ export async function allPricedItems(): Promise<(MlItemRow & { reviewed: boolean
                    LEFT JOIN item_overrides o ON o.item_id = m.item_id
                    WHERE m.price > 0 AND m.seen_at > now() - interval '7 days' AND a.item_id IS NOT NULL`) as (MlItemRow & { reviewed: boolean; hidden: boolean; url: string | null })[];
 }
+
+/** Índice mensal (por medida): mediana do menor preço diário nos últimos 30 dias vs. 30 dias anteriores. */
+export async function marketIndexSizes(): Promise<{ size: string; now: number; before: number | null; n: number }[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`WITH d AS (
+      SELECT m.size, h.day, MIN(h.price / NULLIF(h.quantity,0))::float AS dmin FROM price_history h JOIN ml_items m ON m.item_id = h.item_id
+      WHERE h.day > CURRENT_DATE - 60 AND m.title !~* 'remold|recauchut|reform|recap' AND m.item_id NOT IN (SELECT item_id FROM item_overrides WHERE hidden) GROUP BY m.size, h.day)
+    SELECT size,
+      (percentile_cont(0.5) WITHIN GROUP (ORDER BY dmin) FILTER (WHERE day > CURRENT_DATE - 30))::float AS now,
+      (percentile_cont(0.5) WITHIN GROUP (ORDER BY dmin) FILTER (WHERE day <= CURRENT_DATE - 30))::float AS before,
+      COUNT(*) FILTER (WHERE day > CURRENT_DATE - 30)::int AS n
+    FROM d GROUP BY size HAVING COUNT(*) FILTER (WHERE day > CURRENT_DATE - 30) >= 1 ORDER BY size`) as { size: string; now: number; before: number | null; n: number }[];
+}
+/** Preço por pneu de todos os anúncios ativos (para índice por faixa de marca). */
+export async function activeUnitPrices(): Promise<{ brand: string; size: string; u: number }[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT brand, size, (price / NULLIF(quantity,0))::float AS u FROM ml_items m WHERE price > 0 AND brand IS NOT NULL AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store IN ('mercadolivre','lomadee')) AND m.item_id NOT IN (SELECT item_id FROM item_overrides WHERE hidden)`) as { brand: string; size: string; u: number }[];
+}
