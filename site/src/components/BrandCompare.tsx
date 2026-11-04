@@ -1,4 +1,5 @@
 "use client";
+import { brandFlag } from "@/lib/brandInfo";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
