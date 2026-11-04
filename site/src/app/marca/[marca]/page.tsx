@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { getSite, fill } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { brandSummaries, brandLabel } from "@/lib/brands";
 import { mlItemsByBrand, logoSlugs } from "@/lib/db";
@@ -19,7 +20,9 @@ export async function generateMetadata({ params }: { params: Promise<{ marca: st
   const { marca } = await params;
   const b = (await brandSummaries()).find((x) => x.slug === marca);
   if (!b) return {};
-  return { title: `Pneus ${b.label}: preços por medida, a partir de ${brl(b.min)}`, description: `${b.models} pneus ${b.label} em ${b.sizes} medidas, com o menor preço por pneu em cada uma e comparação com o mercado.` };
+  const site = await getSite();
+  const vars = { marcaPneu: b.label, min: brl(b.min), medidasN: b.sizes, modelosN: b.models, site: site.name };
+  return { title: fill(site.tpl.brand_title, vars), description: fill(site.tpl.brand_desc, vars) };
 }
 
 export default async function BrandPage({ params }: { params: Promise<{ marca: string }> }) {

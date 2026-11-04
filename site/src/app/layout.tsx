@@ -18,8 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description: site.description,
     alternates: { canonical: "./" }, // canonical relativo: cada página aponta para si mesma no domínio canônico
     verification: site.gsc ? { google: site.gsc } : undefined,
-    openGraph: { siteName: site.name, type: "website", locale: "pt_BR", images: [{ url: "/og.png", width: 1200, height: 630, alt: site.name }] },
-    twitter: { card: "summary_large_image", images: ["/og.png"] },
+    openGraph: { siteName: site.name, type: "website", locale: "pt_BR", images: [{ url: site.ogImage, width: 1200, height: 630, alt: site.name }] },
+    twitter: { card: "summary_large_image", images: [site.ogImage], ...(site.twitter ? { site: `@${site.twitter}` } : {}) },
   };
 }
 
@@ -47,6 +47,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {g?.adsId && !site.ga4 ? (<><Script src={`https://www.googletagmanager.com/gtag/js?id=${g.adsId}`} strategy="afterInteractive" /><Script id="ads" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${g.adsId}')`}</Script></>) : null}
         <Track adsId={g?.adsId} adsLabel={g?.adsLabel} />
         {site.ga4 ? (<><Script src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`} strategy="afterInteractive" /><Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga4}',{anonymize_ip:true});${g?.adsId ? `gtag('config','${g.adsId}');` : ""}`}</Script></>) : null}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
+          { "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, logo: new URL(site.logo, site.url).toString(), ...(site.sameAs.length ? { sameAs: site.sameAs } : {}) },
+          { "@context": "https://schema.org", "@type": "WebSite", name: site.name, url: site.url, potentialAction: { "@type": "SearchAction", target: `${site.url}/pneu?q={search_term_string}`, "query-input": "required name=search_term_string" } },
+        ]) }} />
         <header className="top">
           <div className="inner">
             <Link href="/" className="brand"><Logo />{SITE.name}</Link>

@@ -9,6 +9,7 @@ import { searchML } from "@/lib/ml";
 import { sizeAvg30 } from "@/lib/db";
 import { sellerName } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
+import { getSite, fill } from "@/lib/site";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -32,7 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<P> }): Prom
   const rows = versionsFor(marca, modelo, Number(ano));
   if (!rows.length) return {};
   const sizes = distinctSizes(rows).map((s) => s.canonical).join(", ");
-  return { title: `Pneu do ${rows[0].marca} ${rows[0].modelo} ${ano}: medida original (${sizes}) e menor preço`, description: `Medida de pneu de fábrica do ${rows[0].marca} ${rows[0].modelo} ${ano} por versão: ${sizes}. Veja o menor preço por pneu hoje.` };
+  const site = await getSite();
+  const vars = { marca: rows[0].marca, modelo: rows[0].modelo, ano, medidas: sizes, site: site.name };
+  return { title: fill(site.tpl.car_title, vars), description: fill(site.tpl.car_desc, vars) };
 }
 
 export default async function CarPage({ params }: { params: Promise<P> }) {

@@ -12,7 +12,7 @@ import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { searchML } from "@/lib/ml";
 import { sizeAvg30 } from "@/lib/db";
-import { getSite } from "@/lib/site";
+import { getSite, fill } from "@/lib/site";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -31,9 +31,10 @@ export async function generateMetadata({ params }: { params: Promise<{ medida: s
   const min = Math.min(...offers.filter((o) => o.price > 0).map((o) => o.price / o.quantity));
   const from = Number.isFinite(min) ? ` a partir de ${brl(min)} por pneu` : "";
   const site = await getSite();
+  const vars = { medida: s.canonical, min: Number.isFinite(min) ? brl(min) : "", n: offers.length || "", carros: ex ? `${ex}${cars.length > 3 ? " e outros" : ""}` : "vários carros", site: site.name };
   return {
-    title: `Pneu ${s.canonical}: preços${from}`,
-    description: `Compare ${offers.length || ""} anúncios de pneu ${s.canonical}${from}. Medida usada em ${ex}${cars.length > 3 ? " e outros" : ""}.`,
+    title: fill(site.tpl.size_title, vars),
+    description: fill(site.tpl.size_desc, vars),
     robots: offers.length < site.noindexMin ? { index: false, follow: true } : undefined,
   };
 }

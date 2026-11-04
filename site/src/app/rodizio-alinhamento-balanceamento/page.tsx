@@ -43,7 +43,7 @@ export default function Rodizio() {
             </ul>
             <p className="muted">Sem rodízio, num carro de tração dianteira os pneus da frente gastam até 2× mais rápido: você troca 2 e depois mais 2, sempre com um par velho. Com rodízio, troca os 4 juntos e mais tarde.</p>
           </div>
-          <div>
+          <div className="how">
             <h2>Alinhamento × balanceamento</h2>
             <dl>
               <dt>Alinhamento</dt><dd>Ajusta os ângulos das rodas. Sinais: carro puxa para um lado, volante torto, desgaste só na borda interna ou externa. Fazer ao trocar o jogo, após buraco forte, a cada 10–20 mil km.</dd>
