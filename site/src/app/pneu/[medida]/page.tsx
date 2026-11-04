@@ -93,7 +93,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
           </details>
         ) : null}
 
-        <details className="fold">
+        <details className="fold" id="custo">
           <summary>Quanto cada pneu {s.canonical} custa por km</summary>
           <CostCalculator width={s.width} rim={s.rim} sizeLabel={s.canonical} basePrice={min || undefined} />
         </details>

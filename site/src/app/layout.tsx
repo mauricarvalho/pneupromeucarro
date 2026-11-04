@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <nav>
               <Link href="/marcas">Marcas</Link>
               <Link href="/pneu">Medidas</Link>
-              <Link href="/calculadora">Calculadora</Link>
+              <Link href="/ferramentas">Ferramentas</Link>
               <Link href="/sobre">Como funciona</Link>
             </nav>
           </div>
@@ -63,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="inner">
             <span>© {new Date().getFullYear()} {SITE.name}</span>
             <Link href="/sobre">Sobre</Link>
+            <Link href="/ferramentas">Ferramentas</Link>
             <Link href="/como-ganhamos-dinheiro">Como ganhamos dinheiro</Link>
             <Link href="/privacidade">Privacidade</Link>
             <span>As medidas listadas são referência; confirme no manual do seu veículo ou na lateral do pneu atual.</span>

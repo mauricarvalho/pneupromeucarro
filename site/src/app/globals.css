@@ -481,3 +481,27 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
   .hero-side .stat span { font-size: 13px; color: var(--muted); }
   .hero-side .stat.accent b { color: var(--accent-text); }
 }
+
+/* ---- Ferramentas: DOT, índice de carga, hub ---- */
+.tools { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tools a { display: grid; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; text-decoration: none; }
+.tools a:hover { border-color: var(--fg); }
+.tools b { font-family: var(--display); font-size: 20px; font-weight: 700; }
+.tools span { font-size: 14px; color: var(--muted); }
+.dot, .svc { display: grid; gap: 12px; }
+.dot-in { display: grid; gap: 6px; max-width: 420px; }
+.dot-in span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.dot-in input { font: inherit; font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: .06em; padding: 10px 14px; border: 2px solid var(--fg); border-radius: 10px; background: var(--bg); color: var(--fg); width: 100%; }
+.dot-out { display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); border-left-width: 6px; }
+.dot-out strong { font-family: var(--display); font-size: 22px; }
+.dot-out span { color: var(--muted); font-size: 14px; }
+.dot-out p { margin: 6px 0 0; font-size: 15px; }
+.dot-out.ok { border-left-color: var(--good); } .dot-out.warn { border-left-color: var(--accent); } .dot-out.bad { border-left-color: var(--bad); }
+.svc-out { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.svc-out div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.svc-out b { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; }
+.svc-out span { font-size: 13px; color: var(--muted); }
+.svc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.svc-grid li { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.svc-grid b { font-family: var(--display); }
+@media (max-width: 480px) { .svc-out { grid-template-columns: 1fr; } }

@@ -26,7 +26,7 @@ export default async function Calculadora({ searchParams }: { searchParams: Prom
     <>
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(o) }} />)}
       <section className="hero"><div className="inner">
-        <p className="crumbs"><Link href="/">Início</Link> › Calculadora</p>
+        <p className="crumbs"><Link href="/">Início</Link> › <Link href="/ferramentas">Ferramentas</Link> › Calculadora</p>
         <h1>Calculadora de pneus</h1>
         <p className="lead">Compare a medida original com uma substituta: diâmetro, velocímetro, rotações por km e tala. E veja quais medidas são equivalentes, com preço quando temos.</p>
       </div></section>
