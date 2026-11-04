@@ -576,7 +576,6 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 /* ---- Alinhamentos ---- */
 .tools li { display: grid; }
 .tools a { height: 100%; align-content: start; }
-@media (min-width: 761px) { .brow .price { display: grid !important; grid-template-columns: 140px 96px 72px; gap: 8px; align-items: center; justify-items: start; } .brow .price .go { width: 100%; text-align: center; } }
 
 /* ---- Como funciona (interativo) ---- */
 .hw { display: grid; gap: 10px; }
@@ -811,3 +810,4 @@ input, textarea, select, button { box-sizing: border-box; }
 .url-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin: 0 8px 4px 76px; }
 .url-row input { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 0; }
 @media (max-width: 760px) { .url-row { margin-left: 0; grid-template-columns: 1fr; } }
+.brow-admin .price .go { margin-right: 4px; }
