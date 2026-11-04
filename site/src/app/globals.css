@@ -945,11 +945,10 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .readout-grid { grid-template-columns: 1fr; } @media (min-width: 720px) { .readout-grid { grid-template-columns: auto 1fr; align-items: center; gap: 18px; } }
 .readout-spark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--muted); font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; width: max-content; }
 .readout-spark:hover { border-color: var(--fg); color: var(--fg); }
-/* logo da marca como faixa na base da foto: foto e faixa na MESMA célula do grid (sem absolute, não depende de altura calculada) */
-.thumb { display: grid !important; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 112px; height: 112px; line-height: 0; }
-.thumb > * { grid-area: 1 / 1; }
-.thumb > img:first-child, .thumb > .noimg { width: 100% !important; height: 100% !important; object-fit: contain; }
-.thumb img.blogo, .olist img.blogo, .bestcard img.blogo, .bestcard .row img.blogo { align-self: end; width: 100% !important; height: 36px !important; border-radius: 0 0 10px 10px; background: rgba(255,255,255,.96); border: 0; border-top: 1px solid var(--line); object-fit: contain; padding: 4px 8px; box-shadow: none; }
+/* foto + faixa do logo: os dois em position:absolute dentro de uma caixa fixa (funciona igual em Safari/Chrome, sem depender de grid ou de altura calculada) */
+.thumb { position: relative !important; display: block !important; width: 112px; height: 112px; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #fff; box-sizing: border-box; line-height: 0; }
+.thumb > img:first-child, .thumb > .noimg { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain; border: 0 !important; border-radius: 0 !important; margin: 0; }
+.thumb img.blogo, .olist img.blogo, .bestcard img.blogo, .bestcard .row img.blogo { position: absolute !important; left: 0; right: 0; bottom: 0; top: auto; width: 100% !important; height: 36px !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: rgba(255,255,255,.96); object-fit: contain; padding: 4px 8px; box-shadow: none; margin: 0; }
 @media (max-width: 420px) { .thumb { width: 84px; height: 84px; } .thumb img.blogo, .olist img.blogo, .bestcard img.blogo { height: 28px !important; padding: 3px 5px; } }
 .olist .thumb.logo-only img.brandimg, .groups summary .thumb.logo-only img.brandimg { width: 72px; height: 44px; object-fit: contain; border: 0; background: transparent; border-radius: 0; }
 
@@ -961,7 +960,7 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .carsvg { width: 100%; height: auto; display: block; }
 .carsvg .body { fill: #d9dbd6; stroke: #6b7079; stroke-width: 1.6; stroke-linejoin: round; transition: fill .4s; }
 .carsvg .arch { fill: var(--bg); stroke: #6b7079; stroke-width: 1.6; }
-.carsvg .glass { fill: #f4f4f1; stroke: #6b7079; stroke-width: 1.2; stroke-linejoin: round; } .carsvg .line { fill: none; stroke: #6b7079; stroke-width: 1.4; stroke-linecap: round; }
+.carsvg .glass { fill: #eef3f7; stroke: #6b7079; stroke-width: 1.2; stroke-linejoin: round; } .carsvg .line { fill: none; stroke: #6b7079; stroke-width: 1.1; stroke-linecap: round; }
 .carsvg .tire { fill: #2a2d31; } .carsvg .rim { fill: #e9eae6; stroke: #9aa0a8; stroke-width: 1.2; } .carsvg .hub { fill: #9aa0a8; } .carsvg .halo { fill: none; stroke: var(--accent); stroke-width: 2.5; opacity: 0; transition: opacity .3s; }
 .carsvg .ground { fill: #c9ccd1; }
 .wiz[data-step="2"] .carsvg .body { fill: #c4c7c1; } .wiz[data-step="3"] .carsvg .body { fill: #a9adb3; } .wiz[data-step="4"] .carsvg .body { fill: #6b7079; }
