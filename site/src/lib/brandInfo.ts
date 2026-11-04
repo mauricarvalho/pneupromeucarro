@@ -35,5 +35,23 @@ export const BRAND_INFO: Record<string, { country: string; group?: string; since
   ROADX: { country: "China", group: "Sailun", note: "marca do grupo Sailun" }, AUSTONE: { country: "China", group: "Shandong Wanda Boto", note: "linha de entrada" },
   BARUM: { country: "República Tcheca", group: "Continental", note: "marca de entrada do grupo Continental" }, SEIBERLING: { country: "Estados Unidos", group: "Bridgestone", note: "marca de entrada do grupo Bridgestone no Brasil" },
   FORMULA: { country: "Itália", group: "Pirelli", note: "marca de entrada da Pirelli" },
+  PRINX: { country: "China", group: "Prinx Chengshan", note: "marca do grupo Chengshan, fábrica na Tailândia" }, CHENGSHAN: { country: "China", group: "Prinx Chengshan", note: "linha de entrada" },
+  MAXZEZ: { country: "China", note: "linha de entrada" }, BRANSALES: { country: "China", note: "linha de entrada" }, SUNSET: { country: "China", note: "linha de entrada" }, ROVELO: { country: "China", group: "Sailun", note: "marca do grupo Sailun" },
+  "GOLDEN CROWN": { country: "China", note: "linha de entrada" }, ROADKING: { country: "China", note: "linha de entrada" }, BLACKARROW: { country: "China", note: "linha de entrada" }, DURABLE: { country: "China", note: "linha de entrada" },
+  SUNWIDE: { country: "China", note: "linha de entrada" }, IRONHEAD: { country: "China", note: "linha de entrada" }, "VENOM POWER": { country: "China", note: "linha de entrada" }, GALLANT: { country: "China", note: "linha de entrada" }, MILEKING: { country: "China", note: "linha de entrada" },
+  "JK TYRE": { country: "Índia", since: 1974, note: "maior fabricante indiana; importado" }, LAUFENN: { country: "Coreia do Sul", group: "Hankook", note: "marca de entrada da Hankook" }, RADAR: { country: "Singapura", group: "Omni United", note: "linha de valor" },
+  COMFORSER: { country: "China", note: "linha de entrada" }, APTANY: { country: "China", group: "Wanli", note: "linha de entrada" }, WANLI: { country: "China", note: "linha de entrada" }, HABILEAD: { country: "China", group: "Kapsen", note: "linha de entrada" }, KAPSEN: { country: "China", note: "linha de entrada" },
+  HAIDA: { country: "China", note: "linha de entrada" }, BLACKLION: { country: "China", group: "Sailun", note: "marca do grupo Sailun" }, SPORTRAK: { country: "China", note: "linha de entrada" }, MASSIMO: { country: "China", note: "linha de entrada" }, OVATION: { country: "China", note: "linha de entrada" },
+  AUTOGREEN: { country: "China", note: "linha de entrada" }, GOLDWAY: { country: "China", note: "linha de entrada" }, ROADMARCH: { country: "China", note: "linha de entrada" }, NEREUS: { country: "China", note: "linha de entrada" }, FARROAD: { country: "China", note: "linha de entrada" },
+  WINDFORCE: { country: "China", note: "linha de entrada" }, ARIVO: { country: "China", note: "linha de entrada" }, TORQUE: { country: "China", note: "linha de entrada" }, KINFOREST: { country: "China", note: "linha de entrada" }, GREENMAX: { country: "China", group: "Linglong", note: "marca do grupo Linglong" },
+  DURUN: { country: "China", note: "linha de entrada" }, CHAOYANG: { country: "China", group: "Zhongce Rubber (ZC Rubber)", note: "marca do grupo ZC Rubber" }, FORCELAND: { country: "China", note: "linha de entrada" }, ROADCRUZA: { country: "China", note: "linha de entrada" }, LANVIGATOR: { country: "China", note: "linha de entrada" },
+  COMPASAL: { country: "China", note: "linha de entrada" }, DELMAX: { country: "China", note: "linha de entrada" }, MILEVER: { country: "China", note: "linha de entrada" }, JOYROAD: { country: "China", note: "linha de entrada" }, CACHLAND: { country: "China", note: "linha de entrada" },
 };
+/** Bandeira (emoji) por país de origem. "China (marca brasileira)" mostra as duas. */
+const FLAG: Record<string, string> = { "Itália": "🇮🇹", "Estados Unidos": "🇺🇸", "Japão": "🇯🇵", "França": "🇫🇷", "Alemanha": "🇩🇪", "Reino Unido": "🇬🇧", "Coreia do Sul": "🇰🇷", "Taiwan": "🇹🇼", "China": "🇨🇳", "Singapura": "🇸🇬", "Índia": "🇮🇳", "República Tcheca": "🇨🇿", "Brasil": "🇧🇷" };
+export function brandFlag(brand: string): { flag: string; country: string } | null {
+  const i = BRAND_INFO[brand.toUpperCase()]; if (!i) return null;
+  const base = i.country.replace(/ \(.*\)$/, ""); const br = /brasileira/.test(i.country);
+  return { flag: (FLAG[base] || "") + (br ? "🇧🇷" : ""), country: i.country };
+}
 export const brandInfo = (brand: string) => BRAND_INFO[brand.toUpperCase()] || null;

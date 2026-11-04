@@ -29,7 +29,7 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
         <div className="compare">
           <div className="tablewrap">
             <table>
-              <thead><tr><th><button type="button" className="lnk" onClick={() => setSel([])}>limpar</button></th>{picked.map((b) => <th key={b.slug}><div className="col"><span className="brand">{b.label}</span><button type="button" className="lnk" onClick={() => setSel((s) => s.filter((x) => x !== b.slug))}>tirar</button></div></th>)}</tr></thead>
+              <thead><tr><th><button type="button" className="lnk" onClick={() => setSel([])}>limpar</button></th>{picked.map((b) => <th key={b.slug}><div className="col"><span className="brand">{b.label}{(() => { const f = brandFlag(b.brand); return f ? <span className="flag" title={f.country}>{f.flag}</span> : null; })()}</span><button type="button" className="lnk" onClick={() => setSel((s) => s.filter((x) => x !== b.slug))}>tirar</button></div></th>)}</tr></thead>
               <tbody>
                 <tr><th scope="row">Preço vs. mercado</th>{picked.map((b) => <td key={b.slug}><strong className={b.index != null && b.index === Math.min(...picked.map((x) => x.index ?? 9)) ? "win" : ""}>{pct(b.index)}</strong></td>)}</tr>
                 <tr><th scope="row">A partir de</th>{picked.map((b) => <td key={b.slug}>{brl(b.min)}</td>)}</tr>
@@ -61,7 +61,7 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
             <button type="button" className={`cmp${sel.includes(b.slug) ? " on" : ""}`} aria-pressed={sel.includes(b.slug)} onClick={() => setSel((s) => s.includes(b.slug) ? s.filter((x) => x !== b.slug) : s.length >= 3 ? s : [...s, b.slug])}>{sel.includes(b.slug) ? "✓" : "+"}</button>
             {b.thumb ? <img src={b.thumb} alt="" loading="lazy" width={56} height={56} style={{ objectFit: "contain", background: "#fff" }} /> : <span className="noimg" />}
             <Link className="what" href={`/marca/${b.slug}`}>
-              <span className="brand">{b.label}</span>
+              <span className="brand">{b.label}{(() => { const f = brandFlag(b.brand); return f ? <span className="flag" title={f.country}>{f.flag}</span> : null; })()}</span>
               <span className="title">{b.models} modelos em {b.sizes} medidas, {b.items} anúncios</span>
               <span className="meta">{b.freePct}% com frete grátis</span>
             </Link>

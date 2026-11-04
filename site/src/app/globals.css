@@ -842,3 +842,6 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .review-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .review-links li { display: grid; gap: 1px; } .review-links a { font-size: 14px; color: var(--accent-text); text-decoration: none; font-weight: 600; } .review-links small { font-size: 11px; color: var(--muted); }
 .review .fine { margin: 4px 0 0; }
+
+.flag { font-size: .7em; margin-left: .35em; vertical-align: 2px; font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; letter-spacing: 1px; }
+.btile .flag { font-size: 13px; }
