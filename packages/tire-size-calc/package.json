@@ -1,0 +1,17 @@
+{
+  "name": "tire-size-calc",
+  "version": "1.0.0",
+  "description": "Tire size geometry (ETRTO): diameter, sidewall, revs/km, equivalent sizes when changing rim, speedometer error, inch ↔ metric. Zero dependencies.",
+  "license": "MIT",
+  "author": "Mauri Carvalho",
+  "homepage": "https://pneupromeucarro.com.br/calculadora",
+  "repository": { "type": "git", "url": "https://github.com/mauricarvalho/tire-size-calc" },
+  "keywords": ["tire", "tyre", "pneu", "size", "calculator", "etrto", "plus-sizing", "rim"],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "README.md"],
+  "scripts": { "build": "tsc", "prepublishOnly": "npm run build" },
+  "devDependencies": { "typescript": "^5.6.0" }
+}

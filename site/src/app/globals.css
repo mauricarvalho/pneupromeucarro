@@ -878,3 +878,21 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .code-block { background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 10px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0; }
 .dados-cards .stat .tag-price { font-size: 30px; } .dados-cards .stat .tag-price span { font-size: inherit; color: inherit; } .dados-cards .stat .tag-price .cur { font-size: .42em; } .dados-cards .stat .tag-price .cents { font-size: .5em; }
 .dados-cards .stat .tag-price + span { margin-top: 2px; }
+
+/* ---- incorporar + bloco copiar ---- */
+.embed-page { display: grid; gap: 22px; }
+.embed-demo { display: grid; gap: 10px; }
+.embed-demo iframe { display: block; transition: height .15s; }
+.copy-block { position: relative; display: grid; }
+.copy-block pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 14px/1.5 var(--body); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; padding-bottom: 48px; }
+.copy-block.code pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.copy-block .go { position: absolute; right: 10px; bottom: 10px; }
+/* ---- admin backlinks ---- */
+.bl-group { display: grid; gap: 10px; }
+.bl-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.bl-row.done .bl-main { opacity: .55; } .bl-row.done .bl-head b { text-decoration: line-through; }
+.bl-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
+.bl-main { display: grid; gap: 4px; min-width: 0; } .bl-main p { margin: 0; font-size: 14px; }
+.bl-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; } .bl-head b { font-size: 15px; } .bl-head .muted { font-size: 12px; } .bl-head em { font-style: normal; font-weight: 600; color: var(--fg); }
+.bl-actions { display: grid; gap: 6px; justify-items: end; white-space: nowrap; }
+@media (max-width: 640px) { .bl-row { grid-template-columns: 28px 1fr; } .bl-actions { grid-column: 2; justify-items: start; grid-auto-flow: column; } }

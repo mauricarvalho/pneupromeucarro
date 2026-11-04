@@ -15,7 +15,7 @@ const cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 export default async function Dados() {
   const [r, site] = await Promise.all([marketReport(), getSite()]);
   const prem = r.byTier.find((t) => t.tier === "premium"), mid = r.byTier.find((t) => t.tier === "intermediaria");
-  const ld = { "@context": "https://schema.org", "@type": "Dataset", name: `Índice de preço de pneus no Brasil (${r.month})`, description: `Preço por pneu de ${r.items} anúncios em ${r.sizes} medidas e ${r.brands} marcas, coletados diariamente do Mercado Livre e lojas parceiras.`, url: `${site.url}/dados`, creator: { "@type": "Organization", name: site.name, url: site.url }, license: "https://creativecommons.org/licenses/by/4.0/", temporalCoverage: new Date().toISOString().slice(0, 7), isAccessibleForFree: true };
+  const ld = { "@context": "https://schema.org", "@type": "Dataset", name: `Índice de preço de pneus no Brasil (${r.month})`, description: `Preço por pneu de ${r.items} anúncios em ${r.sizes} medidas e ${r.brands} marcas, coletados diariamente do Mercado Livre e lojas parceiras.`, url: `${site.url}/dados`, creator: { "@type": "Organization", name: site.name, url: site.url }, license: "https://creativecommons.org/licenses/by/4.0/", temporalCoverage: new Date().toISOString().slice(0, 7), isAccessibleForFree: true, distribution: [{ "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: `${site.url}/dados.csv` }] };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
@@ -52,7 +52,7 @@ export default async function Dados() {
               <dt>Índice de marca</dt><dd>Para cada anúncio, preço ÷ mediana da medida; o índice da marca é a mediana desses valores.</dd>
               <dt>Fonte</dt><dd>Mercado Livre e lojas parceiras via programas de afiliados; coleta automática diária às 6h.</dd>
             </dl>
-            <p className="fine">Para citar: "Pneu pro Meu Carro, Índice de preço de pneus, {r.month}" com link para {site.url}/dados. Imprensa: use o formulário em <Link href="/sobre">Sobre</Link>.</p>
+            <p className="fine">Para citar: "Pneu pro Meu Carro, Índice de preço de pneus, {r.month}" com link para {site.url}/dados. Planilha: <a href="/dados.csv">dados.csv</a> (CC BY 4.0). Imprensa: use o formulário em <Link href="/sobre">Sobre</Link>.</p>
           </div>
         </section>
       </div></main>
