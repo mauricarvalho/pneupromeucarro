@@ -953,8 +953,6 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 
 /* lista: logo da marca sem caixa, no espaço da foto */
 .olist .thumb.logo-only img.brandimg, .groups summary .thumb.logo-only img.brandimg { width: 72px; height: 44px; object-fit: contain; border: 0; background: transparent; border-radius: 0; }
-.groups summary { grid-template-columns: 24px 72px minmax(0, 1fr) auto 18px; }
-@media (max-width: 420px) { .groups summary { grid-template-columns: 22px 60px minmax(0, 1fr) auto 16px; } .olist .thumb.logo-only img.brandimg { width: 60px; height: 38px; } }
 
 /* ---- assistente "qual pneu pro meu carro" ---- */
 .wiz-sec { margin-top: 4px; }
