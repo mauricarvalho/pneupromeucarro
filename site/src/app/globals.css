@@ -658,3 +658,16 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 .hw-tools b { display: block; font-size: 13px; font-weight: 700; } .hw-tools small { font-size: 11px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 820px) { .hw-tools { grid-template-columns: repeat(6, minmax(0, 1fr)); } .hw-tools a { grid-template-columns: 1fr; gap: 6px; } }
 @media (max-width: 420px) { .hw-cmp-grid { grid-template-columns: 62px repeat(3, minmax(0, 1fr)); font-size: 11px; } .hw-cmp-cell b { font-size: 13px; } }
+
+/* ---- Comparador lado a lado: colunas limitadas, linhas compactas e alinhadas ---- */
+@media (min-width: 761px) {
+  .compare table { width: auto; min-width: 100%; table-layout: auto; }
+  .compare th:first-child { width: 120px; white-space: nowrap; }
+  .compare thead th:not(:first-child), .compare td { width: 240px; max-width: 280px; }
+  .compare th, .compare td { padding: 9px 10px; vertical-align: middle; }
+  .compare tbody tr:nth-child(even) td, .compare tbody tr:nth-child(even) th { background: var(--bg); }
+  .compare td strong { font-size: 24px; }
+  .compare td .spark { width: 90px; height: 26px; margin-right: 6px; }
+  .compare .go.small { padding: 8px 14px; font-size: 15px; }
+}
+.compare tbody th { white-space: nowrap; }

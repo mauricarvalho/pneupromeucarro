@@ -162,7 +162,7 @@ function ComparePanel({ groups, perSet, onRemove, onClear }: { groups: Group[]; 
     { label: perSet ? "Jogo de 4" : "Por pneu", cell: (g) => g.min > 0 ? <strong className={g === base ? "win" : ""}>{brl(g.min * mul)}</strong> : "—" },
     { label: "Diferença", cell: (g) => g.min > 0 && base ? (g === base ? "mais barato" : `+${brl((g.min - base.min) * 4)} no jogo`) : "—" },
     { label: "Menor em 30 dias", cell: (g) => g.min30 != null ? <>{brl(g.min30 * mul)} <span className="muted">{g.min > g.min30 + 0.5 ? `(hoje +${brl((g.min - g.min30) * mul)})` : "(é hoje)"}</span></> : "—" },
-    { label: "Tendência", cell: (g) => g.series.length > 1 ? <><PriceChart series={g.series} small /> <span className="muted">{g.delta7 != null ? `${g.delta7 > 0 ? "+" : ""}${brl(g.delta7)}` : ""}</span></> : "sem dados ainda" },
+    { label: "Tendência (7 d)", cell: (g) => g.series.length > 1 ? <><PriceChart series={g.series} small /> <span className={g.delta7 != null && g.delta7 < 0 ? "good" : "muted"}>{g.delta7 != null ? (Math.abs(g.delta7) < 1 ? "estável" : `${g.delta7 > 0 ? "+" : ""}${brl(g.delta7)}`) : ""}</span></> : <span className="muted">a partir de amanhã (1 dia de histórico)</span> },
     { label: "Quem vende", cell: (g) => `${g.sellers} ${g.sellers === 1 ? "loja" : "lojas"}${g.max > g.min ? ` (${brl(g.min * mul)} a ${brl(g.max * mul)})` : ""}` },
     { label: "Mais barato em", cell: (g) => sellerName(g.items[0]?.seller) },
     { label: "Faixa", cell: (g) => TIER_LABEL[brandTier(g.brand)] },
