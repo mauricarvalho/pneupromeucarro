@@ -37,7 +37,7 @@ export default function BrandList({ brands, hiddenInit }: { brands: B[]; hiddenI
           </ul>
         </details>
       ) : null}
-      <div className="filters" style={{ position: "static", border: 0, padding: 0, marginBottom: 8 }}>
+      <div className="brand-filter">
         <label><span>Mostrar</span><select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
           <option value="todas">todas as visíveis ({brands.filter((b) => !hidden.has(b.slug)).length})</option>
           <option value="semlogo">sem logo ({brands.filter((b) => !b.hasLogo && !hidden.has(b.slug)).length})</option>
@@ -45,7 +45,7 @@ export default function BrandList({ brands, hiddenInit }: { brands: B[]; hiddenI
           <option value="conhecidas">só marcas conhecidas ({brands.filter((b) => known.has(b.brand)).length})</option>
           <option value="ocultas">ocultas do site ({hidden.size})</option>
         </select></label>
-        <span className="muted" style={{ alignSelf: "end", fontSize: 13 }}>{msg || "Marcas pequenas ou desconhecidas (sem logo público, poucos anúncios) podem ser ocultadas: saem da home, de /marcas e dos tiles; as ofertas continuam nas páginas de medida."}</span>
+        <p className="muted">{msg || "Marcas pequenas ou desconhecidas podem ser ocultadas: saem da home, de /marcas e dos tiles; as ofertas continuam nas páginas de medida."}</p>
       </div>
       <div className="olist groups">
         {list.map((b) => <LogoUpload key={b.slug} slug={b.slug} label={b.label} thumb={b.thumb} hasLogo={b.hasLogo} items={b.items} sizes={b.sizes} hidden={hidden.has(b.slug)} known={known.has(b.brand)} onToggleHide={() => toggleHide(b.slug)} />)}
