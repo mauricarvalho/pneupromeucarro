@@ -7,7 +7,8 @@
   box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99999;font:14px/1.4 Arial,sans-serif;background:#111315;color:#f4f4f1;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:260px;max-width:340px";
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:15px">Pneu pro Meu Carro</b><button id="pmc-cfg" title="Configurar" style="background:none;border:0;color:#c9ccd1;cursor:pointer;font-size:16px">⚙</button></div>
     <div id="pmc-status" style="color:#c9ccd1;margin:6px 0 10px">Pronto para gerar os links da fila.</div>
-    <button id="pmc-run" style="width:100%;font:700 15px Arial,sans-serif;background:#ff6a00;color:#111315;border:0;border-radius:8px;padding:10px;cursor:pointer">Gerar links da fila</button>`;
+    <button id="pmc-run" style="width:100%;font:700 15px Arial,sans-serif;background:#ff6a00;color:#111315;border:0;border-radius:8px;padding:10px;cursor:pointer">Gerar links da fila</button>
+    <button id="pmc-test" style="width:100%;margin-top:6px;font:13px Arial,sans-serif;background:transparent;color:#c9ccd1;border:1px solid #3a3f45;border-radius:8px;padding:7px;cursor:pointer">Testar conexão</button>`;
   document.body.appendChild(box);
   const status = box.querySelector("#pmc-status"), run = box.querySelector("#pmc-run");
   const say = (t) => { status.textContent = t; };
@@ -41,6 +42,15 @@
     return { site, token };
   }
   box.querySelector("#pmc-cfg").onclick = () => cfg(true);
+  box.querySelector("#pmc-test").onclick = async () => {
+    const { site: siteUrl, token } = await cfg(false);
+    const out = [];
+    const t = async (label, fn) => { try { const r = await fn(); out.push(`${label}: ok${r ? " " + r : ""}`); } catch (e) { out.push(`${label}: FALHOU (${e.message})`); } say(out.join(" · ")); };
+    await t("1 página→site público", async () => { const r = await fetch(`${siteUrl}/api/health`); return `HTTP ${r.status}`; });
+    await t("2 extensão→site público", async () => { const r = await viaBg(`${siteUrl}/api/health`, "", "GET"); return r && r.ok ? "" : JSON.stringify(r); });
+    await t("3 extensão→site com token", async () => { const r = await viaBg(`${siteUrl}/api/admin/next-batch?n=1`, token, "GET"); return `${r.remaining} na fila`; });
+    await t("4 ML gerador", async () => { const r = await fetch("/affiliate-program/api/v2/affiliates/createLink", { method: "POST", credentials: "include", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ urls: [], tag: "x" }) }); return `HTTP ${r.status}`; });
+  };
 
   run.onclick = async () => {
     const { site: siteUrl, token } = await cfg(false);
