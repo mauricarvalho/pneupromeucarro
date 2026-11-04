@@ -2,7 +2,7 @@ import { crawlML, type CrawlStats } from "@/lib/ml";
 import { crawlLomadee, getLomadeeConfig } from "@/lib/lomadee";
 import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
-import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun } from "@/lib/db";
+import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings } from "@/lib/db";
 import { sendEmail, dealHtml } from "@/lib/email";
 
 const SITE = process.env.SITE_URL || "https://pneupromeucarro.com.br";
@@ -17,19 +17,26 @@ export async function GET(req: Request) {
   const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || (await isAdmin(req));
   if (!ok) return new Response("Unauthorized", { status: 401 });
   const startedAt = new Date();
-  const sizes = allSizes();
+  const allS = allSizes();
+  // Rodízio com orçamento de tempo: começa de onde a última execução parou e avança até ~40 s; com 2 crons/dia todas as medidas
+  // são revisitadas a cada 1–2 dias (anúncios só expiram após 7 dias sem serem vistos).
+  const cursor = Number((await getSettings(["site_crawl_cursor"]).catch(() => ({} as Record<string, string>))).site_crawl_cursor || 0) % allS.length;
+  const sizes = [...allS.slice(cursor), ...allS.slice(0, cursor)];
   const results: Record<string, CrawlStats | string> = {};
-  // Lotes pequenos em paralelo para caber no limite de tempo da função.
-  for (let i = 0; i < sizes.length; i += 5) {
+  let done = 0;
+  const budgetMs = (Number(process.env.CRAWL_BUDGET_SEC) || 40) * 1000;
+  for (let i = 0; i < sizes.length && Date.now() - startedAt.getTime() < budgetMs; i += 5) {
     await Promise.all(sizes.slice(i, i + 5).map(async (s) => {
       try { results[s.canonical] = await crawlML(s); } catch (e) { results[s.canonical] = String(e); }
     }));
+    done = Math.min(sizes.length, i + 5);
   }
+  await setSettings({ site_crawl_cursor: String((cursor + done) % allS.length) }).catch(() => {});
   // Lomadee (PneuStore e outras lojas): só quando configurado; erros não derrubam o crawl do ML.
   const lm: Record<string, unknown> = {};
   const lmCfg = await getLomadeeConfig();
-  if (lmCfg.token && lmCfg.source) for (let i = 0; i < sizes.length; i += 5) {
-    await Promise.all(sizes.slice(i, i + 5).map(async (s) => { try { lm[s.canonical] = await crawlLomadee(s, lmCfg); } catch (e) { lm[s.canonical] = String(e); } }));
+  if (lmCfg.token && lmCfg.source) for (let i = 0; i < done; i += 5) {
+    await Promise.all(sizes.slice(i, Math.min(done, i + 5)).map(async (s) => { try { lm[s.canonical] = await crawlLomadee(s, lmCfg); } catch (e) { lm[s.canonical] = String(e); } }));
   }
   const purged = await purgeStaleItems().catch(() => 0);
   // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.

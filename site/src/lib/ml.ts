@@ -21,6 +21,7 @@ export type Offer = {
   history: { d: string; p: number }[]; // preço unitário por dia
 };
 
+const PREMIUM = ["GOODYEAR", "BRIDGESTONE", "MICHELIN", "PIRELLI", "CONTINENTAL", "DUNLOP", "FIRESTONE", "HANKOOK", "YOKOHAMA"];
 const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MICHELIN","DUNLOP","HANKOOK","KUMHO","YOKOHAMA","TOYO","NEXEN","MAXXIS","GENERAL","BFGOODRICH","COOPER","FALKEN","WESTLAKE","LINGLONG","TRIANGLE","SUNFULL","APLUS","DURABLE","XBRI","ITARO","ROADSTONE","SAILUN","GITI","LANDSAIL","DOUBLESTAR","GOODRIDE","HIFLY","KENDA","NANKANG","FORMULA","SEIBERLING","BARUM","SPEEDMAX","CACHLAND","JOYROAD","ROYAL BLACK","ANSU","HAIDA","AUSTONE","DELINTE","ATLAS","MINNELL","IRIS","WANLI","ROADX","GREMAX"];
 
 /** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
@@ -40,9 +41,9 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
   const items: Omit<MlItemRow, "seen_at">[] = [];
   let itemsApi: number | null = null; // status da primeira chamada a /items, para diagnóstico no admin
   const candidates: { id: string; name: string; pictures?: { url: string }[] }[] = [];
-  // Pagina o catálogo até juntar 20 anúncios com preço (máx. 3 páginas): medidas raras precisam ir mais fundo.
+  // Pagina o catálogo até juntar 40 anúncios com preço (máx. 3 páginas): medidas raras precisam ir mais fundo.
   for (let offset = 0; offset < limit * 3; offset += limit) {
-    if (offset > 0 && items.filter((i) => Number(i.price) > 0).length >= 20) break;
+    if (offset > 0 && items.filter((i) => Number(i.price) > 0).length >= 40) break;
     const res = await fetch(`https://api.mercadolibre.com/products/search?status=active&site_id=MLB&q=${q}&limit=${limit}&offset=${offset}`, { headers, cache: "no-store" });
     if (!res.ok) { if (offset === 0) throw new Error(`ML products ${res.status} para ${size.canonical}`); break; }
     const json = await res.json();
@@ -59,6 +60,16 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
     candidates.push(...pageCands);
     await processCandidates(pageCands);
     if (page.length < limit) break;
+  }
+  // A busca genérica é dominada por marcas de entrada; as premium ficam fora das 3 páginas. Busca dirigida por marca quando faltou.
+  const seenBrands = new Set(candidates.map((c) => BRANDS.find((b) => String(c.name).toUpperCase().includes(b))).filter(Boolean));
+  for (const b of PREMIUM.filter((x) => !seenBrands.has(x))) {
+    try {
+      const r = await fetch(`https://api.mercadolibre.com/products/search?status=active&site_id=MLB&q=${encodeURIComponent(`pneu ${b.toLowerCase()} ${size.width}/${size.aspect} r${size.rim}`)}&limit=10`, { headers, cache: "no-store" });
+      if (!r.ok) continue;
+      const page = (((await r.json()).results || []) as typeof candidates).filter((x) => { const up = String(x.name || "").toUpperCase(); const parsed = parseTireSize(up); return up.includes(b) && parsed && parsed.canonical === size.canonical && !/MOTO|DIANTEIRO|TRASEIRO/.test(up) && !candidates.some((c) => c.id === x.id); });
+      if (page.length) { found += page.length; candidates.push(...page); await processCandidates(page); }
+    } catch { /* uma marca a menos não derruba a medida */ }
   }
   async function processCandidates(cands: typeof candidates) {
   for (let i = 0; i < cands.length; i += 10) {
