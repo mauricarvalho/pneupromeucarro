@@ -35,7 +35,7 @@ export default async function Painel() {
         <h2>Saúde</h2>
         <ul className="adm-list">
           <li><span>Mercado Livre</span><b>{mlUser ? `autorizado (usuário ${mlUser})${Date.now() < mlExpires ? "" : ", token a renovar"}` : "não autorizado"}</b></li>
-          <li><span>Link de afiliado</span><b>{cfg.mlTool ? `direto (matt_tool ${cfg.mlTool}, ${cfg.mlWord})` : "meli.la / sem atribuição"}</b></li>
+          <li><span>Link de afiliado</span><b>{Object.keys(linked).length} anúncios com link meli.la; <span className={pending.length ? "pill no" : "pill ok"}>{pending.length} sem link (não geram comissão)</span> <Link href="/admin/links">gerar</Link></b></li>
           <li><span>Último crawl</span><b>{last ? `${new Date(last.started_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}: ${last.items} anúncios, ${last.priced} com preço, ${last.purged} limpos, ${last.errors} erros` : "nenhum registrado ainda"}</b></li>
           <li><span>Variáveis</span><b>{ENV.map((k) => <span key={k} className={`pill ${process.env[k] ? "ok" : "no"}`}>{k}</span>)}</b></li>
         </ul>

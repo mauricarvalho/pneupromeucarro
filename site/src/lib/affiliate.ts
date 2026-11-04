@@ -23,7 +23,9 @@ export async function getAffiliateConfig(): Promise<AffiliateConfig> {
  *  senão direto com matt_word/matt_tool quando configurado; senão permalink puro. */
 export function mlAffiliateUrl(cfg: AffiliateConfig, permalink: string, short: string | null): string {
   if (short) return short;
-  if (cfg.mlTool) {
+  // Verificado em 04/11/2026: o ML só atribui cliques que passam pela página "social" do link gerado no painel
+  // (matt_d2id/matt_tracing_id criados lá). O formato antigo ?matt_word&matt_tool não conta. Fica desligado por padrão.
+  if (cfg.mlTool && process.env.ML_DIRECT_LINKS === "1") {
     try { const u = new URL(permalink); u.searchParams.set("matt_word", cfg.mlWord); u.searchParams.set("matt_tool", cfg.mlTool); return u.toString(); } catch { return permalink; }
   }
   return short || permalink;

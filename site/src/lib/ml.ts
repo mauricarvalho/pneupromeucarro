@@ -173,7 +173,7 @@ export async function searchML(size: TireSize): Promise<Offer[]> {
       thumbnail: r.thumbnail || "",
       seller: r.seller || "",
       sold: r.sold ?? undefined,
-      affiliate: !!r.url || !!cfg.mlTool,
+      affiliate: !!r.url || (!!cfg.mlTool && process.env.ML_DIRECT_LINKS === "1"),
     }));
   } catch (e) {
     console.warn("ML offers falhou", e);

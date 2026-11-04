@@ -18,7 +18,7 @@ export default async function Afiliados() {
         <p>{mlUser ? `Conta autorizada (usuário ${mlUser}).` : "Conta ainda não autorizada."} {mlAuthUrl ? <a href={mlAuthUrl}>{mlUser ? "Autorizar de novo" : "Autorizar"}</a> : "Defina MELI_APP_ID e MELI_SECRET na Vercel."}</p>
         <SettingsForm values={v} fields={[
           { key: "aff_ml_word", label: "ID de afiliado (matt_word)", placeholder: "cama8244823", hint: "Seu código no Mercado Afiliados." },
-          { key: "aff_ml_tool", label: "Ferramenta (matt_tool)", placeholder: "69502172", hint: "Número que aparece nos links gerados pelo painel do Mercado Afiliados. Com ele, todo anúncio sai com link direto de afiliado; vazio = usa os links meli.la da fila." },
+          { key: "aff_ml_tool", label: "Ferramenta (matt_tool)", placeholder: "69502172", hint: "Guardado para referência. Verificado em 04/11/2026: o ML só contabiliza cliques de links gerados no painel (meli.la), que passam pela página social; o link direto com matt_tool não conta e fica desligado. Gere os links pela Fila de links do ML." },
         ]} />
       </section>
 
