@@ -12,9 +12,9 @@ export default function BrandReview({ b, media, siteUrl }: { b: BrandSummary; me
   const idx = b.index;
   const rel = idx == null ? "" : idx < 0.97 ? `${Math.round((1 - idx) * 100)}% abaixo do mercado` : idx > 1.03 ? `${Math.round((idx - 1) * 100)}% acima do mercado` : "na média do mercado";
   const verdict = tier === "premium"
-    ? `Sim. ${b.label} é marca ${TIER_LABEL[tier]}${info ? `, ${info.country.startsWith("Estados") ? "dos" : "da"} ${info.country}` : ""}: fornece pneu original de fábrica para montadoras e tem presença consolidada no Brasil. Costuma durar mais e frear melhor no molhado que as marcas de entrada; a contrapartida é o preço, hoje ${rel || "acima das marcas de entrada"}.`
+    ? `Sim. ${b.label} é ${TIER_LABEL[tier]}${info ? `, ${info.country.startsWith("Estados") ? "dos" : "da"} ${info.country}` : ""}: fornece pneu original de fábrica para montadoras e tem presença consolidada no Brasil. Costuma durar mais e frear melhor no molhado que as marcas de entrada; a contrapartida é o preço, hoje ${rel || "acima das marcas de entrada"}.`
     : tier === "intermediaria"
-    ? `Depende do uso. ${b.label} é marca ${TIER_LABEL[tier]}${info ? ` (${info.country})` : ""}: o preço fica ${rel || "abaixo das premium"} e, para uso urbano e quilometragem baixa, entrega bom custo-benefício. Em rodovia, chuva e carga, as premium ainda têm vantagem em frenagem e durabilidade. Confira o índice de velocidade/carga igual ou maior que o original.`
+    ? `Depende do uso. ${b.label} é ${TIER_LABEL[tier]}${info ? ` (${info.country})` : ""}: o preço fica ${rel || "abaixo das premium"} e, para uso urbano e quilometragem baixa, entrega bom custo-benefício. Em rodovia, chuva e carga, as premium ainda têm vantagem em frenagem e durabilidade. Confira o índice de velocidade/carga igual ou maior que o original.`
     : `${b.label} é uma marca de entrada${info ? ` (${info.country})` : ""}: o atrativo é o preço, ${rel || "bem abaixo das premium"}. Serve para quem roda pouco e na cidade; para rodovia e chuva, vale pagar mais por uma intermediária ou premium. Verifique sempre o índice de carga/velocidade e a data de fabricação (DOT).`;
   const videos = media.filter((m) => m.kind === "video").slice(0, 6);
   const links = media.filter((m) => m.kind === "link").slice(0, 6);
