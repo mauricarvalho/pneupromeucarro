@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts",
     "prebuild": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "audit": "node scripts/audit.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

@@ -689,3 +689,35 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 
 .hw-tools li { display: grid; } .hw-tools a { height: 100%; }
 @media (max-width: 480px) { .hw-cmp-cell small { display: none; } }
+
+/* ---- Auditoria mobile: comparador, quedas, medidas ---- */
+.compare .brand { font-size: 15px; overflow-wrap: anywhere; word-break: normal; }
+.compare th, .compare td { overflow-wrap: anywhere; }
+.compare tbody th { white-space: normal; }
+@media (max-width: 480px) {
+  .compare th:first-child { width: 70px; padding-left: 6px; font-size: 11px; }
+  .compare th, .compare td { padding: 7px 4px; font-size: 13px; }
+  .compare td strong { font-size: 18px; }
+  .compare thead img { width: 36px; height: 36px; }
+  .compare .brand { font-size: 13px; }
+}
+.drops { grid-auto-columns: 150px; padding-right: 18px; margin-right: -18px; margin-left: -18px; padding-left: 18px; scroll-padding-left: 18px; }
+@media (max-width: 480px) {
+  .sizes { grid-template-columns: 1fr; }
+  .sizes a { padding: 10px 2px; }
+  .btiles { grid-template-columns: repeat(2, 1fr); }
+  .btiles li:nth-child(5):last-child { grid-column: 1 / -1; max-width: 50%; }
+}
+
+/* ---- Página da marca: cabeçalho, estatísticas e modelos ---- */
+.bhead img, .bhead .noimg { flex: none; }
+.bhead h1 { margin: 0; }
+.stats3 strong { white-space: nowrap; }
+@media (max-width: 480px) { .stats3 { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .stats3 div { padding: 8px 8px; } .stats3 strong { font-size: 17px; } .stats3 small { font-size: 10px; } }
+.mrow summary { grid-template-columns: minmax(0, 1fr) auto auto; display: grid; }
+.mrow summary > span:first-child { min-width: 0; }
+.mrow summary .code { justify-self: end; }
+.mrow summary .tag { font-size: 11px; margin-left: 8px; vertical-align: middle; }
+@media (min-width: 761px) { .bsizes { grid-template-columns: repeat(auto-fill, minmax(150px, 180px)); } }
+.msizes { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.msizes a { white-space: nowrap; } .msizes a > * { flex: none; } .msizes a .muted { margin-left: auto; }

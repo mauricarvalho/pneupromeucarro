@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { FIXTURE_ON, fx } from "./fixture";
 
 // Cliente SQL simples (sem ORM): o schema é pequeno e SQL explícito é mais fácil de auditar.
 // Sem DATABASE_URL (build local, preview sem banco) as funções devolvem vazio em vez de quebrar a página.
@@ -110,6 +111,7 @@ export async function pendingMlItems(limit = 600): Promise<MlItemRow[]> {
 
 /** Anúncios da medida vistos nos últimos 14 dias. `url` é o link de afiliado quando já foi gerado; senão null (a página usa o permalink). */
 export async function mlItemsBySize(size: string): Promise<(MlItemRow & { url: string | null })[]> {
+  if (FIXTURE_ON) return fx.mlItemsBySize(size);
   const db = sql();
   if (!db) return [];
   await ensureSchema();
@@ -121,6 +123,7 @@ export async function mlItemsBySize(size: string): Promise<(MlItemRow & { url: s
 
 /** Menor preço por pneu de cada medida (para a home e os chips). */
 export async function minPriceBySize(): Promise<Record<string, { price: number; n: number }>> {
+  if (FIXTURE_ON) return fx.minPriceBySize();
   const db = sql();
   if (!db) return {};
   await ensureSchema();
@@ -155,6 +158,7 @@ export async function rejectItems(store: string, itemIds: string[], reason = "fo
 
 /** Ofertas do dia: o anúncio mais barato (por pneu) de cada medida, com foto e preço, para a vitrine da home. */
 export async function topDeals(limit = 6, brands?: string[]): Promise<(MlItemRow & { url: string | null; unit: number })[]> {
+  if (FIXTURE_ON) return fx.topDeals(limit);
   const db = sql();
   if (!db) return [];
   await ensureSchema();
@@ -215,6 +219,7 @@ export async function markNotified(ids: number[]) {
 
 /** Totais para o admin: anúncios vistos nos últimos 14 dias, com preço, medidas cobertas, produtos distintos (marca+título). */
 export async function inventoryStats(): Promise<{ items: number; priced: number; sizes: number; products: number; sellers: number }> {
+  if (FIXTURE_ON) return fx.inventoryStats();
   const db = sql();
   if (!db) return { items: 0, priced: 0, sizes: 0, products: 0, sellers: 0 };
   await ensureSchema();
@@ -226,6 +231,7 @@ export async function inventoryStats(): Promise<{ items: number; priced: number;
 
 /** Histórico de preço por pneu (unitário) dos anúncios da medida, últimos N dias. */
 export async function priceHistoryBySize(size: string, days = 90): Promise<Record<string, { d: string; p: number }[]>> {
+  if (FIXTURE_ON) return fx.priceHistoryBySize(size);
   const db = sql();
   if (!db) return {};
   await ensureSchema();
@@ -252,6 +258,7 @@ export type BrandSizeRow = { brand: string; size: string; min: number; models: n
 
 /** Menor preço por pneu, modelos e anúncios de cada marca em cada medida (pneu novo, últimos 7 dias). */
 export async function brandSizeStats(): Promise<BrandSizeRow[]> {
+  if (FIXTURE_ON) return fx.brandSizeStats();
   const db = sql();
   if (!db) return [];
   await ensureSchema();
@@ -263,6 +270,7 @@ export async function brandSizeStats(): Promise<BrandSizeRow[]> {
 
 /** Mediana do preço por pneu de cada medida (pneu novo), base do índice de preço das marcas. */
 export async function sizeMedians(): Promise<Record<string, number>> {
+  if (FIXTURE_ON) return fx.sizeMedians();
   const db = sql();
   if (!db) return {};
   await ensureSchema();
@@ -273,6 +281,7 @@ export async function sizeMedians(): Promise<Record<string, number>> {
 
 /** Uma foto por marca: o anúncio mais vendido da marca que tem imagem. */
 export async function brandThumbs(): Promise<Record<string, string>> {
+  if (FIXTURE_ON) return fx.brandThumbs();
   const db = sql();
   if (!db) return {};
   await ensureSchema();
@@ -284,6 +293,7 @@ export async function brandThumbs(): Promise<Record<string, string>> {
 
 /** Anúncios de uma marca (todas as medidas), mais baratos por pneu primeiro. */
 export async function mlItemsByBrand(brand: string): Promise<(MlItemRow & { url: string | null })[]> {
+  if (FIXTURE_ON) return fx.mlItemsByBrand(brand);
   const db = sql();
   if (!db) return [];
   await ensureSchema();
@@ -340,6 +350,7 @@ export async function lastCrawlRuns(n = 10) {
 
 /** Anúncios cujo preço por pneu caiu nos últimos 7 dias (vs. o registro mais antigo dentro de 7 dias), maiores quedas primeiro. Pneu novo, medidas populares. */
 export async function priceDrops(limit = 8, brands?: string[]): Promise<(MlItemRow & { url: string | null; unit: number; before: number })[]> {
+  if (FIXTURE_ON) return fx.priceDrops(limit);
   const db = sql();
   if (!db) return [];
   await ensureSchema();
@@ -358,6 +369,7 @@ export async function priceDrops(limit = 8, brands?: string[]): Promise<(MlItemR
 
 /** Média dos menores preços diários da medida nos últimos 30 dias e quantos dias de histórico há. */
 export async function sizeAvg30(size: string): Promise<{ avg: number; days: number } | null> {
+  if (FIXTURE_ON) return fx.sizeAvg30(size);
   const db = sql();
   if (!db) return null;
   await ensureSchema();
