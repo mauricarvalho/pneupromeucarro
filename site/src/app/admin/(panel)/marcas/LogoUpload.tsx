@@ -8,7 +8,7 @@ type Cand = { url: string; source: string; label: string; direct?: boolean };
  *  já normalizada (600×240, fundo transparente) e grava só o que você escolher. */
 export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes, hidden = false, known = true, onToggleHide }: { slug: string; label: string; thumb: string | null; hasLogo: boolean; items: number; sizes: number; hidden?: boolean; known?: boolean; onToggleHide?: () => void }) {
   const [has, setHas] = useState(hasLogo);
-  const [v, setV] = useState(0);
+  const [v, setV] = useState(() => Date.now());
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -22,7 +22,7 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes, 
     const fd = new FormData(); fd.set("slug", slug); fd.set("file", new File([blob], `${slug}.png`, { type: "image/png" }));
     const r = await fetch("/api/admin/logo?raw=1", { method: "POST", body: fd });
     setMsg(r.ok ? `Salvo (${label}, 600×240 PNG, ${Math.round(blob.size / 1024)} KB).` : await r.text());
-    if (r.ok) { setHas(true); setV((x) => x + 1); }
+    if (r.ok) { setHas(true); setV(Date.now()); }
     return r.ok;
   }
   async function upload(file: File) {

@@ -9,7 +9,7 @@ type B = { slug: string; label: string; brand: string; thumb: string | null; ite
 export default function BrandList({ brands, hiddenInit }: { brands: B[]; hiddenInit: string[] }) {
   const [filter, setFilter] = useState<"todas" | "semlogo" | "comlogo" | "conhecidas" | "ocultas">("todas");
   const [hidden, setHidden] = useState(new Set(hiddenInit));
-  const [v, setV] = useState(0);
+  const [v, setV] = useState(() => Date.now());
   const [msg, setMsg] = useState("");
   const known = new Set(KNOWN);
   async function toggleHide(slug: string) {
@@ -31,7 +31,7 @@ export default function BrandList({ brands, hiddenInit }: { brands: B[]; hiddenI
               <li key={b.slug}>
                 <span className="bimg"><img src={`/logos/${b.slug}?v=${v}`} alt={b.label} /></span>
                 <b>{b.label}</b>
-                <button type="button" className="lnk" onClick={async () => { if (!confirm(`Remover o logo de ${b.label}?`)) return; const r = await fetch(`/api/admin/logo?slug=${b.slug}`, { method: "DELETE" }); if (r.ok) { setV((x) => x + 1); location.reload(); } }}>remover</button>
+                <button type="button" className="lnk" onClick={async () => { if (!confirm(`Remover o logo de ${b.label}?`)) return; const r = await fetch(`/api/admin/logo?slug=${b.slug}`, { method: "DELETE" }); if (r.ok) { setV(Date.now()); location.reload(); } }}>remover</button>
               </li>
             ))}
           </ul>
