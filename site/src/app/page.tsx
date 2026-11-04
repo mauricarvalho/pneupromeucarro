@@ -39,6 +39,11 @@ export default async function Home() {
   const linkOf = (permalink: string, short: string | null) => mlAffiliateUrl(cfg, permalink, short);
   const demoSize = sizeFromSlug("185-65-r15")!;
   const demoOffers = await searchML(demoSize);
+  const pricedEntries = Object.entries(prices).filter(([, p]) => p.price > 0);
+  const totalOffers = pricedEntries.reduce((a, [, p]) => a + p.n, 0);
+  const pricedSizes = pricedEntries.length;
+  const cheapestEntry = pricedEntries.filter(([k]) => !/^1[3-5]5\//.test(k)).sort((a, b) => a[1].price - b[1].price)[0];
+  const cheapest = cheapestEntry?.[1].price || 0, cheapestSize = cheapestEntry?.[0] || "";
   const popular = ["185-65-r15", "175-70-r14", "205-55-r16", "175-65-r14", "185-60-r15", "195-55-r16"].map((s) => sizes.find((x) => x.slug === s)).filter(Boolean) as typeof sizes;
   const slugOfSize = (s: string) => s.toLowerCase().replace(/[/ ]+/g, "-");
   const showcase = drops.length ? drops.map((d) => ({ id: d.item_id, size: d.size, brand: d.brand, unit: d.unit, delta: d.unit - d.before, thumb: d.thumbnail!, url: linkOf(d.permalink, d.url) }))
@@ -46,10 +51,16 @@ export default async function Home() {
 
   return (
     <>
-      <section className="hero"><div className="inner">
+      <section className="hero home"><div className="inner">
         <h1>{site.homeH1.includes(".") ? <>{site.homeH1.split(".")[0]}.<br /><span>{site.homeH1.split(".").slice(1).join(".").trim()}</span></> : site.homeH1}</h1>
         <p className="lead">Medida certa de fábrica, preço por pneu comparado entre lojas e marcas, e histórico para saber se hoje está bom.</p>
         <CarSearch cars={cars} />
+        <aside className="hero-side" aria-label="Números de hoje">
+          {cheapest > 0 ? <div className="stat accent"><b>{brl(cheapest)}</b><span>menor preço por pneu hoje{cheapestSize ? ` (${cheapestSize})` : ""}</span></div> : null}
+          {totalOffers > 0 ? <div className="stat"><b>{totalOffers.toLocaleString("pt-BR")}</b><span>anúncios com preço, em {pricedSizes} medidas</span></div> : null}
+          <div className="stat"><b>{drops.length ? drops.length : "24h"}</b><span>{drops.length ? "pneus caíram de preço nos últimos 7 dias" : "preços conferidos todo dia"}</span></div>
+          <Link className="stat" href="/calculadora" style={{ textDecoration: "none" }}><b style={{ fontSize: 18 }}>Vai trocar de medida?</b><span>Calculadora: diâmetro, velocímetro e equivalentes →</span></Link>
+        </aside>
         <div className="sizechips"><span>ou a medida:</span>{popular.slice(0, 3).map((s) => <Link key={s.slug} href={`/pneu/${s.slug}`}>{s.canonical}</Link>)}<Link href="/pneu" style={{ fontFamily: "var(--body)", fontSize: 13, border: 0, padding: 0, color: "var(--accent-text)", fontWeight: 600 }}>todas</Link></div>
       </div></section>
 

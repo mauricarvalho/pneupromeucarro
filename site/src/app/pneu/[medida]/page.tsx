@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Sidewall from "@/components/Sidewall";
 import SidewallPhoto from "@/components/SidewallPhoto";
+import TireCalc from "@/components/TireCalc";
 import CostCalculator from "@/components/CostCalculator";
 import Offers from "@/components/Offers";
 import PriceAlert from "@/components/PriceAlert";
@@ -95,6 +96,12 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
         <details className="fold">
           <summary>Quanto cada pneu {s.canonical} custa por km</summary>
           <CostCalculator width={s.width} rim={s.rim} sizeLabel={s.canonical} basePrice={min || undefined} />
+        </details>
+
+        <details className="fold">
+          <summary>Trocar {s.canonical} por outra medida? Calculadora</summary>
+          <TireCalc a={s.slug} compact />
+          <p className="muted" style={{ marginTop: 10 }}><Link href={`/calculadora?a=${s.slug}`}>Abrir a calculadora completa com as medidas equivalentes →</Link></p>
         </details>
 
         <details className="fold">

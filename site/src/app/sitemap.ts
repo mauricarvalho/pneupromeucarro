@@ -11,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE.url, lastModified: now, priority: 1 },
     { url: `${SITE.url}/pneu`, lastModified: now, priority: 0.8 },
     { url: `${SITE.url}/marcas`, lastModified: now, priority: 0.8 },
+    { url: `${SITE.url}/calculadora`, lastModified: now, priority: 0.7 },
     ...brands.map((b) => ({ url: `${SITE.url}/marca/${b.slug}`, lastModified: now, priority: 0.7 })),
     { url: `${SITE.url}/sobre`, lastModified: now, priority: 0.3 },
     { url: `${SITE.url}/como-ganhamos-dinheiro`, lastModified: now, priority: 0.3 },
