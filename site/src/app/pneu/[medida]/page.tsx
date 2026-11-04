@@ -12,6 +12,8 @@ import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { searchML } from "@/lib/ml";
 import { sizeAvg30 } from "@/lib/db";
+import { sizeDaily } from "@/lib/series";
+import PriceChart from "@/components/PriceChart";
 import { getSite, fill } from "@/lib/site";
 
 export const revalidate = 86400;
@@ -44,7 +46,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
   const s = sizeFromSlug(medida);
   if (!s) notFound();
   const cars = vehiclesUsingSize(medida);
-  const [offers, avg30, site] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite()]);
+  const [offers, avg30, site, daily] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite(), sizeDaily(s.canonical, 30).catch(() => [])]);
   const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title));
   const priced = (fresh.length ? fresh : offers.filter((o) => o.price > 0)).map((o) => o.price / o.quantity);
   const min = priced.length ? Math.min(...priced) : 0;
@@ -74,7 +76,8 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
         {min > 0 ? <p className="from"><small>a partir de</small><strong>{brl(min)}</strong></p> : null}
       </div></section>
 
-      <section className="readout"><div className="inner">
+      <section className="readout"><div className="inner readout-grid">
+        {daily.length >= 7 ? <Link href={`/precos?medida=${s.slug}`} className="readout-spark" title="Ver o gráfico de 90 dias"><PriceChart series={daily.map((d) => ({ d: d.d, p: d.med }))} small label={`Mediana de ${s.canonical} nos últimos ${daily.length} dias`} /><span>{daily.length} dias · gráfico →</span></Link> : null}
         {offers.length ? (
           <p><b>{offers.length} ofertas{brands ? ` de ${brands} marcas` : ""}</b>, comparadas pelo preço por pneu.{" "}
             {diff != null ? (diff < -2 ? <>Hoje está <b className="up">{brl(-diff)} abaixo</b> da média dos últimos {avg30!.days} dias: bom momento para comprar.</> : diff > 2 ? <>Hoje está <b className="down">{brl(diff)} acima</b> da média dos últimos {avg30!.days} dias; se puder, vale esperar.</> : <>Hoje está na média dos últimos {avg30!.days} dias.</>) : "Guardamos o preço todo dia; em alguns dias dizemos se vale comprar agora ou esperar."}

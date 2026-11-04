@@ -11,6 +11,17 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 const unitOf = (o: Offer) => (o.price > 0 ? o.price / o.quantity : 0);
 const isRemold = (o: Offer) => /remold|recauchut|reform|recap/i.test(o.title);
+const brandSlug = (b: string) => b.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+/** Foto do anúncio com o logo da marca como selo no canto; o selo some se a marca não tem logo cadastrado. */
+function Thumb({ o, big }: { o: Offer; big?: boolean }) {
+  const size = big ? 56 : undefined;
+  return (
+    <span className="thumb">
+      {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={size} height={size} /> : <span className="noimg" />}
+      {o.brand ? <img className="blogo" src={`/logos/${brandSlug(o.brand)}`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : null}
+    </span>
+  );
+}
 
 /** Nome do modelo pelo dicionário (marca + modelo canônico + índice); fallback limpo quando não casa. */
 const modelOf = (o: Offer) => modelLabel(canonicalModel(o.brand, o.title));
@@ -97,7 +108,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
         <div className="bestcard" style={{ marginTop: 12 }}>
           <div className="bh"><span className="lbl">Melhor oferta {brand ? `${cap(brand)} ` : ""}hoje</span><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Delta g={best} /><button type="button" className={`cmp-pill${compare.includes(best.key) ? " on" : ""}`} aria-pressed={compare.includes(best.key)} onClick={() => setCompare((c) => c.includes(best.key) ? c.filter((k) => k !== best.key) : c.length >= 3 ? c : [...c, best.key])}>{compare.includes(best.key) ? "✓ na comparação" : "+ comparar"}</button></span></div>
           <div className="row">
-            {best.items[0].thumbnail ? <img src={best.items[0].thumbnail} alt="" /> : <span className="noimg" />}
+            <Thumb o={best.items[0]} big />
             <div className="what">
               <span className="brand">{cap(best.brand) || "Pneu"}{best.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
               <span className="title">{modelOf(best.items[0])}</span>
@@ -119,7 +130,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
                 <summary>
                   <button type="button" className={`cmp${compare.includes(g.key) ? " on" : ""}`} aria-pressed={compare.includes(g.key)} aria-label={`Comparar ${cap(g.brand)} ${g.model}`}
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCompare((c) => c.includes(g.key) ? c.filter((k) => k !== g.key) : c.length >= 3 ? c : [...c, g.key]); }}>{compare.includes(g.key) ? "✓" : ""}</button>
-                  {g.items[0].thumbnail ? <img src={g.items[0].thumbnail} alt="" loading="lazy" /> : <span className="noimg" />}
+                  <Thumb o={g.items[0]} />
                   <span className="what">
                     <span className="brand">{cap(g.brand) || "Pneu"} {modelOf(g.items[0])}{g.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
                     <span className="meta">{TIER_LABEL[brandTier(g.brand)]} · {g.sellers === 1 ? "1 vendedor" : `${g.sellers} vendedores`}{g.items.some((o) => o.freeShipping) ? " · frete grátis" : ""}</span>

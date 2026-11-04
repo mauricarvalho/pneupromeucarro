@@ -940,3 +940,12 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .ibars .bar em { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--muted); opacity: .7; }
 .ibars .val { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; } .ibars .val small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
 @media (max-width: 420px) { .ibars li { grid-template-columns: 84px 1fr 52px; } }
+
+/* sparkline no readout da medida */
+.readout-grid { grid-template-columns: 1fr; } @media (min-width: 720px) { .readout-grid { grid-template-columns: auto 1fr; align-items: center; gap: 18px; } }
+.readout-spark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--muted); font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; width: max-content; }
+.readout-spark:hover { border-color: var(--fg); color: var(--fg); }
+/* logo da marca como selo sobre a foto do pneu */
+.thumb { position: relative; display: inline-block; line-height: 0; } .thumb img.blogo, .olist img.blogo, .bestcard .row img.blogo { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 6px; background: #fff; border: 1px solid var(--line); object-fit: contain; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.bestcard .row img.blogo { width: 34px; height: 34px; }
+@media (max-width: 420px) { .olist img.blogo { width: 22px; height: 22px; } }
