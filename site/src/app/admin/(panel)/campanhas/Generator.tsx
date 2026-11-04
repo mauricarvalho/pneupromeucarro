@@ -58,6 +58,16 @@ export default function Generator({ sizes, cars, brands, aiOn }: { sizes: S[]; c
           <section className="adm-sec">
             <h2>Google Ads · Pesquisa</h2>
             <p className="muted">Campanha <b>{c.campaign}</b>, grupo <b>{c.adGroup}</b>. <Copy text={c.google.finalUrl} label="copiar URL final com UTM" /> · <button type="button" className="lnk" onClick={() => dl(`${c.adGroup}.csv`, c.google.csv)}>baixar CSV (Google Ads Editor)</button></p>
+            <details className="fold" style={{ marginTop: 8 }}>
+              <summary>Upload pela web (Ferramentas → Ações em massa → Uploads), sem instalar o Editor</summary>
+              <p className="muted">O upload web pede um arquivo por tipo. Envie nesta ordem, um de cada vez, com "Visualizar" marcado, e só passe ao próximo quando o anterior aplicar sem erro. A campanha nasce <b>pausada</b>, orçamento R$ 10/dia, Maximizar cliques (CPC máx. R$ 1,50). Antes de ativar, abra Configurações da campanha e confira <b>Locais: Brasil</b> e <b>Idiomas: Português</b>.</p>
+              <ol className="plain">
+                {([["1-campanha.csv", c.google.bulk.campaigns, "Campanha"], ["2-grupo.csv", c.google.bulk.adgroups, "Grupo de anúncios"], ["3-palavras.csv", c.google.bulk.keywords, `Palavras-chave (${c.google.keywords.length})`], ["4-negativas-lista.csv", c.google.bulk.negatives, "Negativas → lista 'PMC negativas'"], ["5-negativas-vinculo.csv", c.google.bulk.negativesAssoc, "Vincular a lista à campanha"], ["6-anuncio.csv", c.google.bulk.ads, "Anúncio responsivo"]] as [string, string, string][]).map(([f, txt, lbl]) => (
+                  <li key={f}>{lbl} · <button type="button" className="lnk" onClick={() => dl(`${c.adGroup} ${f}`, txt)}>baixar {f}</button></li>
+                ))}
+              </ol>
+              <p className="muted">Se a prévia acusar "coluna desconhecida", a interface está exigindo cabeçalhos em português: mude o idioma do Google Ads para inglês (Preferências → Idioma) só durante o upload, ou use o Editor.</p>
+            </details>
             <h3>Palavras-chave ({c.google.keywords.length}) <Copy text={c.google.keywords.map((k) => (k.match === "Exact" ? `[${k.text}]` : `"${k.text}"`)).join("\n")} /></h3>
             <p className="years">{c.google.keywords.map((k) => <span key={k.text + k.match} className="pill ok">{k.match === "Exact" ? `[${k.text}]` : `"${k.text}"`}</span>)}</p>
             {res?.ai?.keywordsExtra?.length ? <><h3>Sugeridas pela IA <Copy text={res.ai.keywordsExtra.join("\n")} /></h3><p className="years">{res.ai.keywordsExtra.map((k) => <span key={k} className="pill">{k}</span>)}</p></> : null}

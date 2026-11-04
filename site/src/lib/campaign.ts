@@ -87,6 +87,20 @@ export function buildCampaign(t: Target, siteUrl: string) {
   const negRows = negatives.map((n) => [campaign, "", n, "Campaign Negative Broad", "", ...headlines.map(() => ""), ...descriptions.map(() => "")]);
   const csv = [header, ...kwRows, adRow, ...negRows].map((r) => r.map(esc).join(",")).join("\n");
 
+  // Planilhas para "Ferramentas → Ações em massa → Uploads" do Google Ads (web). O upload web exige um
+  // arquivo por entidade, com os cabeçalhos dos relatórios em inglês (aceitos em qualquer idioma de interface).
+  // Campanha nasce pausada; local/idioma não entram aqui (confira nas configurações antes de ativar).
+  const table = (rows: string[][]) => rows.map((r) => r.map(esc).join(",")).join("\n");
+  const negList = "PMC negativas";
+  const bulk = {
+    campaigns: table([["Campaign", "Campaign state", "Campaign type", "Networks", "Budget", "Budget type", "Bid Strategy Type"], [campaign, "Paused", "Search", "Google search", "10", "Daily", "Maximize clicks"]]),
+    adgroups: table([["Campaign", "Ad group", "Ad group state", "Max CPC", "Ad group type"], [campaign, adGroup, "Enabled", "1.50", "Standard"]]),
+    keywords: table([["Campaign", "Ad group", "Keyword", "Match type", "Status"], ...keywords.map((k) => [campaign, adGroup, k.text, k.match, "Enabled"])]),
+    negatives: table([["Negative keyword list", "Keyword", "Match type"], ...negatives.map((n) => [negList, n, "Broad"])]),
+    negativesAssoc: table([["Campaign", "Negative keyword list"], [campaign, negList]]),
+    ads: table([["Campaign", "Ad group", "Ad type", "Final URL", ...headlines.map((_, i) => `Headline ${i + 1}`), ...descriptions.map((_, i) => `Description ${i + 1}`), "Path 1", "Status"], [campaign, adGroup, "Responsive search ad", finalUrl, ...headlines, ...descriptions, t.kind === "size" ? "pneu" : t.kind === "car" ? "carro" : "marca", "Enabled"]]),
+  };
+
   // ---- Meta (Instagram / Facebook) ----
   const metaUrl = utmUrl(siteUrl, path, "meta", slugName);
   const primary = [
@@ -118,5 +132,5 @@ export function buildCampaign(t: Target, siteUrl: string) {
     note: `Comissão média do ML em pneus ~3–5% sobre ~${hasPrice ? brl(t.min * 4) : "R$ 1.500"} por jogo = ~${hasPrice ? brl(t.min * 4 * 0.04) : "R$ 60"} por venda. Com conversão de 2% dos cliques, o CPC máximo que empata é ~${hasPrice ? brl(t.min * 4 * 0.04 * 0.02) : "R$ 1,20"}. Acima disso é prejuízo: trate como teste, não como escala.`,
   };
 
-  return { name, campaign, adGroup, google: { keywords, negatives, headlines, descriptions, finalUrl, sitelinks, csv }, meta, budget };
+  return { name, campaign, adGroup, google: { keywords, negatives, headlines, descriptions, finalUrl, sitelinks, csv, bulk }, meta, budget };
 }
