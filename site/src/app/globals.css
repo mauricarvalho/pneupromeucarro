@@ -805,3 +805,7 @@ input, textarea, select, button { box-sizing: border-box; }
 .cmp-pill { font: inherit; font-size: 12px; font-weight: 700; color: var(--fg); background: var(--panel); border: 1.5px solid var(--line-strong); border-radius: 999px; padding: 5px 12px; cursor: pointer; white-space: nowrap; line-height: 1; }
 .cmp-pill.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .cmp-pill:hover { border-color: var(--fg); }
+
+.url-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin: 0 8px 4px 76px; }
+.url-row input { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 0; }
+@media (max-width: 760px) { .url-row { margin-left: 0; grid-template-columns: 1fr; } }

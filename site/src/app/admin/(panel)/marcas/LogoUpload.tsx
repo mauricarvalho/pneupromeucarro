@@ -14,6 +14,7 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes, 
   const [q, setQ] = useState("");
   const [domain, setDomain] = useState("");
   const [direct, setDirect] = useState("");
+  const [urlOpen, setUrlOpen] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [cands, setCands] = useState<Cand[] | null>(null);
   const [busy, setBusy] = useState("");
@@ -63,6 +64,13 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes, 
         </span>
       </div>
 
+      {urlOpen ? (
+        <div className="url-row">
+          <input value={direct} onChange={(e) => setDirect(e.target.value)} placeholder="https://…/logo.png ou .svg (botão direito na imagem → copiar endereço da imagem)" onKeyDown={(e) => e.key === "Enter" && direct && pick(direct, true)} />
+          <button type="button" className="go small" disabled={!direct || !!busy} onClick={() => pick(direct, true)}>{busy === direct ? "salvando…" : "Usar esta URL"}</button>
+          <button type="button" className="lnk" onClick={() => setUrlOpen(false)}>fechar</button>
+        </div>
+      ) : null}
       {open ? (
         <div className="adm-sec" style={{ marginLeft: 8 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
