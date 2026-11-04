@@ -37,6 +37,7 @@ export function ensureSchema() {
         seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
       await db`CREATE INDEX IF NOT EXISTS ml_items_size ON ml_items (size)`;
+      await db`ALTER TABLE ml_items ADD COLUMN IF NOT EXISTS attrs JSONB`;
       await db`CREATE TABLE IF NOT EXISTS affiliate_rejected (store TEXT NOT NULL, item_id TEXT NOT NULL, reason TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (store, item_id))`;
       await db`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
       await db`CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`;
@@ -76,7 +77,7 @@ export async function upsertAffiliateLinks(store: string, pairs: { itemId: strin
   return n;
 }
 
-export type MlItemRow = { item_id: string; size: string; title: string; brand: string | null; price: string | null; quantity: number; free_shipping: boolean; permalink: string; thumbnail: string | null; seller: string | null; sold: number | null };
+export type MlItemRow = { item_id: string; size: string; title: string; brand: string | null; price: string | null; quantity: number; free_shipping: boolean; permalink: string; thumbnail: string | null; seller: string | null; sold: number | null; attrs?: Record<string, string> | null };
 
 export async function upsertMlItems(items: Omit<MlItemRow, "seen_at">[]) {
   const db = sql();
@@ -85,9 +86,9 @@ export async function upsertMlItems(items: Omit<MlItemRow, "seen_at">[]) {
   const rejected = new Set(((await db`SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre'`) as { item_id: string }[]).map((r) => r.item_id));
   for (const i of items) {
     if (rejected.has(i.item_id)) continue; // vendedor fora do programa: nunca volta para o site
-    await db`INSERT INTO ml_items (item_id, size, title, brand, price, quantity, free_shipping, permalink, thumbnail, seller, sold, seen_at)
-             VALUES (${i.item_id}, ${i.size}, ${i.title}, ${i.brand}, ${i.price}, ${i.quantity}, ${i.free_shipping}, ${i.permalink}, ${i.thumbnail}, ${i.seller}, ${i.sold}, now())
-             ON CONFLICT (item_id) DO UPDATE SET price = EXCLUDED.price, quantity = EXCLUDED.quantity, free_shipping = EXCLUDED.free_shipping, thumbnail = EXCLUDED.thumbnail, sold = EXCLUDED.sold, seen_at = now()`;
+    await db`INSERT INTO ml_items (item_id, size, title, brand, price, quantity, free_shipping, permalink, thumbnail, seller, sold, attrs, seen_at)
+             VALUES (${i.item_id}, ${i.size}, ${i.title}, ${i.brand}, ${i.price}, ${i.quantity}, ${i.free_shipping}, ${i.permalink}, ${i.thumbnail}, ${i.seller}, ${i.sold}, ${i.attrs ? JSON.stringify(i.attrs) : null}, now())
+             ON CONFLICT (item_id) DO UPDATE SET price = EXCLUDED.price, quantity = EXCLUDED.quantity, free_shipping = EXCLUDED.free_shipping, thumbnail = EXCLUDED.thumbnail, sold = EXCLUDED.sold, attrs = COALESCE(EXCLUDED.attrs, ml_items.attrs), seen_at = now()`;
     // Um ponto por anúncio por dia; o último crawl do dia prevalece.
     if (Number(i.price) > 0) await db`INSERT INTO price_history (item_id, day, price, quantity) VALUES (${i.item_id}, CURRENT_DATE, ${i.price}, ${i.quantity})
              ON CONFLICT (item_id, day) DO UPDATE SET price = EXCLUDED.price, quantity = EXCLUDED.quantity`;
@@ -334,6 +335,12 @@ export async function logoSlugs(): Promise<Set<string>> {
   const db = sql(); if (!db) return new Set();
   await ensureSchema();
   return new Set(((await db`SELECT slug FROM brand_logos`) as { slug: string }[]).map((r) => r.slug));
+}
+/** slug → versão (epoch do updated_at) para furar o cache do navegador/CDN quando o logo troca. */
+export async function logoVersions(): Promise<Record<string, number>> {
+  const db = sql(); if (!db) return {};
+  await ensureSchema();
+  return Object.fromEntries(((await db`SELECT slug, extract(epoch from updated_at)::bigint AS v FROM brand_logos`) as { slug: string; v: number }[]).map((r) => [r.slug, Number(r.v)]));
 }
 
 export async function recordCrawlRun(r: { started_at: Date; items: number; priced: number; purged: number; errors: number; detail: unknown }) {

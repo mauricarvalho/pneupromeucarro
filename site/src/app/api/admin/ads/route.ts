@@ -1,9 +1,9 @@
 import { getAdsConfig, adsReady, listCampaigns, setCampaignStatus, setCampaignBudget, createCampaign } from "@/lib/ads";
-import { buildCampaign, type Target } from "@/lib/campaign";
+import { buildCampaign, type Target, type Theme } from "@/lib/campaign";
 import { getSite } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
-type Body = { action: "list" | "status" | "budget" | "create"; id?: string; status?: "ENABLED" | "PAUSED"; budget?: number; cpc?: number; target?: Target };
+type Body = { action: "list" | "status" | "budget" | "create"; id?: string; status?: "ENABLED" | "PAUSED"; budget?: number; cpc?: number; target?: Target; theme?: Theme };
 
 /** Ações na conta do Google Ads. Tudo que cria nasce pausado. */
 export async function POST(req: Request) {
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     if (b.action === "budget" && b.id && b.budget) { await setCampaignBudget(c, b.id, b.budget, b.cpc); return Response.json({ ok: true }); }
     if (b.action === "create" && b.target) {
       const site = await getSite();
-      const camp = buildCampaign(b.target, site.url);
+      const camp = buildCampaign(b.target, site.url, b.theme || "preco");
       const budget = Math.min(Math.max(b.budget || 10, 3), 500), cpc = Math.min(Math.max(b.cpc || 1.5, 0.2), 20);
       const r = await createCampaign(c, camp, { budgetBRL: budget, cpcBRL: cpc });
       return Response.json({ ok: true, ...r, name: camp.campaign, budget, cpc });

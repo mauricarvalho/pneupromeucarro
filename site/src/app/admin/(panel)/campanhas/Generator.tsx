@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import type { Target } from "@/lib/campaign";
+import { THEMES, type Target, type Theme } from "@/lib/campaign";
 import type { buildCampaign } from "@/lib/campaign";
 import AdsCampaigns from "./AdsCampaigns";
 
 type C = ReturnType<typeof buildCampaign>;
+type Kw = { text: string; searches: number; competition: string; lowBid: number | null; highBid: number | null }[] | { error: string };
 type Ai = { headlines: string[]; descriptions: string[]; primary: string[]; metaHeadlines: string[]; keywordsExtra: string[] };
 type S = { size: string; slug: string; min: number; offers: number };
 type Car = { marca: string; modelo: string; ano: number; slug: string; size: string; min: number; offers: number };
@@ -24,7 +25,8 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
   const [tick, setTick] = useState(0);
   const [kind, setKind] = useState<"size" | "car" | "brand">("size");
   const [pick, setPick] = useState(sizes[0]?.slug || "");
-  const [res, setRes] = useState<{ campaign: C; ai?: Ai; error?: string; model?: string } | null>(null);
+  const [res, setRes] = useState<{ campaign: C; ai?: Ai; kw?: Kw; error?: string; model?: string } | null>(null);
+  const [theme, setTheme] = useState<Theme>("preco");
   const [busy, setBusy] = useState(false);
 
   function target(): Target | null {
@@ -35,7 +37,7 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
   async function gen(refine: boolean) {
     const t = target(); if (!t) return;
     setBusy(true);
-    const r = await fetch("/api/admin/campaign", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: t, refine }) });
+    const r = await fetch("/api/admin/campaign", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: t, refine, theme, ideas: adsOn }) });
     setRes(await r.json()); setBusy(false);
   }
   const c = res?.campaign;
@@ -43,7 +45,7 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
     const t = target(); if (!t) return;
     if (!confirm(`Criar a campanha "${c?.campaign}" no Google Ads, PAUSADA, com R$ ${budget}/dia e CPC máx. R$ ${cpc}?`)) return;
     setBusy(true); setCreated(null);
-    const r = await fetch("/api/admin/ads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", target: t, budget: +budget.replace(",", "."), cpc: +cpc.replace(",", ".") }) });
+    const r = await fetch("/api/admin/ads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", target: t, theme, budget: +budget.replace(",", "."), cpc: +cpc.replace(",", ".") }) });
     const j = await r.json().catch(() => ({}));
     setCreated(j.error ? { msg: j.error, ok: false } : { msg: `Criada pausada: ${j.name} (id ${j.id}), ${j.operations} operações. Ative na lista abaixo quando quiser.`, ok: true });
     setBusy(false); setTick((x) => x + 1);
@@ -60,9 +62,11 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
               : kind === "car" ? cars.map((x) => <option key={x.slug} value={x.slug}>{x.marca} {x.modelo} {x.ano} ({x.size})</option>)
               : brands.map((b) => <option key={b.slug} value={b.slug}>{b.label} ({b.sizes} medidas)</option>)}
           </select></label>
+          <label><span>Tema</span><select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>{Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
           <button className="go" type="button" disabled={busy} onClick={() => gen(false)}>Gerar</button>
           <button className="go" type="button" disabled={busy || !aiOn} title={aiOn ? "" : "Configure a IA primeiro"} onClick={() => gen(true)} style={{ background: "var(--fg)", color: "var(--bg)" }}>{busy ? "…" : "Refinar com IA"}</button>
         </div>
+        <p className="muted" style={{ margin: 0 }}>{THEMES[theme].desc} Gere um tema por vez e rode como campanhas separadas no Ads para comparar CTR e custo por clique.</p>
         {res?.error ? <p className="err" style={{ color: "var(--bad)" }}>{res.error}</p> : null}
         {res?.model ? <p className="muted">Variações geradas por {res.model}; limites de caracteres já validados.</p> : null}
       </section>
@@ -93,6 +97,14 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
             <h3>Palavras-chave ({c.google.keywords.length}) <Copy text={c.google.keywords.map((k) => (k.match === "Exact" ? `[${k.text}]` : `"${k.text}"`)).join("\n")} /></h3>
             <p className="years">{c.google.keywords.map((k) => <span key={k.text + k.match} className="pill ok">{k.match === "Exact" ? `[${k.text}]` : `"${k.text}"`}</span>)}</p>
             {res?.ai?.keywordsExtra?.length ? <><h3>Sugeridas pela IA <Copy text={res.ai.keywordsExtra.join("\n")} /></h3><p className="years">{res.ai.keywordsExtra.map((k) => <span key={k} className="pill">{k}</span>)}</p></> : null}
+            {res?.kw ? ("error" in res.kw ? <p className="muted">Volume/concorrência: {res.kw.error}</p> : (
+              <>
+                <h3>Volume e concorrência no Google (Brasil, mensal)</h3>
+                <div className="tablewrap"><table><thead><tr><th>Palavra-chave</th><th>Buscas/mês</th><th>Concorrência</th><th>Lance topo (R$)</th></tr></thead>
+                  <tbody>{res.kw.slice(0, 25).map((k) => <tr key={k.text}><td>{k.text}</td><td>{k.searches.toLocaleString("pt-BR")}</td><td><span className={`pill ${k.competition === "HIGH" ? "no" : k.competition === "LOW" ? "ok" : ""}`}>{{ LOW: "baixa", MEDIUM: "média", HIGH: "alta" }[k.competition] || "—"}</span></td><td>{k.lowBid != null && k.highBid != null ? `${k.lowBid.toFixed(2)} a ${k.highBid.toFixed(2)}` : "—"}</td></tr>)}</tbody></table></div>
+                <p className="muted">Vale para SEO também: as de concorrência baixa e volume alto são as páginas que mais valem conteúdo. "Lance topo" é o que o Google estima para aparecer no alto; se o CPC máximo da campanha ficar abaixo, o anúncio aparece menos.</p>
+              </>
+            )) : null}
             <h3>Negativas <Copy text={c.google.negatives.join("\n")} /></h3>
             <p className="years">{c.google.negatives.map((n) => <span key={n} className="pill no">{n}</span>)}</p>
             <h3>Títulos (≤30) <Copy text={c.google.headlines.join("\n")} /></h3>

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/site";
 import { brandSummaries } from "@/lib/brands";
 import BrandCompare from "@/components/BrandCompare";
-import { logoSlugs } from "@/lib/db";
+import { logoSlugs, logoVersions } from "@/lib/db";
 import { Suspense } from "react";
 
 export const revalidate = 86400;
@@ -12,7 +12,8 @@ export async function generateMetadata(): Promise<Metadata> { return pageMeta("m
 export default async function BrandsPage() {
   const brands = await brandSummaries();
   const logos = await logoSlugs().catch(() => new Set<string>());
-  const withLogos = brands.map((b) => ({ ...b, thumb: logos.has(b.slug) ? `/logos/${b.slug}` : b.thumb }));
+  const logoVer = await logoVersions().catch(() => ({} as Record<string, number>));
+  const withLogos = brands.map((b) => ({ ...b, thumb: logos.has(b.slug) ? `/logos/${b.slug}?v=${logoVer[b.slug] || 0}` : b.thumb }));
   return (
     <>
       <section className="hero"><div className="inner">

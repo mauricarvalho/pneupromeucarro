@@ -18,7 +18,16 @@ export function utmUrl(base: string, path: string, source: string, campaign: str
   return u.toString();
 }
 
-export function buildCampaign(t: Target, siteUrl: string) {
+/** Temas de campanha: mudam ângulo dos textos, mix de palavras-chave e lance sugerido. */
+export const THEMES = {
+  preco: { label: "Preço (padrão)", desc: "Menor preço por pneu; palavras de preço/promoção; CPC conservador.", cpc: 1.2 },
+  medida: { label: "Medida certa", desc: "Dúvida 'qual pneu do meu carro'; palavras informacionais; CPC baixo, volume alto.", cpc: 0.8 },
+  marca: { label: "Marca premium", desc: "Quem já decidiu a marca (Pirelli, Michelin…); palavras com marca; CPC maior, conversão maior.", cpc: 1.8 },
+  troca: { label: "Troca urgente", desc: "Pneu careca/furado, frete grátis e entrega rápida; CPC médio.", cpc: 1.4 },
+} as const;
+export type Theme = keyof typeof THEMES;
+
+export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco") {
   const name = t.kind === "size" ? `Pneu ${t.size}` : t.kind === "car" ? `Pneu ${t.marca} ${t.modelo} ${t.ano}` : `Pneus ${cap(t.brand)}`;
   const slugName = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const path = t.kind === "size" ? `/pneu/${t.slug}` : t.kind === "car" ? `/carro/${t.slug}` : `/marca/${t.slug}`;
@@ -44,9 +53,15 @@ export function buildCampaign(t: Target, siteUrl: string) {
     const b = t.brand.toLowerCase();
     push(`pneu ${b}`, "Exact"); push(`pneus ${b}`, "Exact"); push(`pneu ${b} preço`, "Exact"); push(`pneu ${b} promoção`, "Phrase"); push(`pneu ${b} mais barato`, "Phrase"); push(`${b} pneus`, "Phrase");
   }
+  // Tema: ajusta palavras-chave
+  if (theme === "medida") { for (const v of [core, sizeLoose].filter(Boolean)) { push(`qual ${v}`, "Phrase"); push(`medida ${v}`, "Phrase"); push(`${v} serve`, "Phrase"); } push("qual pneu do meu carro", "Phrase"); push("medida de pneu do carro", "Phrase"); }
+  if (theme === "marca" && t.kind === "size") for (const b of t.brands.slice(0, 6)) { push(`pneu ${b.toLowerCase()} ${t.size.toLowerCase()}`, "Exact"); push(`${b.toLowerCase()} ${sizeLoose}`, "Phrase"); }
+  if (theme === "troca") { push(`${core} frete gratis`, "Phrase"); push(`${core} entrega rapida`, "Phrase"); push(`trocar ${core}`, "Phrase"); push(`comprar ${core}`, "Phrase"); }
   const negatives = ["moto", "bicicleta", "caminhão", "trator", "usado", "recapagem", "remold", "montagem", "borracharia", "grátis", "vaga", "emprego", "curso", "fabrica", "atacado", "cnpj", "revenda"];
 
+  const themed = theme === "medida" ? ["Qual pneu serve no seu carro", "Medida de fábrica por versão", "Confira antes de comprar"] : theme === "marca" ? [t.kind === "size" && t.brands[0] ? cut(`${cap(t.brands[0])} ${t.size}`, 30) : "Marcas premium", "Pirelli, Michelin, Goodyear", "Loja oficial, garantia"] : theme === "troca" ? ["Frete grátis em muitas lojas", "Entrega rápida", "Pneu careca? Troque hoje"] : [];
   const headlines = uniq([
+    ...themed,
     cut(name, 30),
     hasPrice ? cut(`A partir de ${price} o pneu`, 30) : "Menor preço por pneu",
     "Compare preços por pneu",
@@ -78,7 +93,7 @@ export function buildCampaign(t: Target, siteUrl: string) {
   ];
 
   // CSV no formato do Google Ads Editor (uma linha por palavra-chave + uma linha por anúncio responsivo)
-  const campaign = `PMC Pesquisa - ${name}`;
+  const campaign = `PMC ${THEMES[theme].label.split(" ")[0]} - ${name}`;
   const adGroup = name;
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const header = ["Campaign", "Ad Group", "Keyword", "Match Type", "Final URL", ...headlines.map((_, i) => `Headline ${i + 1}`), ...descriptions.map((_, i) => `Description ${i + 1}`)];
@@ -127,7 +142,8 @@ export function buildCampaign(t: Target, siteUrl: string) {
   };
 
   const budget = {
-    google: `Comece com R$ 15–25/dia, lance CPC manual máx. R$ 1,20, só Rede de Pesquisa (desligue Parceiros e Display). Meta de CTR > 5% em palavras exatas; pause palavras com 30+ cliques e 0 cliques em oferta.`,
+    theme: THEMES[theme],
+    google: `Tema "${THEMES[theme].label}": comece com R$ 15–25/dia, CPC máx. R$ ${THEMES[theme].cpc.toFixed(2).replace(".", ",")}, só Rede de Pesquisa (desligue Parceiros e Display). Meta de CTR > 5% em palavras exatas; pause palavras com 30+ cliques e 0 cliques em oferta.`,
     meta: `R$ 10–20/dia, objetivo Tráfego (link clicks) até ter 50 conversões/semana; depois Conversões com evento "clique em oferta". Troque o criativo a cada 7 dias.`,
     note: `Comissão média do ML em pneus ~3–5% sobre ~${hasPrice ? brl(t.min * 4) : "R$ 1.500"} por jogo = ~${hasPrice ? brl(t.min * 4 * 0.04) : "R$ 60"} por venda. Com conversão de 2% dos cliques, o CPC máximo que empata é ~${hasPrice ? brl(t.min * 4 * 0.04 * 0.02) : "R$ 1,20"}. Acima disso é prejuízo: trate como teste, não como escala.`,
   };

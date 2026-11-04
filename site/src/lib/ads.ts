@@ -116,3 +116,11 @@ export async function createCampaign(c: AdsConfig, camp: ReturnType<typeof build
   const rn = j.mutateOperationResponses?.find((r) => r.campaignResult)?.campaignResult?.resourceName || "";
   return { id: rn.split("/").pop() || "", resourceName: rn, operations: ops.length };
 }
+
+export type KwIdea = { text: string; searches: number; competition: string; lowBid: number | null; highBid: number | null };
+/** Planejador de palavras-chave: volume mensal, concorrência (LOW/MEDIUM/HIGH) e lances de topo (R$) para os termos dados. pt-BR, Brasil. */
+export async function keywordIdeas(c: AdsConfig, keywords: string[]): Promise<KwIdea[]> {
+  const body = { keywordSeed: { keywords: keywords.slice(0, 20) }, language: "languageConstants/1014", geoTargetConstants: ["geoTargetConstants/2076"], keywordPlanNetwork: "GOOGLE_SEARCH", includeAdultKeywords: false, pageSize: 60 };
+  const j = await call<{ results?: { text: string; keywordIdeaMetrics?: { avgMonthlySearches?: string; competition?: string; lowTopOfPageBidMicros?: string; highTopOfPageBidMicros?: string } }[] }>(c, ":generateKeywordIdeas", body);
+  return (j.results || []).map((r) => ({ text: r.text, searches: +(r.keywordIdeaMetrics?.avgMonthlySearches || 0), competition: r.keywordIdeaMetrics?.competition || "UNSPECIFIED", lowBid: r.keywordIdeaMetrics?.lowTopOfPageBidMicros ? +r.keywordIdeaMetrics.lowTopOfPageBidMicros / 1e6 : null, highBid: r.keywordIdeaMetrics?.highTopOfPageBidMicros ? +r.keywordIdeaMetrics.highTopOfPageBidMicros / 1e6 : null })).sort((a, b) => b.searches - a.searches);
+}

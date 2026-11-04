@@ -5,7 +5,7 @@ import BrandTile from "@/components/BrandTile";
 import SidewallPhoto from "@/components/SidewallPhoto";
 import HowItWorks from "@/components/HowItWorks";
 import { allSizes, loadVehicles } from "@/lib/vehicles";
-import { minPriceBySize, priceDrops, topDeals, logoSlugs } from "@/lib/db";
+import { minPriceBySize, priceDrops, topDeals, logoSlugs, logoVersions } from "@/lib/db";
 import { brandSummaries } from "@/lib/brands";
 import { searchML } from "@/lib/ml";
 import { getAffiliateConfig, mlAffiliateUrl } from "@/lib/affiliate";
@@ -28,12 +28,13 @@ export default async function Home() {
     else { c.anoIni = Math.min(c.anoIni, v.anoIni); c.anoFim = Math.max(c.anoFim, v.anoFim); }
   }
   const cars = [...seen.values()].sort((a, b) => a.marca.localeCompare(b.marca) || a.modelo.localeCompare(b.modelo));
-  const [prices, drops, deals, brands, logos, cfg, site] = await Promise.all([
+  const [prices, drops, deals, brands, logos, logoVer, cfg, site] = await Promise.all([
     minPriceBySize().catch(() => ({} as Record<string, { price: number; n: number }>)),
-    priceDrops(8, KNOWN).catch(() => []),
+    priceDrops(6, KNOWN).catch(() => []),
     topDeals(6, KNOWN).catch(() => []),
     brandSummaries().catch(() => []),
     logoSlugs().catch(() => new Set<string>()),
+    logoVersions().catch(() => ({} as Record<string, number>)),
     getAffiliateConfig(),
     getSite(),
   ]);
@@ -108,7 +109,7 @@ export default async function Home() {
         {brands.length ? (
           <section>
             <div className="sec-head"><h2>Marcas com mais ofertas</h2><Link href="/marcas">ver todas as {brands.length} marcas</Link></div>
-            <ul className="btiles">{brands.slice(0, 5).map((b) => <li key={b.slug}><BrandTile b={b} logos={logos} /></li>)}</ul>
+            <ul className="btiles">{brands.slice(0, 5).map((b) => <li key={b.slug}><BrandTile b={b} logos={logos} versions={logoVer} /></li>)}</ul>
           </section>
         ) : null}
 

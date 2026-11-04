@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-type Row = { item_id: string; size: string; title: string; brand: string | null; price: number; quantity: number; unit: number; thumb: string | null; url: string; kind: "kit4" | "kit2" | "unidade" | "baixo" | "alto"; suggest: number | null; confidence: "alta" | "média"; refLabel: string; detail: string; why: string };
+type Row = { item_id: string; size: string; title: string; brand: string | null; price: number; quantity: number; unit: number; thumb: string | null; url: string; kind: "kit4" | "kit2" | "unidade" | "baixo" | "alto"; suggest: number | null; confidence: "alta" | "média"; refLabel: string; detail: string; why: string; ficha: Record<string, string>; similar: { item_id: string; title: string; unit: number; quantity: number; seller: string | null; url: string }[] };
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const KIND: Record<Row["kind"], string> = { kit4: "parece kit de 4", kit2: "parece kit de 2", unidade: "parece unidade", baixo: "preço baixo demais", alto: "preço alto demais" };
 
@@ -27,6 +27,8 @@ export default function AnomalyList({ rows }: { rows: Row[] }) {
             <a href={r.url} target="_blank" rel="noopener" title={r.title}>{r.title}</a>
             <small>{r.size}{r.brand ? ` · ${r.brand.charAt(0) + r.brand.slice(1).toLowerCase()}` : ""} · {brl(r.price)} no anúncio</small>
             <small style={{ color: "var(--accent-text)" }}>{r.why}</small>
+            {Object.keys(r.ficha).length ? <small>ficha: {Object.entries(r.ficha).map(([k, v]) => `${k}: ${v}`).join(" · ")}</small> : null}
+            {r.similar.length ? <details className="anom-sim"><summary>{r.similar.length} anúncio(s) parecido(s)</summary><ul>{r.similar.map((x) => <li key={x.item_id}><a href={x.url} target="_blank" rel="noopener">{x.title}</a> — <b>{brl(x.unit)}</b>/pneu{x.quantity > 1 ? ` (kit de ${x.quantity})` : ""}{x.seller ? ` · ${x.seller}` : ""}</li>)}</ul></details> : null}
           </div>
           <div className="anom-price"><b>{brl(r.unit)}</b></div>
           <div className="anom-diag">

@@ -1,6 +1,6 @@
 // Mercado Livre: busca pública por medida (para alimentar a fila de links) e leitura das ofertas já linkadas.
 // Anúncio sem link de afiliado ainda aparece (link direto): página vazia não converte; o link curto substitui o direto quando é gerado.
-import { parseTireSize, kitQuantity, kitFromAttributes, type TireSize } from "./tireSize";
+import { parseTireSize, kitQuantity, kitFromAttributes, attrSummary, type TireSize } from "./tireSize";
 import { mlItemsBySize, upsertMlItems, priceHistoryBySize, type MlItemRow } from "./db";
 import { getAccessToken } from "./mlAuth";
 import { countTiresInPhoto } from "./photoCount";
@@ -115,6 +115,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
             thumbnail: thumb || it?.thumbnail?.replace("http://", "https://") || src.thumbnail?.replace("http://", "https://") || null,
             seller: it?.seller_id ? String(it.seller_id) : src.seller_id ? String(src.seller_id) : null,
             sold: it?.sold_quantity ?? src.sold_quantity ?? null,
+            attrs: (() => { const a = { ...attrSummary(d?.attributes), ...attrSummary(src.attributes), ...attrSummary(it?.attributes) }; return Object.keys(a).length ? a : null; })(),
           });
         }
       } catch { /* ignora produto com falha */ }

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getSite, fill } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { brandSummaries, brandLabel } from "@/lib/brands";
-import { mlItemsByBrand, logoSlugs } from "@/lib/db";
+import { mlItemsByBrand, logoSlugs, logoVersions } from "@/lib/db";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { canonicalModel } from "@/lib/models";
 
@@ -48,12 +48,13 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
   const ix = pct(idx);
   const freePct = b.freePct;
   const hasLogo = (await logoSlugs().catch(() => new Set<string>())).has(b.slug);
+  const logoVer = (await logoVersions().catch(() => ({} as Record<string, number>)))[b.slug] || 0;
 
   return (
     <>
       <section className="hero"><div className="inner">
         <p className="crumbs"><Link href="/">Início</Link> › <Link href="/marcas">Marcas</Link></p>
-        <div className="bhead">{hasLogo ? <img src={`/logos/${b.slug}`} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" /> : <span className="noimg" />}<div><h1>Pneus {b.label}</h1><span className="muted">{b.models} modelos · {b.sizes} medidas · {b.items} anúncios</span></div></div>
+        <div className="bhead">{hasLogo ? <img src={`/logos/${b.slug}?v=${logoVer}`} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" /> : <span className="noimg" />}<div><h1>Pneus {b.label}</h1><span className="muted">{b.models} modelos · {b.sizes} medidas · {b.items} anúncios</span></div></div>
         <div className="stats3">
           <div><small>Preço vs. mercado</small><strong className={ix ? `rel ${ix.c}` : ""}>{ix ? ix.t : "—"}</strong></div>
           <div><small>A partir de</small><strong>{brl(b.min)}</strong></div>

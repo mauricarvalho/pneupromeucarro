@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
+import { fill } from "@/lib/seoTpl";
 
-export type SeoField = { key: string; label: string; hint?: string; type?: "text" | "textarea"; placeholder?: string; max?: number; preview?: (v: string) => string };
+export type SeoField = { key: string; label: string; hint?: string; type?: "text" | "textarea"; placeholder?: string; max?: number; previewVars?: Record<string, string | number> };
 export type SeoPageRow = { slug: string; titleKey: string; descKey: string };
 type Tab = { id: string; label: string; intro?: string; fields?: SeoField[]; pages?: SeoPageRow[] };
 
@@ -36,7 +37,7 @@ export default function SeoEditor({ tabs, values }: { tabs: Tab[]; values: Recor
             <label key={f.key} className="seo-field">
               <span>{f.label}</span>
               {input(f.key, f.max || (f.type === "textarea" ? 155 : 60), f.type, f.placeholder)}
-              {f.preview ? <small className="muted">Prévia: {f.preview(v[f.key] || "")}</small> : null}
+              {f.previewVars ? <small className="muted">Prévia: {fill(v[f.key] || f.placeholder || "", f.previewVars)}</small> : null}
               {f.hint ? <small className="muted">{f.hint}</small> : null}
             </label>
           ))}

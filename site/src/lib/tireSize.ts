@@ -63,11 +63,12 @@ export function kitQuantity(title: string | null | undefined): number {
 }
 
 /** Quantidade pela ficha técnica do anúncio/produto do ML (atributos UNITS_PER_PACK, SALE_FORMAT). 0 = não informado. */
-export function kitFromAttributes(attrs: { id?: string; value_name?: string | null; value_struct?: { number?: number } | null }[] | undefined): number {
+export type MlAttr = { id?: string; name?: string; value_name?: string | null; value_struct?: { number?: number } | null };
+export function kitFromAttributes(attrs: MlAttr[] | undefined): number {
   if (!Array.isArray(attrs)) return 0;
   for (const a of attrs) {
-    if (!a?.id) continue;
-    if (/^(UNITS_PER_PACK|UNITS_PER_PACKAGE|PACK_UNITS|UNITS)$/.test(a.id)) {
+    if (!a?.id && !a?.name) continue;
+    if (/^(UNITS_PER_PACK|UNITS_PER_PACKAGE|PACK_UNITS|UNITS|TIRES_QUANTITY|TIRE_QUANTITY|QUANTITY_OF_TIRES)$/.test(a.id || "") || /quantidade de pneus|unidades por (kit|pacote|embalagem)/i.test(a.name || "")) {
       const n = Number(a.value_struct?.number ?? String(a.value_name || "").replace(/[^0-9.]/g, ""));
       if (n >= 1 && n <= 8) return Math.round(n);
     }
@@ -75,4 +76,20 @@ export function kitFromAttributes(attrs: { id?: string; value_name?: string | nu
   const sf = attrs.find((a) => a?.id === "SALE_FORMAT")?.value_name || "";
   if (/unidade|unit/i.test(sf)) return 1;
   return 0;
+}
+
+/** Resumo da ficha técnica do ML que interessa para auditoria: quantidade, formato de venda, índices, run flat. */
+export function attrSummary(attrs: MlAttr[] | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const a of attrs || []) {
+    const id = a.id || "", name = a.name || "", v = a.value_name || (a.value_struct?.number != null ? String(a.value_struct.number) : "");
+    if (!v) continue;
+    if (/UNITS|QUANTITY|quantidade de pneus/i.test(id + name)) out["Quantidade de pneus"] = v;
+    else if (/SALE_FORMAT|formato de venda/i.test(id + name)) out["Formato de venda"] = v;
+    else if (/LOAD_INDEX|índice de carga/i.test(id + name)) out["Índice de carga"] = v;
+    else if (/SPEED_INDEX|índice de velocidade/i.test(id + name)) out["Índice de velocidade"] = v;
+    else if (/RUN_FLAT|run flat/i.test(id + name)) out["Run flat"] = v;
+    else if (/^ITEM_CONDITION$/.test(id)) out["Condição"] = v;
+  }
+  return out;
 }

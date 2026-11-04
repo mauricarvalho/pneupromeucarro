@@ -17,9 +17,7 @@ export const TPL_DEFAULT: Record<string, string> = {
   brand_title: "Pneus {marcaPneu}: preços por medida, a partir de {min}",
   brand_desc: "{modelosN} pneus {marcaPneu} em {medidasN} medidas, com o menor preço por pneu em cada uma e comparação com o mercado.",
 };
-export function fill(tpl: string, vars: Record<string, string | number | undefined>) {
-  return tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null || vars[k] === "" ? "" : String(vars[k]))).replace(/\s+([,.;:])/g, "$1").replace(/\s{2,}/g, " ").replace(/ a partir de\s*por pneu/g, "").trim();
-}
+export { fill } from "./seoTpl";
 
 /** Configuração do site (admin → SEO) com fallback. Cache de 60 s por processo. */
 let cache: { at: number; cfg: SiteConfig } | null = null;
