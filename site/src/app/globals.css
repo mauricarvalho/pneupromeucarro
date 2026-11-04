@@ -635,7 +635,10 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 .seo-fields { display: grid; gap: 14px; }
 .seo-field { display: grid; gap: 4px; }
 .seo-field > span { font-weight: 600; font-size: 14px; }
-.seo-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.seo-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.seo-count { position: absolute; right: 10px; top: 8px; font-size: 11px; background: var(--panel); padding: 0 4px; border-radius: 4px; }
+.seo-in input, .seo-in textarea { padding-right: 64px !important; }
+.seo-preview { display: block; overflow-wrap: anywhere; line-height: 1.4; }
 .seo-in input, .seo-in textarea { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); width: 100%; min-width: 0; }
 .seo-pages { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seo-prow { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; align-items: start; padding: 10px 12px; border-bottom: 1px solid var(--line); }

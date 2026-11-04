@@ -24,7 +24,7 @@ export default function SeoEditor({ tabs, values }: { tabs: Tab[]; values: Recor
   const input = (key: string, max: number, type: "text" | "textarea" = "text", placeholder?: string) => (
     <div className="seo-in">
       {type === "textarea" ? <textarea rows={2} value={v[key] || ""} placeholder={placeholder} onChange={(e) => setV({ ...v, [key]: e.target.value })} /> : <input value={v[key] || ""} placeholder={placeholder} onChange={(e) => setV({ ...v, [key]: e.target.value })} />}
-      <Count n={(v[key] || "").length} max={max} />
+      <span className="seo-count"><Count n={(v[key] || "").length} max={max} /></span>
     </div>
   );
   return (
@@ -37,7 +37,7 @@ export default function SeoEditor({ tabs, values }: { tabs: Tab[]; values: Recor
             <label key={f.key} className="seo-field">
               <span>{f.label}</span>
               {input(f.key, f.max || (f.type === "textarea" ? 155 : 60), f.type, f.placeholder)}
-              {f.previewVars ? <small className="muted">Prévia: {fill(v[f.key] || f.placeholder || "", f.previewVars)}</small> : null}
+              {f.previewVars ? <small className="muted seo-preview"><b>Prévia:</b> {fill(v[f.key] || f.placeholder || "", f.previewVars)}</small> : null}
               {f.hint ? <small className="muted">{f.hint}</small> : null}
             </label>
           ))}

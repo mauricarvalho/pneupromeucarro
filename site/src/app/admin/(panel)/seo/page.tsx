@@ -41,7 +41,8 @@ export default async function Seo() {
           <div><b>{total.trocarAro + tools}</b><span>páginas de ferramentas (incl. trocar aro)</span></div>
           {gsc ? <><div><b>{gsc.totals.clicks}</b><span>cliques no Google (28 d)</span></div><div><b>{gsc.totals.impressions.toLocaleString("pt-BR")}</b><span>impressões · posição média {gsc.totals.position.toFixed(1)}</span></div></> : <div><b>—</b><span>Search Console não conectado (Google → conta de serviço)</span></div>}
         </div>
-        <p className="muted"><a href="/sitemap.xml" target="_blank">sitemap.xml</a> · <a href="/robots.txt" target="_blank">robots.txt</a> · teste de resultados ricos: <a href="https://search.google.com/test/rich-results" target="_blank" rel="noopener">Google Rich Results</a>{thin.length ? <> · medidas em noindex: {thin.slice(0, 12).map((s) => <Link key={s.slug} href={`/pneu/${s.slug}`} style={{ marginRight: 6 }}>{s.canonical}</Link>)}{thin.length > 12 ? "…" : ""}</> : null}</p>
+        <p className="muted" style={{ margin: 0 }}><a href="/sitemap.xml" target="_blank">sitemap.xml</a> · <a href="/robots.txt" target="_blank">robots.txt</a> · <a href="https://search.google.com/test/rich-results" target="_blank" rel="noopener">teste de resultados ricos</a></p>
+        {thin.length ? <p className="muted" style={{ margin: 0 }}>Em noindex por poucos anúncios: {thin.slice(0, 12).map((s) => <Link key={s.slug} href={`/pneu/${s.slug}`} style={{ marginRight: 8 }}>{s.canonical}</Link>)}{thin.length > 12 ? "…" : ""}</p> : null}
         {gsc?.queries?.length ? <details className="fold"><summary>Top consultas (28 d)</summary><ul className="plain">{gsc.queries.slice(0, 15).map((q) => <li key={q.keys[0]}><b>{q.keys[0]}</b> · {q.clicks} cliques, {q.impressions} impr., pos. {q.position.toFixed(1)}</li>)}</ul></details> : null}
       </section>
 

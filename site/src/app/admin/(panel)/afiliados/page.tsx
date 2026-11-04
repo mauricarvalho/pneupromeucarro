@@ -1,6 +1,7 @@
 import { getSettings, getSetting } from "@/lib/db";
 import { authorizeUrl } from "@/lib/mlAuth";
 import SettingsForm from "../SettingsForm";
+import AdminTabs from "../AdminTabs";
 import LomadeeTest from "./LomadeeTest";
 
 export const dynamic = "force-dynamic";
@@ -14,17 +15,17 @@ export default async function Afiliados() {
       <h1>Afiliados e links</h1>
       <p className="muted">O que está aqui vale na hora (sem redeploy) e tem prioridade sobre as variáveis de ambiente. Chaves de API ficam no banco; o segredo da app do ML continua só na Vercel.</p>
 
-      <section className="adm-sec">
-        <h2>Mercado Livre</h2>
+      <AdminTabs tabs={[{ id: "mercado-livre", label: "Mercado Livre" }, { id: "lomadee", label: "Lomadee" }, { id: "awin", label: "Awin" }, { id: "amazon", label: "Amazon" }]}>
+        <div className="seo-fields" key="mercado-livre">
+          <p className="muted" style={{ margin: 0 }}></p>
         <p>{mlUser ? `Conta autorizada (usuário ${mlUser}).` : "Conta ainda não autorizada."} {mlAuthUrl ? <a href={mlAuthUrl}>{mlUser ? "Autorizar de novo" : "Autorizar"}</a> : "Defina MELI_APP_ID e MELI_SECRET na Vercel."}</p>
         <SettingsForm values={v} fields={[
           { key: "aff_ml_word", label: "ID de afiliado (matt_word)", placeholder: "cama8244823", hint: "Seu código no Mercado Afiliados." },
           { key: "aff_ml_tool", label: "Ferramenta (matt_tool)", placeholder: "69502172", hint: "Guardado para referência. Verificado em 04/11/2026: o ML só contabiliza cliques de links gerados no painel (meli.la), que passam pela página social; o link direto com matt_tool não conta e fica desligado. Gere os links pela Fila de links do ML." },
         ]} />
-      </section>
-
-      <section className="adm-sec">
-        <h2>Lomadee (PneuStore, Magalu, Americanas e outras lojas)</h2>
+        </div>
+        <div className="seo-fields" key="lomadee">
+          <p className="muted" style={{ margin: 0 }}>PneuStore, Magalu, Americanas e outras lojas</p>
         <SettingsForm values={v} fields={[
           { key: "aff_lomadee_source", label: "Source ID", hint: "Em Lomadee → Minhas fontes." },
           { key: "aff_lomadee_key", label: "App token (API)", type: "password", hint: "Lomadee → Desenvolvedor → Minhas aplicações → App Token. Com token + Source ID, o crawl diário também busca 'pneu <medida>' na API de ofertas do Lomadee: todas as lojas afiliadas entram no comparador com link já atribuído, identificadas pelo nome da loja." },
@@ -32,20 +33,19 @@ export default async function Afiliados() {
           { key: "aff_pneustore_link", label: "Deeplink da PneuStore", placeholder: "https://redir.lomadee.com/v2/deeplink?...&url=", hint: "Prefixo do deeplink; a URL do produto é anexada no fim. Quando preenchido, cada medida ganha 'ver na PneuStore'." },
         ]} />
         <LomadeeTest />
-      </section>
-
-      <section className="adm-sec">
-        <h2>Awin (Carrefour e outros)</h2>
+        </div>
+        <div className="seo-fields" key="awin">
+          <p className="muted" style={{ margin: 0 }}>Carrefour e outros</p>
         <SettingsForm values={v} fields={[
           { key: "aff_awin_id", label: "Publisher ID" },
           { key: "aff_awin_token", label: "API token", type: "password" },
         ]} />
-      </section>
-
-      <section className="adm-sec">
-        <h2>Amazon</h2>
+        </div>
+        <div className="seo-fields" key="amazon">
+          <p className="muted" style={{ margin: 0 }}></p>
         <SettingsForm values={v} fields={[{ key: "aff_amazon_tag", label: "Tag de associado", placeholder: "pneupromeucar-20" }]} />
-      </section>
+        </div>
+      </AdminTabs>
     </>
   );
 }
