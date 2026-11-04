@@ -44,11 +44,12 @@ function Demo2() {
   const min = Math.min(...units), max = Math.max(...units);
   return (
     <div className="hw-demo hw-bars">
+      <div className="hw-bar" style={{ fontSize: 11, opacity: 0.7 }}><span>anúncio</span><span>preço por pneu (barra menor = mais barato)</span><span style={{ textAlign: "right" }}>por pneu</span></div>
       {rows.map((r, k) => (
         <div key={r.l} className={`hw-bar ${units[k] === min ? "best" : ""}`}>
           <span className="hw-lbl">{r.l} <small>R$ {r.p.toLocaleString("pt-BR")}</small></span>
           <span className="hw-track"><span className="hw-fill" style={{ width: `${(units[k] / max) * 100}%` }} /></span>
-          <b>R$ {Math.round(units[k])}<small>/pneu</small></b>
+          <b>R$ {Math.round(units[k])}<small>{units[k] === min ? " menor" : ""}</small></b>
         </div>
       ))}
       <p className="hw-note">O kit de 4 por R$ 1.196 sai mais barato por pneu que a unidade de R$ 329.</p>
