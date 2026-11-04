@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Offer } from "@/lib/ml";
 import { brandTier, sellerName } from "@/lib/brandTier";
+import { canonicalModel } from "@/lib/models";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
@@ -33,7 +34,7 @@ export default function HomeCompare({ offers, size, slug }: { offers: Offer[]; s
       <div className="compare demo">
         <div className="tablewrap">
           <table>
-            <thead><tr><th></th>{picks.map((o) => <th key={o.id}><div className="col">{o.thumbnail ? <img src={o.thumbnail} alt="" width={40} height={40} /> : null}<span className="brand">{cap(o.brand)}</span></div></th>)}</tr></thead>
+            <thead><tr><th></th>{picks.map((o) => <th key={o.id}><div className="col">{o.thumbnail ? <img src={o.thumbnail} alt="" width={40} height={40} /> : null}<span className="brand">{cap(o.brand)}</span><span className="model">{canonicalModel(o.brand, o.title).model}</span></div></th>)}</tr></thead>
             <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{picks.map((o) => <td key={o.id}>{r.cell(o)}</td>)}</tr>)}</tbody>
           </table>
         </div>

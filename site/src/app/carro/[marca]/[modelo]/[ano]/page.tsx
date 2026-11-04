@@ -8,6 +8,7 @@ import { allVehiclePages, distinctSizes, versionsFor, yearsOf } from "@/lib/vehi
 import { searchML } from "@/lib/ml";
 import { sizeAvg30 } from "@/lib/db";
 import { sellerName } from "@/lib/brandTier";
+import { canonicalModel, modelLabel } from "@/lib/models";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -82,7 +83,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
               <div className="bh"><span className="lbl">Melhor oferta hoje</span></div>
               <div className="row">
                 {best.thumbnail ? <img src={best.thumbnail} alt="" /> : <span className="noimg" />}
-                <div className="what"><span className="brand">{cap(best.brand) || "Pneu"}</span><span className="title">{best.title.replace(new RegExp(`${main.canonical.replace(/[/ ]/g, "\\s*[/ ]?\\s*")}|\\bpneus?\\b|\\b${best.brand}\\b`, "gi"), " ").replace(/\s{2,}/g, " ").trim()}</span><span className="meta">{sellerName(best.seller)}{best.freeShipping ? " · frete grátis" : ""}</span></div>
+                <div className="what"><span className="brand">{cap(best.brand) || "Pneu"}</span><span className="title">{modelLabel(canonicalModel(best.brand, best.title))}</span><span className="meta">{sellerName(best.seller)}{best.freeShipping ? " · frete grátis" : ""}</span></div>
                 <div className="price"><strong>{brl(min)}</strong><span>por pneu</span></div>
               </div>
               <Link className="go" href={`/pneu/${main.slug}`}>Ver as {offers.length} ofertas</Link>

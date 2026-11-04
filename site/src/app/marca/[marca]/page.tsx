@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { brandSummaries, brandLabel } from "@/lib/brands";
 import { mlItemsByBrand, logoSlugs } from "@/lib/db";
 import { sizeFromSlug } from "@/lib/tireSize";
+import { canonicalModel } from "@/lib/models";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -27,14 +28,13 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
   const b = all.find((x) => x.slug === marca);
   if (!b) notFound();
   const items = await mlItemsByBrand(b.brand);
-  // Modelos da marca: título sem medida/kit/marca, agrupado; faixa de preço e medidas em que aparece.
-  const models = new Map<string, { name: string; min: number; max: number; sizes: Set<string> }>();
+  // Modelos da marca pelo dicionário; faixa de preço e medidas em que aparece.
+  const models = new Map<string, { name: string; known: boolean; min: number; max: number; sizes: Set<string> }>();
   for (const it of items) {
-    const name = it.title.replace(new RegExp(`\\b${b.brand}\\b|pneus?|kit\\s*\\d|jogo|\\d{3}/\\d{2}\\s*r?\\s*\\d{2}|aro\\s*\\d+|\\d{2,3}[a-z]\\b`, "gi"), " ").replace(/\s{2,}/g, " ").trim();
-    const key = name.toLowerCase().split(" ").slice(0, 2).join(" ");
-    if (!key) continue;
+    const cm = canonicalModel(b.brand, it.title);
+    const key = cm.model.toLowerCase();
     const u = Number(it.price) / it.quantity;
-    const m = models.get(key) || { name, min: u, max: u, sizes: new Set<string>() };
+    const m = models.get(key) || { name: cm.model, known: cm.known, min: u, max: u, sizes: new Set<string>() };
     m.min = Math.min(m.min, u); m.max = Math.max(m.max, u); m.sizes.add(it.size);
     models.set(key, m);
   }
@@ -72,7 +72,7 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
             <div className="sec-head"><h2>Modelos {b.label}</h2><span className="hint">do mais barato</span></div>
             <ul className="olist" style={{ marginTop: 6 }}>
               {[...models.values()].sort((a, c) => a.min - c.min).slice(0, 30).map((m) => (
-                <li key={m.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 14px", gap: 10 }}><span><b>{m.name}</b><span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></li>
+                <li key={m.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 14px", gap: 10 }}><span><b>{m.name}</b>{m.known ? null : <em className="tag" style={{ color: "var(--muted)" }}>a confirmar</em>}<span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></li>
               ))}
             </ul>
           </section>

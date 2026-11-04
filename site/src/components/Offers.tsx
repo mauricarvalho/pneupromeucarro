@@ -4,19 +4,16 @@ import { useSearchParams } from "next/navigation";
 import type { Offer } from "@/lib/ml";
 import PriceChart from "@/components/PriceChart";
 import { brandTier, TIER_LABEL, sellerName } from "@/lib/brandTier";
+import { canonicalModel, modelLabel } from "@/lib/models";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 const unitOf = (o: Offer) => (o.price > 0 ? o.price / o.quantity : 0);
 const isRemold = (o: Offer) => /remold|recauchut|reform|recap/i.test(o.title);
 
-/** Tira do título o que já está na linha (a medida, "pneu", "kit 4", a marca) e deixa o modelo. */
-const modelOf = (o: Offer, size: string) => {
-  const re = new RegExp(`${size.replace(/[/ ]/g, "\\s*[/ ]?\\s*")}|\\bpneus?\\b|\\bkit\\s*(de\\s*)?\\d\\b|\\bjogo\\b|\\baro\\s*\\d+\\b${o.brand ? `|\\b${o.brand}\\b` : ""}`, "gi");
-  return o.title.replace(re, " ").replace(/\s{2,}/g, " ").replace(/^[\s\-–,]+|[\s\-–,]+$/g, "") || o.title;
-};
-const modelKey = (o: Offer, size: string) =>
-  modelOf(o, size).toLowerCase().replace(/\b\d{2,3}[a-z]\b|\bxl\b|\brun\s*flat\b|\bnovo\b|\boriginal\b|\bpromo[çc][aã]o\b|\b(?:com|de|para)\b|[^a-z0-9 ]/g, " ").trim().split(/\s+/).filter((w) => !/^\d+$/.test(w)).slice(0, 2).join(" ");
+/** Nome do modelo pelo dicionário (marca + modelo canônico + índice); fallback limpo quando não casa. */
+const modelOf = (o: Offer) => modelLabel(canonicalModel(o.brand, o.title));
+const modelKey = (o: Offer) => canonicalModel(o.brand, o.title).model.toLowerCase();
 
 type Group = { key: string; brand: string; model: string; items: Offer[]; min: number; max: number; sellers: number; series: { d: string; p: number }[]; delta7: number | null; min30: number | null };
 type Sort = "price" | "sold" | "brand";
@@ -46,7 +43,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
 
   const groups: Group[] = useMemo(() => {
     const m = new Map<string, { brand: string; model: string; items: Offer[] }>();
-    for (const o of rows) { const k = `${o.brand || "?"}|${modelKey(o, size)}`; const g = m.get(k) || { brand: o.brand, model: modelOf(o, size), items: [] }; g.items.push(o); m.set(k, g); }
+    for (const o of rows) { const k = `${o.brand || "?"}|${modelKey(o)}`; const g = m.get(k) || { brand: o.brand, model: canonicalModel(o.brand, o.title).model, items: [] }; g.items.push(o); m.set(k, g); }
     const out = [...m.entries()].map(([key, g]) => {
       const priced = g.items.filter((o) => unitOf(o) > 0).sort((a, b) => unitOf(a) - unitOf(b));
       const series = groupSeries(g.items);
@@ -55,7 +52,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
         sellers: new Set(g.items.map((o) => o.seller || o.id)).size, series, delta7: w7.length > 1 ? w7[w7.length - 1].p - w7[0].p : null, min30: w30.length ? Math.min(...w30.map((x) => x.p)) : null };
     });
     return out.sort((a, b) => sort === "sold" ? Math.max(...b.items.map((o) => o.sold || 0)) - Math.max(...a.items.map((o) => o.sold || 0)) : sort === "brand" ? (a.brand || "zz").localeCompare(b.brand || "zz") || (a.min || 1e9) - (b.min || 1e9) : (a.min || 1e9) - (b.min || 1e9));
-  }, [rows, sort, size]);
+  }, [rows, sort]);
 
   const best = groups.find((g) => g.min > 0);
   const rest = groups.filter((g) => g !== best);
@@ -93,7 +90,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
             {best.items[0].thumbnail ? <img src={best.items[0].thumbnail} alt="" /> : <span className="noimg" />}
             <div className="what">
               <span className="brand">{cap(best.brand) || "Pneu"}{best.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
-              <span className="title">{best.model}</span>
+              <span className="title">{modelOf(best.items[0])}</span>
               <span className="meta">{sellerName(best.items[0].seller)}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
             </div>
             <div className="price"><strong>{fmt(best.min)}</strong><span>{perSet ? "jogo de 4" : "por pneu"}</span></div>
@@ -114,7 +111,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCompare((c) => c.includes(g.key) ? c.filter((k) => k !== g.key) : c.length >= 3 ? c : [...c, g.key]); }}>{compare.includes(g.key) ? "✓" : ""}</button>
                   {g.items[0].thumbnail ? <img src={g.items[0].thumbnail} alt="" loading="lazy" /> : <span className="noimg" />}
                   <span className="what">
-                    <span className="brand">{cap(g.brand) || "Pneu"} {g.model}{g.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
+                    <span className="brand">{cap(g.brand) || "Pneu"} {modelOf(g.items[0])}{g.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
                     <span className="meta">{TIER_LABEL[brandTier(g.brand)]} · {g.sellers === 1 ? "1 vendedor" : `${g.sellers} vendedores`}{g.items.some((o) => o.freeShipping) ? " · frete grátis" : ""}</span>
                     <Delta g={g} />
                   </span>
@@ -148,7 +145,7 @@ function SellerRow({ o, fmt }: { o: Offer; fmt: (u: number) => string }) {
     <li>
       <a href={o.url} rel={o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">
         {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" /> : <span className="noimg" />}
-        <span className="what"><span className="brand">{sellerName(o.seller)}</span><span className="title">{o.title}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
+        <span className="what"><span className="brand">{sellerName(o.seller)}</span><span className="title">{modelOf(o)}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
         <span className="price">{unit > 0 ? <><strong>{fmt(unit)}</strong>{o.freeShipping ? <span className="ship">frete grátis</span> : <span className="per">frete à parte</span>}</> : <span className="per">ver preço</span>}</span>
       </a>
     </li>
