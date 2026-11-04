@@ -12,13 +12,22 @@ const cap = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : "");
 const unitOf = (o: Offer) => (o.price > 0 ? o.price / o.quantity : 0);
 const isRemold = (o: Offer) => /remold|recauchut|reform|recap/i.test(o.title);
 const brandSlug = (b: string) => b.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-/** Foto do anúncio com o logo da marca como selo no canto; o selo some se a marca não tem logo cadastrado. */
+/** Lista: o logo da marca, grande e sem caixa, no lugar da foto (a foto do pneu é igual em todas as linhas e não ajuda a escolher);
+ *  se a marca não tem logo, volta para a foto. Destaque (big): foto do anúncio com o logo em faixa na base. */
 function Thumb({ o, big }: { o: Offer; big?: boolean }) {
-  const size = big ? 56 : undefined;
+  const logo = o.brand ? `/logos/${brandSlug(o.brand)}` : null;
+  if (!big) {
+    return (
+      <span className="thumb logo-only">
+        {logo ? <img className="brandimg" src={logo} alt={o.brand} loading="lazy" onError={(e) => { const el = e.currentTarget; el.style.display = "none"; const ph = el.nextElementSibling as HTMLElement | null; if (ph) ph.style.display = ""; }} /> : null}
+        {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" style={logo ? { display: "none" } : undefined} /> : <span className="noimg" style={logo ? { display: "none" } : undefined} />}
+      </span>
+    );
+  }
   return (
     <span className="thumb">
-      {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={size} height={size} /> : <span className="noimg" />}
-      {o.brand ? <img className="blogo" src={`/logos/${brandSlug(o.brand)}`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : null}
+      {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" width={56} height={56} /> : <span className="noimg" />}
+      {logo ? <img className="blogo" src={logo} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : null}
     </span>
   );
 }
