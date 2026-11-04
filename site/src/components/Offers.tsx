@@ -96,7 +96,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
             <div className="price"><strong>{fmt(best.min)}</strong><span>{perSet ? "jogo de 4" : "por pneu"}</span></div>
           </div>
           <a className="go" href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">Ver na loja</a>
-          {best.sellers > 1 ? <details className="fold" style={{ border: 0 }}><summary style={{ padding: "6px 0", fontSize: 13 }}>Outros {best.sellers - 1} vendedores deste pneu</summary><ol className="sellers" style={{ paddingLeft: 0, margin: 0 }}>{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol></details> : null}
+          {best.sellers > 1 ? <details className="more"><summary>Outros {best.sellers - 1} vendedores deste pneu</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol></details> : null}
         </div>
       ) : null}
 
@@ -129,7 +129,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
       {rows.length === 0 ? <p className="muted" style={{ padding: 16 }}>Nenhum anúncio com esse filtro.</p> : null}
       <p className="fine">Preços e frete são do Mercado Livre e podem mudar; atualizamos uma vez por dia. Ganhamos comissão da loja; o seu preço não muda.</p>
 
-      <div className="actionbar">
+      <div className={`actionbar${picked.length >= 2 ? " has-compare" : ""}`}>
         {picked.length >= 2 ? <a className="go dark" href="#ofertas" onClick={(e) => { e.preventDefault(); document.querySelector(".compare")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Comparar {picked.map((g) => cap(g.brand)).join(" × ")}</a>
           : picked.length === 1 ? <span className="go ghost" style={{ flex: 1 }}>Marque mais um para comparar</span>
           : <a className="go dark" href={best?.items[0].url || "#"} rel="sponsored nofollow noopener" target="_blank">Ver a melhor oferta</a>}

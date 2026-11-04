@@ -164,7 +164,13 @@ main .inner > * { min-width: 0; }
 .sellers { list-style: none; margin: 0; padding: 0 0 0 24px; background: var(--bg); }
 .sellers li { border-bottom: 1px solid var(--line); }
 .sellers li:last-child { border-bottom: 0; }
-.sellers a { padding: 10px 14px; }
+.sellers a { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; text-decoration: none; }
+.bestcard .more { display: grid; gap: 8px; }
+.bestcard .more summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.bestcard .more summary::-webkit-details-marker { display: none; }
+.bestcard .more summary::after { content: "+"; font-size: 18px; }
+.bestcard .more[open] summary::after { content: "–"; }
+.bestcard .more .sellers { padding-left: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .sellers .brand { font-weight: 600; font-size: 14px; color: var(--muted); }
 .sellers .title { -webkit-line-clamp: 1; }
 .sellers .price strong { font-size: 20px; }
@@ -177,6 +183,7 @@ main .inner > * { min-width: 0; }
 /* barra de ação fixa */
 .actionbar { position: sticky; bottom: 0; z-index: 4; background: var(--panel); border-top: 1px solid var(--line); margin: 0 calc(-1 * max(18px, env(safe-area-inset-left, 0px))); padding: 10px max(18px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; }
 .actionbar .go { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 18px; padding-inline: 12px; }
+@media (min-width: 761px) { .actionbar:not(.has-compare) { display: none; } .actionbar { position: static; margin: 0; padding: 10px 0 0; border: 0; background: transparent; } }
 .actionbar .ico { display: flex; align-items: center; justify-content: center; width: 50px; border-radius: 10px; border: 1px solid var(--line-strong); color: var(--fg); background: var(--panel); text-decoration: none; cursor: pointer; }
 
 /* comparação lado a lado */
