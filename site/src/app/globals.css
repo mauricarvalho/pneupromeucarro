@@ -750,8 +750,8 @@ main .inner > section:first-child { margin-top: 4px; }
 .tag-price .int { font-size: 1em; letter-spacing: -.01em; }
 .tag-price .cents { font-size: .5em; font-weight: 700; margin-left: .06em; position: relative; top: -.75em; opacity: .9; }
 .tag-price.sm { font-size: 20px; } .tag-price.md { font-size: 26px; } .tag-price.lg { font-size: 36px; } .tag-price.xl { font-size: 44px; }
-.tag-price.accent { background: var(--fg); color: #fff; padding: .12em .3em .1em .25em; border-radius: .18em; }
-.tag-price.accent .cur, .tag-price.accent .cents { opacity: .95; }
+.tag-price.accent { background: var(--fg); color: var(--accent); padding: .12em .3em .1em .25em; border-radius: .18em; }
+.tag-price.accent .cur, .tag-price.accent .cents { opacity: 1; }
 /* CTA com preço dentro do botão */
 .go.with-price { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .go.with-price .tag-price { color: inherit; }
@@ -762,7 +762,7 @@ main .inner > section:first-child { margin-top: 4px; }
 .bestcard .price .tag-price.lg { font-size: 40px; }
 .bestcard .price > span:last-child { margin-top: 4px; }
 @media (max-width: 420px) { .bestcard .price .tag-price.lg { font-size: 32px; } }
-.tag-price.accent, .tag-price.accent span, .bestcard .price .tag-price.accent span { color: #fff !important; }
+.tag-price.accent, .tag-price.accent span, .bestcard .price .tag-price.accent span { color: var(--accent) !important; }
 
 /* ---- Alinhamento de preços em todos os contextos ---- */
 input, textarea, select, button { box-sizing: border-box; }
