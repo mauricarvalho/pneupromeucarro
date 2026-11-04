@@ -1000,3 +1000,11 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 @media (max-width: 420px) { .groups summary { grid-template-columns: 22px 84px minmax(0, 1fr) auto 16px; gap: 10px; padding: 12px; } .bestcard .row { grid-template-columns: 84px minmax(0, 1fr) auto; } }
 .groups summary .price .tag-price.lg { font-size: 34px; } .groups summary .price .per { font-size: 13px; margin-top: 4px; }
 @media (max-width: 420px) { .groups summary .price .tag-price.lg { font-size: 26px; } }
+
+/* melhor oferta: preço com contexto (variação D) */
+.band .from strong.plain { color: #fff; }
+.bestcard .price.ctx { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.bestcard .price.ctx > span { font-size: 12px; color: var(--muted); } .bestcard .price.ctx > span b { color: var(--fg); font-weight: 700; }
+.bestcard .price.ctx .ctx-avg { font-size: 13px; font-weight: 600; } .bestcard .price.ctx .ctx-avg.good { color: var(--good); } .bestcard .price.ctx .ctx-avg.bad { color: var(--bad); }
+.bestcard .price.ctx .spark { width: 120px; height: 28px; margin-top: 2px; }
+@media (max-width: 640px) { .bestcard .row { grid-template-columns: 84px minmax(0, 1fr); } .bestcard .price.ctx { grid-column: 1 / -1; justify-items: start; text-align: left; } }

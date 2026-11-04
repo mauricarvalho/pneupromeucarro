@@ -12,8 +12,6 @@ import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { searchML } from "@/lib/ml";
 import { sizeAvg30, logoVersions } from "@/lib/db";
-import { sizeDaily } from "@/lib/series";
-import PriceChart from "@/components/PriceChart";
 import FromPrice from "@/components/FromPrice";
 import { getSite, fill } from "@/lib/site";
 
@@ -47,7 +45,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
   const s = sizeFromSlug(medida);
   if (!s) notFound();
   const cars = vehiclesUsingSize(medida);
-  const [offers, avg30, site, daily, logoV] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite(), sizeDaily(s.canonical, 30).catch(() => []), logoVersions().catch(() => ({} as Record<string, number>))]);
+  const [offers, avg30, site, logoV] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite(), logoVersions().catch(() => ({} as Record<string, number>))]);
   const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title));
   const priced = (fresh.length ? fresh : offers.filter((o) => o.price > 0)).map((o) => o.price / o.quantity);
   // Mínimo por marca: o topo (client) usa quando a URL tem ?marca=, para o "a partir de" bater com a lista filtrada. A página continua estática.
@@ -77,20 +75,19 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
           <small>{models.length ? `Medida de fábrica do ${models.slice(0, 2).map(([, l]) => `${l[0].marca} ${l[0].modelo}`).join(", ")}${models.length > 2 ? ` e mais ${models.length - 2}` : ""}` : "Medida de pneu"}</small>
           <h1 className="code">{s.canonical}<Link href="/">trocar</Link></h1>
         </div>
-        {min > 0 ? <Suspense fallback={<p className="from"><small>a partir de</small><strong>{brl(min)}</strong></p>}><FromPrice min={min} byBrand={minByBrand} /></Suspense> : null}
+        {min > 0 ? <Suspense fallback={<p className="from"><small>a partir de</small><strong>{brl(min)}</strong></p>}><FromPrice min={min} byBrand={minByBrand} avg={avg30?.avg} days={avg30?.days} n={offers.length} brands={brands} /></Suspense> : null}
       </div></section>
 
-      <section className="readout"><div className="inner readout-grid">
-        {daily.length >= 7 ? <Link href={`/precos?medida=${s.slug}`} className="readout-spark" title="Ver o gráfico de 90 dias"><PriceChart series={daily.map((d) => ({ d: d.d, p: d.med }))} small label={`Mediana de ${s.canonical} nos últimos ${daily.length} dias`} /><span>{daily.length} dias · gráfico →</span></Link> : null}
+      <section className="readout"><div className="inner">
         {offers.length ? (
           <p><b>{offers.length} ofertas{brands ? ` de ${brands} marcas` : ""}</b>, comparadas pelo preço por pneu.{" "}
-            {diff != null ? (diff < -2 ? <>Hoje está <b className="up">{brl(-diff)} abaixo</b> da média dos últimos {avg30!.days} dias: bom momento para comprar.</> : diff > 2 ? <>Hoje está <b className="down">{brl(diff)} acima</b> da média dos últimos {avg30!.days} dias; se puder, vale esperar.</> : <>Hoje está na média dos últimos {avg30!.days} dias.</>) : "Guardamos o preço todo dia; em alguns dias dizemos se vale comprar agora ou esperar."}
+            {diff != null ? (diff < -2 ? <>Hoje está <b className="up">{brl(-diff)} abaixo</b> da média dos últimos {avg30!.days} dias: bom momento para comprar. <Link href={`/precos?medida=${s.slug}`}>gráfico →</Link></> : diff > 2 ? <>Hoje está <b className="down">{brl(diff)} acima</b> da média dos últimos {avg30!.days} dias; se puder, vale esperar.</> : <>Hoje está na média dos últimos {avg30!.days} dias.</>) : "Guardamos o preço todo dia; em alguns dias dizemos se vale comprar agora ou esperar."}
           </p>
         ) : <p>Ainda não temos ofertas desta medida. Buscamos novos anúncios todo dia.</p>}
       </div></section>
 
       <main><div className="inner">
-        <Suspense><Offers offers={offers} size={s.canonical} alerts={alerts} logoV={logoV} /></Suspense>
+        <Suspense><Offers offers={offers} size={s.canonical} alerts={alerts} logoV={logoV} avg30={avg30} /></Suspense>
 
         {alerts ? <div id="alerta"><PriceAlert size={s.canonical} min={min || undefined} /></div> : null}
 

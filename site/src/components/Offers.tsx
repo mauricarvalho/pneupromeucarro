@@ -38,7 +38,7 @@ function groupSeries(items: Offer[]) {
 const cutoff = (days: number) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
 
 /** Comparador da medida: melhor oferta em cartão, demais pneus (marca+modelo) em lista com seleção para o lado a lado. */
-export default function Offers({ offers, size, alerts, logoV = {} }: { offers: Offer[]; size: string; alerts?: boolean; logoV?: Record<string, number> }) {
+export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null }: { offers: Offer[]; size: string; alerts?: boolean; logoV?: Record<string, number>; avg30?: { avg: number; days: number } | null }) {
   const [perSet, setPerSet] = useState(false); // false: por pneu; true: jogo de 4
   const [showFilters, setShowFilters] = useState(false);
   const [sort, setSort] = useState<Sort>("price");
@@ -113,7 +113,12 @@ export default function Offers({ offers, size, alerts, logoV = {} }: { offers: O
               <span className="title">{modelOf(best.items[0])}</span>
               <span className="meta">{sellerName(best.items[0].seller)}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
             </div>
-            <div className="price"><Price v={perSet ? best.min * 4 : best.min} size="lg" accent /><span>{perSet ? "jogo de 4" : "por pneu"}</span></div>
+            <div className="price ctx">
+              <Price v={perSet ? best.min * 4 : best.min} size="lg" accent />
+              <span>{perSet ? <>jogo de 4 · por pneu <b>{brl(best.min)}</b></> : <>por pneu · jogo <b>{brl(best.min * 4)}</b></>}</span>
+              {avg30 && avg30.days >= 3 ? (Math.abs(best.min - avg30.avg) < 2 ? <span className="ctx-avg muted">na média dos últimos {avg30.days} dias</span> : best.min < avg30.avg ? <span className="ctx-avg good">{brl((avg30.avg - best.min) * (perSet ? 4 : 1))} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl((best.min - avg30.avg) * (perSet ? 4 : 1))} acima da média do mês</span>) : null}
+              {best.series.length >= 7 ? <PriceChart series={best.series} small label={`Preço do ${cap(best.brand)} nos últimos ${best.series.length} dias`} /> : null}
+            </div>
           </div>
           <a href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
           {best.items.length > 1 ? <details className="more"><summary>Outros {best.items.length - 1} {best.items.length - 1 === 1 ? "anúncio" : "anúncios"} deste pneu{best.sellers > 1 ? ` (${best.sellers} vendedores)` : ""}</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol></details> : null}
