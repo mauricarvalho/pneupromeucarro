@@ -15,6 +15,7 @@ export async function middleware(req: NextRequest) {
 
   const isAdminPath = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
   if (!isAdminPath) return NextResponse.next();
+  if (req.method === "OPTIONS") return NextResponse.next(); // preflight CORS (extensão/bookmarklet): a rota responde os headers
   if (pathname === "/admin/login" || pathname === "/api/admin/login") return NextResponse.next();
   if (!secret) return new NextResponse("ADMIN_TOKEN não configurado", { status: 503 });
 

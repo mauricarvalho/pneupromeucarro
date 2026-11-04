@@ -11,6 +11,11 @@
   document.body.appendChild(box);
   const status = box.querySelector("#pmc-status"), run = box.querySelector("#pmc-run");
   const say = (t) => { status.textContent = t; };
+  const site = (url, token, method, body) => new Promise((res, rej) => chrome.runtime.sendMessage({ type: "site", url, token, method, body }, (r) => {
+    if (chrome.runtime.lastError) return rej(new Error(chrome.runtime.lastError.message));
+    if (!r || !r.ok) return rej(new Error(r?.error || `site respondeu ${r?.status} (token errado ou endereço errado?)`));
+    res(r.json);
+  }));
 
   async function cfg(force) {
     const s = await chrome.storage.sync.get(["site", "token"]);
@@ -24,19 +29,19 @@
   box.querySelector("#pmc-cfg").onclick = () => cfg(true);
 
   run.onclick = async () => {
-    const { site, token } = await cfg(false);
-    if (!site || !token) return say("Configure o endereço e o token (⚙).");
+    const { site: siteUrl, token } = await cfg(false);
+    if (!siteUrl || !token) return say("Configure o endereço e o token (⚙).");
     run.disabled = true; run.textContent = "Gerando…";
     const tag = (document.querySelector("select,input[name=tag]") || {}).value || "cama8244823";
     let ok = 0, rej = 0, lotes = 0, remaining = null;
     try {
       for (;;) {
-        const b = await fetch(`${site}/api/admin/next-batch?n=30`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => { if (!r.ok) throw new Error(`site ${r.status}`); return r.json(); });
+        const b = await site(`${siteUrl}/api/admin/next-batch?n=30`, token, "GET");
         remaining = b.remaining;
         if (!b.items || !b.items.length) break;
         say(`Lote ${lotes + 1}: ${b.items.length} anúncios (${remaining} na fila)…`);
         const r = await fetch("/affiliate-program/api/v2/affiliates/createLink", { method: "POST", credentials: "include", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ urls: b.items.map((i) => i.url), tag }) }).then((r) => { if (r.status === 401 || r.status === 403) throw new Error("sessão do Mercado Afiliados expirada: faça login e clique de novo"); return r.json(); });
-        const g = await fetch(`${site}/api/admin/import`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ result: r, batchIds: b.items.map((i) => i.id) }) }).then((r) => r.json());
+        const g = await site(`${siteUrl}/api/admin/import`, token, "POST", { result: r, batchIds: b.items.map((i) => i.id) });
         ok += g.imported || 0; rej += g.rejected || 0; lotes++;
         say(`${lotes} lotes · ${ok} links gravados · ${rej} fora do programa`);
         if (g.parsed === 0) { say("O gerador respondeu num formato inesperado; parei. Avise o suporte do site."); break; }
