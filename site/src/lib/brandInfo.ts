@@ -28,15 +28,15 @@ export const BRAND_INFO: Record<string, { country: string; group?: string; since
   LANDSAIL: { country: "China", group: "Sentury Tire", note: "mesma fábrica da Delinte" },
   DELINTE: { country: "China", group: "Sentury Tire", note: "fábrica na Tailândia; marca de entrada muito presente no Mercado Livre" },
   DOUBLESTAR: { country: "China", note: "controladora da Kumho" },
-  XBRI: { country: "China (marca brasileira)", note: "marca da importadora brasileira Sotrauto, produzida na Ásia; foco em preço" },
-  ITARO: { country: "China (marca brasileira)", note: "marca de importador brasileiro; linha de entrada" },
-  SPEEDMAX: { country: "China (marca brasileira)", note: "marca de importador brasileiro" },
+  XBRI: { country: "China (marca brasileira)", group: "Sunset Tires Corporation (capital brasileiro)", note: "produzida em fábricas terceiras na China, Vietnã, Tailândia e Camboja; fábrica própria em Ponta Grossa (PR) prevista para 2026–2027" },
+  ITARO: { country: "China (marca brasileira)", group: "PneuStore / CantuStore", note: "marca própria da PneuStore, produzida na Ásia (China, Tailândia); vendida com exclusividade pela loja" },
+  SPEEDMAX: { country: "Vietnã (marca brasileira)", group: "CantuStore", note: "marca própria do grupo CantuStore, fabricada pela Danang Rubber (Vietnã)" }, SUNSET: { country: "China (marca brasileira)", group: "Sunset Tires Corporation", note: "mesmo grupo da Xbri; produção na Ásia" },
   APLUS: { country: "China", note: "linha de entrada" }, SUNFULL: { country: "China", note: "linha de entrada" }, HIFLY: { country: "China", group: "Unicorn Tire", note: "linha de entrada" },
   ROADX: { country: "China", group: "Sailun", note: "marca do grupo Sailun" }, AUSTONE: { country: "China", group: "Shandong Wanda Boto", note: "linha de entrada" },
   BARUM: { country: "República Tcheca", group: "Continental", note: "marca de entrada do grupo Continental" }, SEIBERLING: { country: "Estados Unidos", group: "Bridgestone", note: "marca de entrada do grupo Bridgestone no Brasil" },
   FORMULA: { country: "Itália", group: "Pirelli", note: "marca de entrada da Pirelli" },
   PRINX: { country: "China", group: "Prinx Chengshan", note: "marca do grupo Chengshan, fábrica na Tailândia" }, CHENGSHAN: { country: "China", group: "Prinx Chengshan", note: "linha de entrada" },
-  MAXZEZ: { country: "China", note: "linha de entrada" }, BRANSALES: { country: "China", note: "linha de entrada" }, SUNSET: { country: "China", note: "linha de entrada" }, ROVELO: { country: "China", group: "Sailun", note: "marca do grupo Sailun" },
+  MAXZEZ: { country: "China", note: "linha de entrada" }, BRANSALES: { country: "China", note: "linha de entrada" }, ROVELO: { country: "China", group: "Sailun", note: "marca do grupo Sailun" },
   "GOLDEN CROWN": { country: "China", note: "linha de entrada" }, ROADKING: { country: "China", note: "linha de entrada" }, BLACKARROW: { country: "China", note: "linha de entrada" }, DURABLE: { country: "China", note: "linha de entrada" },
   SUNWIDE: { country: "China", note: "linha de entrada" }, IRONHEAD: { country: "China", note: "linha de entrada" }, "VENOM POWER": { country: "China", note: "linha de entrada" }, GALLANT: { country: "China", note: "linha de entrada" }, MILEKING: { country: "China", note: "linha de entrada" },
   "JK TYRE": { country: "Índia", since: 1974, note: "maior fabricante indiana; importado" }, LAUFENN: { country: "Coreia do Sul", group: "Hankook", note: "marca de entrada da Hankook" }, RADAR: { country: "Singapura", group: "Omni United", note: "linha de valor" },
@@ -48,7 +48,7 @@ export const BRAND_INFO: Record<string, { country: string; group?: string; since
   COMPASAL: { country: "China", note: "linha de entrada" }, DELMAX: { country: "China", note: "linha de entrada" }, MILEVER: { country: "China", note: "linha de entrada" }, JOYROAD: { country: "China", note: "linha de entrada" }, CACHLAND: { country: "China", note: "linha de entrada" },
 };
 /** Bandeira (emoji) por país de origem. "China (marca brasileira)" mostra as duas. */
-const FLAG: Record<string, string> = { "Itália": "🇮🇹", "Estados Unidos": "🇺🇸", "Japão": "🇯🇵", "França": "🇫🇷", "Alemanha": "🇩🇪", "Reino Unido": "🇬🇧", "Coreia do Sul": "🇰🇷", "Taiwan": "🇹🇼", "China": "🇨🇳", "Singapura": "🇸🇬", "Índia": "🇮🇳", "República Tcheca": "🇨🇿", "Brasil": "🇧🇷" };
+const FLAG: Record<string, string> = { "Vietnã": "🇻🇳", "Itália": "🇮🇹", "Estados Unidos": "🇺🇸", "Japão": "🇯🇵", "França": "🇫🇷", "Alemanha": "🇩🇪", "Reino Unido": "🇬🇧", "Coreia do Sul": "🇰🇷", "Taiwan": "🇹🇼", "China": "🇨🇳", "Singapura": "🇸🇬", "Índia": "🇮🇳", "República Tcheca": "🇨🇿", "Brasil": "🇧🇷" };
 export function brandFlag(brand: string): { flag: string; country: string } | null {
   const i = BRAND_INFO[brand.toUpperCase()]; if (!i) return null;
   const base = i.country.replace(/ \(.*\)$/, ""); const br = /brasileira/.test(i.country);
