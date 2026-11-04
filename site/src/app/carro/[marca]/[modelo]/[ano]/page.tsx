@@ -95,7 +95,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
             {minis.length ? <div className="minis">{minis.map(([b, u]) => <Link key={b} href={`/pneu/${main.slug}?marca=${b.toLowerCase().replace(/\s+/g, "-")}`}><small>{cap(b)}</small><Price v={u} size="sm" /></Link>)}</div> : null}
           </>
         ) : (
-          <div className="offers-empty"><h2>Ofertas de {main.canonical}</h2><p>Ainda não temos anúncios desta medida; buscamos novos todo dia. <Link href={`/pneu/${main.slug}`}>Ver a página da medida</Link>.</p></div>
+          <div className="offers-empty"><h2>Ofertas de {main.canonical}</h2><p>Medida nova no site: os anúncios desta medida entram na próxima atualização (hoje à noite ou amanhã cedo). <Link href={`/pneu/${main.slug}`}>Ver a página da medida</Link>.</p></div>
         )}
 
         <details className="fold" open={sizes.length > 1}>

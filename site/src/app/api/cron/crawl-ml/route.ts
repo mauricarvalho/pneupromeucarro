@@ -2,7 +2,7 @@ import { crawlML, type CrawlStats } from "@/lib/ml";
 import { crawlLomadee, getLomadeeConfig } from "@/lib/lomadee";
 import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
-import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings } from "@/lib/db";
+import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings, minPriceBySize } from "@/lib/db";
 import { sendEmail, dealHtml } from "@/lib/email";
 
 const SITE = process.env.SITE_URL || "https://pneupromeucarro.com.br";
@@ -21,7 +21,12 @@ export async function GET(req: Request) {
   // Rodízio com orçamento de tempo: começa de onde a última execução parou e avança até ~40 s; com 2 crons/dia todas as medidas
   // são revisitadas a cada 1–2 dias (anúncios só expiram após 7 dias sem serem vistos).
   const cursor = Number((await getSettings(["site_crawl_cursor"]).catch(() => ({} as Record<string, string>))).site_crawl_cursor || 0) % allS.length;
-  const sizes = [...allS.slice(cursor), ...allS.slice(0, cursor)];
+  // Medidas sem nenhum anúncio (recém-adicionadas à base) vão na frente, fora do rodízio; ?only=new limita a elas (botão do admin).
+  const have = await minPriceBySize().catch(() => ({} as Record<string, { n: number }>));
+  const fresh = allS.filter((s) => !have[s.canonical]);
+  const onlyNew = new URL(req.url).searchParams.get("only") === "new";
+  const rot = [...allS.slice(cursor), ...allS.slice(0, cursor)].filter((s) => have[s.canonical]);
+  const sizes = onlyNew ? fresh : [...fresh, ...rot];
   const results: Record<string, CrawlStats | string> = {};
   let done = 0;
   const budgetMs = (Number(process.env.CRAWL_BUDGET_SEC) || 40) * 1000;
@@ -31,7 +36,7 @@ export async function GET(req: Request) {
     }));
     done = Math.min(sizes.length, i + 5);
   }
-  await setSettings({ site_crawl_cursor: String((cursor + done) % allS.length) }).catch(() => {});
+  if (!onlyNew) await setSettings({ site_crawl_cursor: String((cursor + Math.max(0, done - fresh.length)) % allS.length) }).catch(() => {});
   // Lomadee (PneuStore e outras lojas): só quando configurado; erros não derrubam o crawl do ML.
   const lm: Record<string, unknown> = {};
   const lmCfg = await getLomadeeConfig();

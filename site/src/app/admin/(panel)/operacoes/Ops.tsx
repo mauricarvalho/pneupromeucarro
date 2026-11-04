@@ -11,7 +11,8 @@ export default function Ops() {
   }
   return (
     <div className="adm-ops">
-      <div className="adm-op"><div><h2>Buscar anúncios agora</h2><p className="muted">Varre as 50 medidas no Mercado Livre (até 1 min), grava preços e histórico, limpa anúncios velhos e dispara alertas. Roda sozinho todo dia às 06:00.</p></div><button className="go" onClick={() => run("crawl", "/api/cron/crawl-ml", "GET")}>Executar</button><span className="muted">{msg.crawl}</span></div>
+      <div className="adm-op"><div><h2>Buscar anúncios agora</h2><p className="muted">Varre as medidas da base no Mercado Livre em rodízio (até ~40 s por execução; medidas sem anúncio vão primeiro), grava preços e histórico, limpa anúncios velhos e dispara alertas. Roda sozinho às 06:00 e às 18:00.</p></div><button className="go" onClick={() => run("crawl", "/api/cron/crawl-ml", "GET")}>Executar</button><span className="muted">{msg.crawl}</span></div>
+      <div className="adm-op"><div><h2>Só medidas novas</h2><p className="muted">Busca anúncios apenas das medidas que ainda não têm nenhum (ex.: carros recém-adicionados). Execute algumas vezes até zerar.</p></div><button className="go dark" onClick={() => run("crawlNew", "/api/cron/crawl-ml?only=new", "GET")}>Executar</button><span className="muted">{msg.crawlNew}</span></div>
       <div className="adm-op"><div><h2>Regenerar páginas</h2><p className="muted">Reconstrói home, medidas, carros e marcas com os dados atuais, sem redeploy. Use depois de um crawl ou de mudar configurações.</p></div><button className="go" onClick={() => run("reval", "/api/admin/revalidate")}>Regenerar</button><span className="muted">{msg.reval}</span></div>
     </div>
   );
