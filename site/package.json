@@ -6,8 +6,9 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "test": "tsx scripts/test-tirecalc.ts",
-    "prebuild": "tsx scripts/test-tirecalc.ts"
+    "test": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts",
+    "prebuild": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
