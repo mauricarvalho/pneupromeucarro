@@ -62,6 +62,38 @@ async function fromClearbit(domain: string): Promise<Found | null> {
   return buf.length > MAX ? null : { buf, mime: "image/png", source: `Clearbit: ${domain}` };
 }
 
+export type Candidate = { url: string; source: string; label: string };
+const ALLOWED_HOSTS = ["commons.wikimedia.org", "upload.wikimedia.org", "cdn.brandfetch.io", "logo.clearbit.com"];
+export const allowedLogoUrl = (u: string) => { try { return ALLOWED_HOSTS.includes(new URL(u).hostname); } catch { return false; } };
+
+/** Lista candidatos (sem baixar): até 8 do Commons + Brandfetch (se houver chave) + Clearbit. `q` sobrescreve a busca. */
+export async function findCandidates(slug: string, brandfetchId = "", q = ""): Promise<Candidate[]> {
+  const s = LOGO_SOURCES[slug] || { domain: `${slug}.com`, q: `${slug} tire logo` };
+  const out: Candidate[] = [];
+  try {
+    const u = new URL("https://commons.wikimedia.org/w/api.php");
+    u.search = new URLSearchParams({ action: "query", list: "search", srnamespace: "6", srsearch: q || s.q, srlimit: "30", format: "json" }).toString();
+    const j = (await (await get(u.toString())).json()) as { query?: { search?: { title: string }[] } };
+    const hits = (j.query?.search || []).map((x) => x.title).filter((t) => /\.(svg|png|webp|jpe?g)$/i.test(t) && (q || /logo/i.test(t)));
+    hits.sort((a, b) => (/\.svg$/i.test(b) ? 1 : 0) - (/\.svg$/i.test(a) ? 1 : 0) || a.length - b.length);
+    for (const t of hits.slice(0, 8)) { const file = t.replace(/^File:/, ""); out.push({ url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`, source: "Wikimedia Commons", label: file }); }
+  } catch {}
+  if (brandfetchId) out.push({ url: `https://cdn.brandfetch.io/${s.domain}/w/512/h/256/logo?c=${brandfetchId}`, source: "Brandfetch", label: s.domain });
+  out.push({ url: `https://logo.clearbit.com/${s.domain}?size=512&format=png`, source: "Clearbit (ícone)", label: s.domain });
+  return out;
+}
+
+/** Baixa uma URL candidata (só hosts conhecidos). */
+export async function fetchLogoUrl(url: string): Promise<Found> {
+  if (!allowedLogoUrl(url)) throw new Error("origem não permitida");
+  const r = await get(url);
+  const mime = (r.headers.get("content-type") || "").split(";")[0];
+  if (!extOk(mime)) throw new Error(`tipo ${mime || "desconhecido"}`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > 4_000_000) throw new Error("arquivo acima de 4 MB");
+  return { buf, mime, source: url };
+}
+
 /** Tenta as fontes em ordem; devolve null se nenhuma tiver um arquivo utilizável. */
 export async function findLogo(slug: string, brandfetchId = ""): Promise<Found | null> {
   const s = LOGO_SOURCES[slug] || { domain: `${slug}.com`, q: `${slug} tire logo` };

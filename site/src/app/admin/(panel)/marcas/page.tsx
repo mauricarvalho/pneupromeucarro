@@ -11,7 +11,7 @@ export default async function Marcas() {
   return (
     <>
       <h1>Marcas e logos</h1>
-      <p className="muted">{brands.length} marcas com anúncio em 2+ medidas. Suba o logo (PNG/SVG/WebP, até 300 KB, fundo transparente ou branco); sem logo o site usa a foto de um pneu da marca e o nome em texto.</p>
+      <p className="muted">{brands.length} marcas com anúncio em 2+ medidas. Clique em <b>Buscar logo</b> para ver candidatos (Commons, Brandfetch, Clearbit) já no padrão do site e escolher; ou suba um arquivo. Tudo é normalizado para 600×240 PNG transparente, com bordas recortadas. Sem logo o site usa a foto de um pneu da marca e o nome em texto.</p>
       <AutoLogos slugs={brands.map((b) => b.slug)} missing={brands.filter((b) => !logos.has(b.slug)).map((b) => b.slug)} />
       <details className="fold" style={{ marginBottom: 12 }}>
         <summary>Chave do Brandfetch (opcional, melhora a cobertura das marcas pequenas)</summary>
