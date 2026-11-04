@@ -896,3 +896,8 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .bl-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; } .bl-head b { font-size: 15px; } .bl-head .muted { font-size: 12px; } .bl-head em { font-style: normal; font-weight: 600; color: var(--fg); }
 .bl-actions { display: grid; gap: 6px; justify-items: end; white-space: nowrap; }
 @media (max-width: 640px) { .bl-row { grid-template-columns: 28px 1fr; } .bl-actions { grid-column: 2; justify-items: start; grid-auto-flow: column; } }
+
+/* filtros ativos visíveis (evita "preço do topo ≠ melhor oferta" sem explicação) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
+.chip { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.chip b { font-weight: 400; opacity: .8; }

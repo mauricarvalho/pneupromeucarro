@@ -73,6 +73,15 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
         </div>
         <button type="button" className="fbtn" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>Filtros{nFilters ? <span className="n">{nFilters}</span> : null}</button>
       </div>
+      {nFilters ? (
+        <div className="chips" aria-label="Filtros ativos">
+          <span className="muted">Mostrando:</span>
+          {brand ? <button type="button" className="chip" onClick={() => setBrand("")}>só {cap(brand)} <b>×</b></button> : null}
+          {freeOnly ? <button type="button" className="chip" onClick={() => setFreeOnly(false)}>frete grátis <b>×</b></button> : null}
+          {newOnly && offers.some(isRemold) ? <button type="button" className="chip" onClick={() => setNewOnly(false)}>só pneu novo <b>×</b></button> : null}
+          {brand || freeOnly ? <span className="muted">· o "a partir de" do topo considera todas as marcas</span> : null}
+        </div>
+      ) : null}
       {showFilters ? (
         <div className="filters" style={{ marginTop: 10 }}>
           <label><span>Ordenar</span><select value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="price">menor preço</option><option value="sold">mais vendidos</option><option value="brand">marca</option></select></label>
@@ -86,7 +95,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
 
       {best ? (
         <div className="bestcard" style={{ marginTop: 12 }}>
-          <div className="bh"><span className="lbl">Melhor oferta hoje</span><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Delta g={best} /><button type="button" className={`cmp-pill${compare.includes(best.key) ? " on" : ""}`} aria-pressed={compare.includes(best.key)} onClick={() => setCompare((c) => c.includes(best.key) ? c.filter((k) => k !== best.key) : c.length >= 3 ? c : [...c, best.key])}>{compare.includes(best.key) ? "✓ na comparação" : "+ comparar"}</button></span></div>
+          <div className="bh"><span className="lbl">Melhor oferta {brand ? `${cap(brand)} ` : ""}hoje</span><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Delta g={best} /><button type="button" className={`cmp-pill${compare.includes(best.key) ? " on" : ""}`} aria-pressed={compare.includes(best.key)} onClick={() => setCompare((c) => c.includes(best.key) ? c.filter((k) => k !== best.key) : c.length >= 3 ? c : [...c, best.key])}>{compare.includes(best.key) ? "✓ na comparação" : "+ comparar"}</button></span></div>
           <div className="row">
             {best.items[0].thumbnail ? <img src={best.items[0].thumbnail} alt="" /> : <span className="noimg" />}
             <div className="what">
