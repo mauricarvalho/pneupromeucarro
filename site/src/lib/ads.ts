@@ -3,7 +3,8 @@
 import { getSettings, setSettings } from "./db";
 import type { buildCampaign } from "./campaign";
 
-const API = "https://googleads.googleapis.com/v21";
+// Versões maiores vivem ~1 ano (v25: jul/2026 → ago/2027). Troque por env sem redeploy de código.
+const API = `https://googleads.googleapis.com/${process.env.ADS_API_VERSION || "v25"}`;
 const GEO_BRAZIL = "geoTargetConstants/2076";
 const LANG_PT = "languageConstants/1014";
 
