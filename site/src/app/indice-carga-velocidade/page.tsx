@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 import ServiceIndex from "@/components/ServiceIndex";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "Índice de carga e velocidade do pneu: tabela e consulta (88H, 91V, 104T)",
-  description: "Consulte o que significa o código depois da medida do pneu: índice de carga em kg por pneu e símbolo de velocidade em km/h. Tabela completa e regra para trocar.",
-  alternates: { canonical: "./" },
-};
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("indice-carga-velocidade"); }
 
 export default function Indice() {
   const ld = [

@@ -45,3 +45,34 @@ export async function getSite(): Promise<SiteConfig> {
   cache = { at: Date.now(), cfg };
   return cfg;
 }
+
+/** Título/descrição das páginas fixas (admin → SEO → Páginas). Chave = slug. */
+export const PAGE_META_DEFAULT: Record<string, { title: string; description: string }> = {
+  "pneu": { title: "Todas as medidas de pneu", description: "Lista de medidas de pneu de carros vendidos no Brasil, por aro, com os veículos que usam cada uma e o menor preço por pneu." },
+  "marcas": { title: "Marcas de pneu: compare preços entre marcas", description: "Quanto cada marca custa em relação ao mercado, medida a medida. Compare até 3 marcas lado a lado." },
+  "ferramentas": { title: "Ferramentas de pneu: calculadora de medidas, trocar aro, DOT, índice de carga, pressão e conversor de polegadas", description: "Utilitários gratuitos: compare medidas de pneu, descubra a idade pelo DOT, consulte índice de carga e velocidade, pressão certa e custo por km." },
+  "calculadora": { title: "Calculadora de pneus: compare medidas, diâmetro, velocímetro e equivalentes", description: "Compare duas medidas de pneu: diferença de diâmetro e circunferência, rotações por km, velocidade real no velocímetro, tala recomendada e lista de medidas equivalentes dentro de ±3%." },
+  "idade-do-pneu": { title: "Idade do pneu pelo DOT: descubra a semana e o ano de fabricação", description: "Digite os 4 últimos dígitos do código DOT e veja quando o pneu foi fabricado, quantos anos tem e se ainda é seguro usar. Regra dos 5, 8 e 10 anos explicada." },
+  "indice-carga-velocidade": { title: "Índice de carga e velocidade do pneu: tabela e consulta (88H, 91V, 104T)", description: "Consulte o que significa o código depois da medida do pneu: índice de carga em kg por pneu e símbolo de velocidade em km/h. Tabela completa e regra para trocar." },
+  "conversor-polegadas": { title: "Conversor de medida de pneu: polegadas (31x10.5 R15) para métrico (265/75 R15) e vice-versa", description: "Converta medidas de pneu de picape e 4x4 em polegadas (ex.: 31x10.50R15, 33x12.5R15) para o padrão métrico e o contrário, com a conta explicada e a diferença de diâmetro." },
+  "pressao-dos-pneus": { title: "Pressão dos pneus: onde ver a calibragem certa, quanto colocar com carga e conversor psi/bar", description: "Como achar a pressão recomendada do seu carro (etiqueta da porta), quanto aumentar com carga ou viagem, por que o pneu quente marca mais, e conversor psi, bar e kPa." },
+  "rodizio-alinhamento-balanceamento": { title: "Rodízio, alinhamento e balanceamento: quando fazer, como fazer e quanto custa", description: "Intervalos de rodízio por tipo de tração, esquema de troca (cruzado ou em linha), sinais de desalinhamento e desbalanceamento, e o que cobrar na oficina." },
+  "sobre": { title: "Como funciona", description: "Como o site encontra a medida de pneu do seu carro e como compara pneus além do preço." },
+  "como-ganhamos-dinheiro": { title: "Como ganhamos dinheiro", description: "Transparência: o site é gratuito e remunerado por comissões de afiliado quando você compra em lojas parceiras." },
+};
+export const TPL_EXTRA_DEFAULT: Record<string, string> = {
+  trocar_title: "Trocar {medida} por aro {aro1} ou {aro2}: medidas equivalentes",
+  trocar_desc: "Quais pneus substituem {medida} mantendo o diâmetro (±3%): opções em aro {aro}, {aro1} e {aro2}, com diferença no velocímetro e tala recomendada.",
+};
+const pageKey = (slug: string) => `seo_page_${slug.replace(/[^a-z0-9]+/g, "_")}`;
+/** Metadados de uma página fixa, com override do admin. */
+export async function pageMeta(slug: string): Promise<{ title: string; description: string; alternates: { canonical: string } }> {
+  const d = PAGE_META_DEFAULT[slug] || { title: slug, description: "" };
+  const s = await getSettings([`${pageKey(slug)}_title`, `${pageKey(slug)}_desc`]).catch(() => ({} as Record<string, string>));
+  return { title: s[`${pageKey(slug)}_title`] || d.title, description: s[`${pageKey(slug)}_desc`] || d.description, alternates: { canonical: "./" } };
+}
+export const pageMetaKeys = (slug: string) => ({ title: `${pageKey(slug)}_title`, desc: `${pageKey(slug)}_desc` });
+export async function extraTpl(): Promise<Record<string, string>> {
+  const s = await getSettings(Object.keys(TPL_EXTRA_DEFAULT).map((k) => `seo_tpl_${k}`)).catch(() => ({} as Record<string, string>));
+  return Object.fromEntries(Object.entries(TPL_EXTRA_DEFAULT).map(([k, d]) => [k, s[`seo_tpl_${k}`] || d]));
+}

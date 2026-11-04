@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "Ferramentas de pneu: calculadora de medidas, trocar aro, DOT, índice de carga, pressão e conversor de polegadas",
-  description: "Utilitários gratuitos: compare medidas de pneu, descubra a idade pelo DOT, consulte índice de carga e velocidade e calcule o custo por km.",
-  alternates: { canonical: "./" },
-};
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("ferramentas"); }
 
 const TOOLS = [
   { href: "/calculadora", t: "Calculadora de medidas", d: "Compare duas medidas: diâmetro, velocímetro, rotações por km, tala e equivalentes dentro de ±3%." },

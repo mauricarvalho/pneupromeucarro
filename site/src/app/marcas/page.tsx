@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import { brandSummaries } from "@/lib/brands";
 import BrandCompare from "@/components/BrandCompare";
 import { Suspense } from "react";
 
 export const revalidate = 86400;
-export const metadata: Metadata = { title: "Marcas de pneu: compare preços entre marcas", description: "Quanto cada marca custa em relação ao mercado, medida a medida. Compare até 3 marcas lado a lado." };
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("marcas"); }
 
 export default async function BrandsPage() {
   const brands = await brandSummaries();

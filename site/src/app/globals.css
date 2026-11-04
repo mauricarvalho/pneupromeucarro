@@ -548,3 +548,30 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
   .anom-what { grid-area: what; } .anom-price { grid-area: price; } .anom-diag { grid-area: diag; } .anom-act { grid-area: act; flex-wrap: wrap; }
   .anom-what a { white-space: normal; }
 }
+
+/* ---- Página da marca: modelos expansíveis ---- */
+.mrow { border-bottom: 1px solid var(--line); }
+.mrow:last-child { border-bottom: 0; }
+.mrow summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; }
+.mrow summary::-webkit-details-marker { display: none; }
+.mrow summary::after { content: "+"; color: var(--muted); font-size: 18px; margin-left: 4px; }
+.mrow[open] summary::after { content: "–"; }
+.mrow summary:hover { background: var(--bg); }
+.msizes { list-style: none; margin: 0; padding: 4px 14px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.msizes a { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; background: var(--bg); font-size: 13px; }
+.msizes a:hover { border-color: var(--fg); }
+.msizes b { font-family: var(--display); font-size: 16px; }
+
+/* ---- Tiles de marca: identidade própria (logo centrado em painel cinza, nome sempre presente) ---- */
+.btile { grid-template-rows: 96px 22px auto; gap: 6px; padding: 8px 8px 12px; }
+.bimg { background: var(--bg); border-radius: 8px; padding: 8px; }
+.bimg img { max-height: 76px; }
+.bname { font-size: 15px; letter-spacing: .02em; text-align: center; align-self: center; }
+.bname:empty::before { content: ""; }
+.bmeta { text-align: center; }
+@media (min-width: 1000px) { .btile { grid-template-rows: 110px 22px auto; } .bimg img { max-height: 88px; } }
+
+/* ---- Alinhamentos ---- */
+.tools li { display: grid; }
+.tools a { height: 100%; align-content: start; }
+@media (min-width: 761px) { .brow .price { min-width: 320px; justify-content: flex-end; } }

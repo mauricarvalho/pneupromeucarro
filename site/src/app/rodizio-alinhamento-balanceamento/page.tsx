@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "Rodízio, alinhamento e balanceamento: quando fazer, como fazer e quanto custa",
-  description: "Intervalos de rodízio por tipo de tração, esquema de troca (cruzado ou em linha), sinais de desalinhamento e desbalanceamento, e o que cobrar na oficina.",
-  alternates: { canonical: "./" },
-};
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("rodizio-alinhamento-balanceamento"); }
 
 export default function Rodizio() {
   const ld = [

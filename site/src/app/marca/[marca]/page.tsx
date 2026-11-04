@@ -32,13 +32,13 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
   if (!b) notFound();
   const items = await mlItemsByBrand(b.brand);
   // Modelos da marca pelo dicionário; faixa de preço e medidas em que aparece.
-  const models = new Map<string, { name: string; known: boolean; min: number; max: number; sizes: Set<string> }>();
+  const models = new Map<string, { name: string; known: boolean; min: number; max: number; sizes: Map<string, number> }>();
   for (const it of items) {
     const cm = canonicalModel(b.brand, it.title);
     const key = cm.model.toLowerCase();
     const u = Number(it.price) / it.quantity;
-    const m = models.get(key) || { name: cm.model, known: cm.known, min: u, max: u, sizes: new Set<string>() };
-    m.min = Math.min(m.min, u); m.max = Math.max(m.max, u); m.sizes.add(it.size);
+    const m = models.get(key) || { name: cm.model, known: cm.known, min: u, max: u, sizes: new Map<string, number>() };
+    m.min = Math.min(m.min, u); m.max = Math.max(m.max, u); m.sizes.set(it.size, Math.min(m.sizes.get(it.size) ?? Infinity, u));
     models.set(key, m);
   }
   const idx = b.index;
@@ -73,11 +73,15 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
         {models.size ? (
           <section>
             <div className="sec-head"><h2>Modelos {b.label}</h2><span className="hint">do mais barato</span></div>
-            <ul className="olist" style={{ marginTop: 6 }}>
+            <p className="muted" style={{ margin: "4px 0 0" }}>Clique no modelo para ver o menor preço em cada medida.</p>
+            <div className="olist mlist" style={{ marginTop: 6 }}>
               {[...models.values()].sort((a, c) => a.min - c.min).slice(0, 30).map((m) => (
-                <li key={m.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 14px", gap: 10 }}><span><b>{m.name}</b>{m.known ? null : <em className="tag" style={{ color: "var(--muted)" }}>a confirmar</em>}<span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></li>
+                <details key={m.name} className="mrow">
+                  <summary><span><b>{m.name}</b>{m.known ? null : <em className="tag" style={{ color: "var(--muted)" }}>a confirmar</em>}<span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></summary>
+                  <ul className="msizes">{[...m.sizes.entries()].sort((x, y) => x[1] - y[1]).map(([size, min]) => <li key={size}><Link href={`/pneu/${slugOfSize(size)}?marca=${b.slug}`}><span className="code small">{size}</span><b>{brl(min)}</b><span className="muted">ver ofertas →</span></Link></li>)}</ul>
+                </details>
               ))}
-            </ul>
+            </div>
           </section>
         ) : null}
 

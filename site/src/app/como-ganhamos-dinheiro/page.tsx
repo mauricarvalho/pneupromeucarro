@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "Como ganhamos dinheiro", description: "Transparência: o site é gratuito e remunerado por comissões de afiliado quando você compra em lojas parceiras." };
+import { pageMeta } from "@/lib/site";
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("como-ganhamos-dinheiro"); }
 
 export default function Page() {
   return (

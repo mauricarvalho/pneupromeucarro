@@ -2,15 +2,22 @@ import Link from "next/link";
 import { getSettings, minPriceBySize } from "@/lib/db";
 import { allSizes, allVehiclePages } from "@/lib/vehicles";
 import { brandSummaries } from "@/lib/brands";
-import { getSite, TPL_DEFAULT, fill } from "@/lib/site";
+import { getSite, TPL_DEFAULT, TPL_EXTRA_DEFAULT, PAGE_META_DEFAULT, pageMetaKeys, fill } from "@/lib/site";
 import { getGoogleConfig, gscReport } from "@/lib/google";
 import SettingsForm from "../SettingsForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function Seo() {
-  const keys = ["site_url", "seo_title", "seo_description", "seo_noindex_min", "seo_home_h1", "seo_sameas", "seo_twitter", "seo_og_image", "seo_logo", "seo_robots_extra", ...Object.keys(TPL_DEFAULT).map((k) => `seo_tpl_${k}`)];
-  const [v, site, prices, brands, g] = await Promise.all([getSettings(keys), getSite(), minPriceBySize().catch(() => ({} as Record<string, { price: number; n: number }>)), brandSummaries().catch(() => []), getGoogleConfig()]);
+  const pageKeys = Object.keys(PAGE_META_DEFAULT).flatMap((slug) => [pageMetaKeys(slug).title, pageMetaKeys(slug).desc]);
+  const keys = ["site_url", "seo_title", "seo_description", "seo_noindex_min", "seo_home_h1", "seo_sameas", "seo_twitter", "seo_og_image", "seo_logo", "seo_robots_extra", ...Object.keys(TPL_DEFAULT).map((k) => `seo_tpl_${k}`), ...Object.keys(TPL_EXTRA_DEFAULT).map((k) => `seo_tpl_${k}`), ...pageKeys];
+  const [saved, site, prices, brands, g] = await Promise.all([getSettings(keys), getSite(), minPriceBySize().catch(() => ({} as Record<string, { price: number; n: number }>)), brandSummaries().catch(() => []), getGoogleConfig()]);
+  // Tudo já aparece preenchido com o padrão em uso; ao salvar, vira configuração explícita.
+  const defaults: Record<string, string> = { site_url: site.url, seo_title: site.title, seo_description: site.description, seo_noindex_min: String(site.noindexMin), seo_home_h1: site.homeH1, seo_og_image: site.ogImage, seo_logo: site.logo };
+  for (const [k, d] of Object.entries(TPL_DEFAULT)) defaults[`seo_tpl_${k}`] = d;
+  for (const [k, d] of Object.entries(TPL_EXTRA_DEFAULT)) defaults[`seo_tpl_${k}`] = d;
+  for (const [slug, d] of Object.entries(PAGE_META_DEFAULT)) { defaults[pageMetaKeys(slug).title] = d.title; defaults[pageMetaKeys(slug).desc] = d.description; }
+  const v: Record<string, string> = { ...defaults, ...Object.fromEntries(Object.entries(saved).filter(([, x]) => x)) };
   const sizes = allSizes();
   const thin = sizes.filter((s) => (prices[s.canonical]?.n || 0) < site.noindexMin);
   const tools = 7, staticPages = 4; // ferramentas + home/pneu/marcas/sobre
@@ -18,7 +25,7 @@ export default async function Seo() {
   const indexable = total.sizes - thin.length + total.cars + total.brands + total.trocarAro + tools + staticPages;
   const gsc = await gscReport(g, 28).catch(() => null);
   const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-  const ex = { medida: "185/65 R15", min: brl(289), n: 71, carros: "Chevrolet Onix, Hyundai HB20, Fiat Argo e outros", marca: "Chevrolet", modelo: "Onix", ano: 2020, medidas: "185/65 R15, 195/55 R16", marcaPneu: "Pirelli", medidasN: 24, modelosN: 252, site: site.name };
+  const ex = { medida: "185/65 R15", min: brl(289), n: 71, carros: "Chevrolet Onix, Hyundai HB20, Fiat Argo e outros", marca: "Chevrolet", modelo: "Onix", ano: 2020, medidas: "185/65 R15, 195/55 R16", marcaPneu: "Pirelli", medidasN: 24, modelosN: 252, site: site.name, aro: 15, aro1: 16, aro2: 17 };
 
   return (
     <>
@@ -52,7 +59,16 @@ export default async function Seo() {
       <section className="adm-sec">
         <h2>Templates de título e descrição</h2>
         <p className="muted">Placeholders: <code>{"{medida} {min} {n} {carros}"}</code> (medida) · <code>{"{marca} {modelo} {ano} {medidas}"}</code> (carro) · <code>{"{marcaPneu} {min} {medidasN} {modelosN}"}</code> (marca) · <code>{"{site}"}</code>. Vazio = padrão. Prévia com dados de exemplo logo abaixo de cada campo.</p>
-        <SettingsForm values={v} fields={Object.entries(TPL_DEFAULT).map(([k, d]) => ({ key: `seo_tpl_${k}`, label: { size_title: "Medida · título", size_desc: "Medida · descrição", car_title: "Carro · título", car_desc: "Carro · descrição", brand_title: "Marca de pneu · título", brand_desc: "Marca de pneu · descrição" }[k] || k, placeholder: d, hint: `Prévia: ${fill(v[`seo_tpl_${k}`] || d, ex)} (${fill(v[`seo_tpl_${k}`] || d, ex).length} caracteres)` }))} />
+        <SettingsForm values={v} fields={[...Object.entries(TPL_DEFAULT), ...Object.entries(TPL_EXTRA_DEFAULT)].map(([k, d]) => ({ key: `seo_tpl_${k}`, label: { size_title: "Medida · título", size_desc: "Medida · descrição", car_title: "Carro · título", car_desc: "Carro · descrição", brand_title: "Marca de pneu · título", brand_desc: "Marca de pneu · descrição", trocar_title: "Trocar aro · título", trocar_desc: "Trocar aro · descrição" }[k] || k, placeholder: d, hint: `Prévia: ${fill(v[`seo_tpl_${k}`] || d, ex)} (${fill(v[`seo_tpl_${k}`] || d, ex).length} caracteres)` }))} />
+      </section>
+
+      <section className="adm-sec">
+        <h2>Páginas fixas (título e descrição)</h2>
+        <p className="muted">Ferramentas, índices e institucionais. Título ideal até ~60 caracteres; descrição até ~155. O sufixo " | {site.name}" é adicionado automaticamente.</p>
+        <SettingsForm values={v} fields={Object.entries(PAGE_META_DEFAULT).flatMap(([slug]) => [
+          { key: pageMetaKeys(slug).title, label: `/${slug} · título`, hint: `${(v[pageMetaKeys(slug).title] || "").length} caracteres` },
+          { key: pageMetaKeys(slug).desc, label: `/${slug} · descrição`, type: "textarea" as const, hint: `${(v[pageMetaKeys(slug).desc] || "").length} caracteres` },
+        ])} />
       </section>
 
       <section className="adm-sec">
@@ -60,7 +76,7 @@ export default async function Seo() {
         <SettingsForm values={v} fields={[
           { key: "seo_logo", label: "URL do logo (quadrado, ≥112 px)", placeholder: "/icon.svg", hint: "Vai no JSON-LD Organization; o Google usa no painel de conhecimento." },
           { key: "seo_og_image", label: "Imagem OG padrão (1200×630)", placeholder: "/og.png", hint: "Aparece ao compartilhar no WhatsApp, Facebook, LinkedIn. Pode ser uma URL externa." },
-          { key: "seo_sameas", label: "Perfis oficiais (um por linha)", type: "textarea", placeholder: "https://www.instagram.com/...\nhttps://www.facebook.com/...\nhttps://www.youtube.com/@...", hint: "sameAs no Organization: liga o site aos perfis sociais." },
+          { key: "seo_sameas", label: "Perfis oficiais (um por linha)", type: "textarea", placeholder: "https://www.instagram.com/...\nhttps://www.facebook.com/...\nhttps://www.youtube.com/@...", hint: "sameAs no Organization: liga o site aos perfis sociais. Preencha quando criar os perfis." },
           { key: "seo_twitter", label: "Usuário no X/Twitter (sem @)", placeholder: "pneupromeucarro" },
         ]} />
       </section>

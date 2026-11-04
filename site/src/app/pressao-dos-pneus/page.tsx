@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 import PressureTool from "@/components/PressureTool";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "Pressão dos pneus: onde ver a calibragem certa, quanto colocar com carga e conversor psi/bar",
-  description: "Como achar a pressão recomendada do seu carro (etiqueta da porta), quanto aumentar com carga ou viagem, por que o pneu quente marca mais, e conversor psi, bar e kPa.",
-  alternates: { canonical: "./" },
-};
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("pressao-dos-pneus"); }
 
 export default function Pressao() {
   const ld = [

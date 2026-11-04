@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 import { Suspense } from "react";
 import TireCalc from "@/components/TireCalc";
 import { allSizes } from "@/lib/vehicles";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "Calculadora de pneus: compare medidas, diâmetro, velocímetro e equivalentes",
-  description: "Compare duas medidas de pneu: diferença de diâmetro e circunferência, rotações por km, velocidade real no velocímetro, tala recomendada e lista de medidas equivalentes dentro de ±3%.",
-  alternates: { canonical: "./" },
-};
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("calculadora"); }
 
 export default async function Calculadora({ searchParams }: { searchParams: Promise<{ a?: string; b?: string }> }) {
   const { a, b } = await searchParams;

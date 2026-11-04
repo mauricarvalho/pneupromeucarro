@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 import InchConverter from "@/components/InchConverter";
 import { allSizes } from "@/lib/vehicles";
 import { inchToMetric, label, slugOf } from "@/lib/tireCalc";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "Conversor de medida de pneu: polegadas (31x10.5 R15) para métrico (265/75 R15) e vice-versa",
-  description: "Converta medidas de pneu de picape e 4x4 em polegadas (ex.: 31x10.50R15, 33x12.5R15) para o padrão métrico e o contrário, com a conta explicada e a diferença de diâmetro.",
-  alternates: { canonical: "./" },
-};
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("conversor-polegadas"); }
 
 const INCH: [number, number, number][] = [[27, 8.5, 14], [29, 9.5, 15], [30, 9.5, 15], [31, 10.5, 15], [32, 11.5, 15], [33, 12.5, 15], [31, 10.5, 16], [32, 11.5, 16], [33, 12.5, 16], [31, 10.5, 17], [33, 12.5, 17], [35, 12.5, 17], [33, 12.5, 18], [35, 12.5, 18], [33, 12.5, 20], [35, 12.5, 20]];
 const f1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });

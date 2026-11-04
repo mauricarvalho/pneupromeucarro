@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 import DotDecoder from "@/components/DotDecoder";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "Idade do pneu pelo DOT: descubra a semana e o ano de fabricação",
-  description: "Digite os 4 últimos dígitos do código DOT e veja quando o pneu foi fabricado, quantos anos tem e se ainda é seguro usar. Regra dos 5, 8 e 10 anos explicada.",
-  alternates: { canonical: "./" },
-};
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("idade-do-pneu"); }
 
 export default function IdadePneu() {
   const ld = [

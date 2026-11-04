@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import { allSizes, vehiclesUsingSize } from "@/lib/vehicles";
 
-export const metadata: Metadata = { title: "Todas as medidas de pneu", description: "Lista de medidas de pneu de carros vendidos no Brasil, por aro, com os veículos que usam cada uma." };
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("pneu"); }
 
 export default function Sizes() {
   const sizes = allSizes();

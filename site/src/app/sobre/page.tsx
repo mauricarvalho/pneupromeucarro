@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "Como funciona", description: "Como o site encontra a medida de pneu do seu carro e como compara pneus além do preço." };
+import { pageMeta } from "@/lib/site";
+export async function generateMetadata(): Promise<Metadata> { return pageMeta("sobre"); }
 
 export default function Page() {
   return (

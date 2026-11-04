@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { allSizes } from "@/lib/vehicles";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { alternatives, geometry, label, slugOf, rimWidths } from "@/lib/tireCalc";
+import { extraTpl, fill } from "@/lib/site";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -15,7 +16,9 @@ const pct = (v: number) => { const r = Math.round(v * 10) / 10 || 0; return `${r
 export async function generateMetadata({ params }: { params: Promise<{ medida: string }> }): Promise<Metadata> {
   const s = sizeFromSlug((await params).medida);
   if (!s) return {};
-  return { title: `Trocar ${s.canonical} por aro ${s.rim + 1} ou ${s.rim + 2}: medidas equivalentes`, description: `Quais pneus substituem ${s.canonical} mantendo o diâmetro (±3%): opções em aro ${s.rim}, ${s.rim + 1} e ${s.rim + 2}, com diferença no velocímetro e tala recomendada.`, alternates: { canonical: "./" } };
+  const t = await extraTpl();
+  const vars = { medida: s.canonical, aro: s.rim, aro1: s.rim + 1, aro2: s.rim + 2 };
+  return { title: fill(t.trocar_title, vars), description: fill(t.trocar_desc, vars), alternates: { canonical: "./" } };
 }
 
 export default async function TrocarAro({ params }: { params: Promise<{ medida: string }> }) {

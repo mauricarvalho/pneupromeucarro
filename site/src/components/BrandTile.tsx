@@ -9,7 +9,7 @@ export default function BrandTile({ b, logos }: { b: BrandSummary; logos: Set<st
   return (
     <Link className="btile" href={`/marca/${b.slug}`}>
       <span className="bimg">{logo ? <img src={logo} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" loading="lazy" /> : null}</span>
-      <span className="bname">{logo ? null : b.label}</span>
+      <span className="bname">{b.label}</span>
       <span className="bmeta">{b.sizes} medidas, a partir de <b>{brl(b.min)}</b></span>
     </Link>
   );
