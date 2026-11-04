@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Price from "@/components/Price";
+import PriceChart from "@/components/PriceChart";
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 import { BODIES, kindOf, type Kind } from "./carBodies";
 
 type Index = Record<string, Record<string, { nome: string; anos: [number, number] }>>;
 type Cheap = { price: number; brand: string | null; seller: string | null; n: number; free: boolean } | null;
-type Version = { versao: string; sizes: { canonical: string; slug: string; cheapest: Cheap }[] };
+type Version = { versao: string; sizes: { canonical: string; slug: string; cheapest: Cheap; avg?: { avg: number; days: number } | null; series?: { d: string; p: number }[] }[] };
 
 const slugify = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const cap = (s: string) => s ? s.charAt(0) + s.slice(1).toLowerCase() : "";
@@ -75,7 +77,12 @@ export default function CarWizard({ index, siteUrl = "", embed = false }: { inde
                     <span className="lbl">Pneu mais barato hoje · {best.canonical}</span>
                     <div className="row">
                       <span className="what"><b>{cap(best.cheapest.brand || "") || "Pneu"}</b><span>{best.cheapest.seller || "loja parceira"}{best.cheapest.free ? " · frete grátis" : ""} · {best.cheapest.n} anúncios nesta medida</span></span>
-                      <span className="price"><Price v={best.cheapest.price} size="lg" accent /><span>por pneu</span></span>
+                      <span className="price ctx">
+                        <Price v={best.cheapest.price} size="xl" />
+                        <span>por pneu · jogo <b>{brl(best.cheapest.price * 4)}</b></span>
+                        {best.avg && best.avg.days >= 3 ? (Math.abs(best.cheapest.price - best.avg.avg) < 2 ? <span className="ctx-avg muted">na média dos últimos {best.avg.days} dias</span> : best.cheapest.price < best.avg.avg ? <span className="ctx-avg good">{brl(best.avg.avg - best.cheapest.price)} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl(best.cheapest.price - best.avg.avg)} acima da média do mês</span>) : null}
+                        {best.series && best.series.length >= 7 ? <PriceChart series={best.series} small label={`Mediana de ${best.canonical} nos últimos ${best.series.length} dias`} /> : null}
+                      </span>
                     </div>
                     <a className="go" href={carHref}>Ver as ofertas do {marca} {modeloNome} {ano} →</a>
                   </div>

@@ -1010,3 +1010,11 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .bestcard .price.ctx .ctx-avg { font-size: 13px; font-weight: 600; } .bestcard .price.ctx .ctx-avg.good { color: var(--good); } .bestcard .price.ctx .ctx-avg.bad { color: var(--bad); }
 .bestcard .price.ctx .spark { width: 120px; height: 28px; margin-top: 2px; }
 @media (max-width: 640px) { .bestcard .row { grid-template-columns: 84px minmax(0, 1fr); } .bestcard .price.ctx { grid-column: 1 / -1; justify-items: start; text-align: left; } }
+
+/* resultado do assistente no padrão D */
+.wiz-best .price.ctx { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.wiz-best .price.ctx .tag-price.xl { font-size: 46px; color: var(--fg); } .wiz-best .price.ctx .tag-price.xl span { font-size: inherit; color: inherit; } .wiz-best .price.ctx .tag-price.xl .cur { font-size: .42em; top: -.95em; opacity: .8; } .wiz-best .price.ctx .tag-price.xl .cents { font-size: .5em; top: -.75em; }
+.wiz-best .price.ctx > span { font-size: 12px; color: var(--muted); } .wiz-best .price.ctx > span b { color: var(--fg); font-weight: 700; }
+.wiz-best .price.ctx .ctx-avg { font-size: 13px; font-weight: 600; } .wiz-best .price.ctx .ctx-avg.good { color: var(--good); } .wiz-best .price.ctx .ctx-avg.bad { color: var(--bad); }
+.wiz-best .price.ctx .spark { width: 120px; height: 28px; margin-top: 2px; }
+@media (max-width: 520px) { .wiz-best .price.ctx { justify-items: start; text-align: left; } .wiz-best .price.ctx .tag-price.xl { font-size: 38px; } }
