@@ -798,7 +798,10 @@ input, textarea, select, button { box-sizing: border-box; }
 .brow-admin .price .go { width: 100%; text-align: center; padding: 8px 10px; font-size: 14px; }
 @media (max-width: 760px) { .brow-admin { grid-template-columns: 48px minmax(0, 1fr) !important; } .brow-admin .price { grid-column: 1 / -1; grid-template-columns: repeat(4, auto); justify-content: start; } }
 
-.cmp-lbl { width: auto !important; height: auto !important; border-radius: 999px !important; padding: 4px 10px !important; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .sellers .price .tag-price { font-size: 20px; }
 .sellers .price .tag-price span { font-size: inherit; }
 .sellers .price .tag-price .cur { font-size: .42em; } .sellers .price .tag-price .cents { font-size: .5em; }
+
+.cmp-pill { font: inherit; font-size: 12px; font-weight: 700; color: var(--fg); background: var(--panel); border: 1.5px solid var(--line-strong); border-radius: 999px; padding: 5px 12px; cursor: pointer; white-space: nowrap; line-height: 1; }
+.cmp-pill.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.cmp-pill:hover { border-color: var(--fg); }
