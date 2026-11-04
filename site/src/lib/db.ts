@@ -483,10 +483,23 @@ export async function cheapestBySize(): Promise<Record<string, Cheapest>> {
 
 // ---- Reportes de anúncio (usuário comum) ----
 export type ReportRow = { id: number; item_id: string; size: string | null; reason: string; note: string | null; created_at: string; title: string | null; brand: string | null; seller: string | null; price: number | null; quantity: number | null; thumbnail: string | null; permalink: string | null; url: string | null; hidden: boolean; qty_override: number | null; n: number };
+export async function itemExists(itemId: string): Promise<boolean> {
+  const db = sql(); if (!db) return false;
+  await ensureSchema();
+  const [{ n }] = (await db`SELECT COUNT(*)::int AS n FROM ml_items WHERE item_id = ${itemId}`) as { n: number }[];
+  return n > 0;
+}
 export async function addReport(r: { item_id: string; size?: string; reason: string; note?: string; ip?: string }): Promise<{ ok: boolean; reason?: string }> {
   const db = sql(); if (!db) return { ok: false, reason: "sem banco" };
   await ensureSchema();
-  // Limite por IP: 10 reportes por hora, 1 por anúncio por dia.
+  // Limites globais (proteção do banco contra enxurrada): 300/hora no total e 20 abertos por anúncio.
+  const [{ g }] = (await db`SELECT COUNT(*)::int AS g FROM item_reports WHERE created_at > now() - interval '1 hour'`) as { g: number }[];
+  if (g >= 300) return { ok: false, reason: "limite" };
+  const [{ o }] = (await db`SELECT COUNT(*)::int AS o FROM item_reports WHERE item_id = ${r.item_id} AND resolved_at IS NULL`) as { o: number }[];
+  if (o >= 20) return { ok: true };
+  // Limpeza: reportes resolvidos há mais de 90 dias saem (dado pessoal mínimo, só o hash do IP, mas ainda assim não acumula).
+  await db`DELETE FROM item_reports WHERE resolved_at < now() - interval '90 days'`;
+  // Limite por IP (hash): 10 reportes por hora, 1 por anúncio por dia.
   if (r.ip) {
     const [{ n }] = (await db`SELECT COUNT(*)::int AS n FROM item_reports WHERE ip = ${r.ip} AND created_at > now() - interval '1 hour'`) as { n: number }[];
     if (n >= 10) return { ok: false, reason: "limite" };

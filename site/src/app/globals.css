@@ -1027,3 +1027,11 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .report-form .go.small { justify-self: start; } .report-form .bad { color: var(--bad); }
 .report-done { font-size: 12px; color: var(--good); font-weight: 600; }
 .seller-foot { padding: 0 14px 8px; margin-top: -4px; } .best-foot { display: flex; justify-content: flex-end; }
+
+/* lista no celular: preço desce para a linha de baixo, nada se sobrepõe */
+@media (max-width: 520px) {
+  .groups summary { grid-template-columns: 22px 84px minmax(0, 1fr) 16px; grid-template-areas: "cmp img what chev" "cmp img price chev"; gap: 6px 10px; padding: 12px 10px; align-items: start; }
+  .groups summary .cmp { grid-area: cmp; align-self: center; } .groups summary .thumb { grid-area: img; width: 84px; height: 84px; } .groups summary .what { grid-area: what; } .groups summary .price { grid-area: price; justify-items: start; text-align: left; white-space: normal; display: flex; gap: 8px; align-items: baseline; } .groups summary .chev { grid-area: chev; align-self: center; }
+  .groups summary .price .tag-price.lg { font-size: 26px; } .groups summary .price .per { margin: 0; }
+  .groups summary .thumb img.blogo { height: 28px !important; padding: 3px 5px; }
+}
