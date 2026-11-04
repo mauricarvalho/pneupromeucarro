@@ -19,8 +19,10 @@ export async function getAffiliateConfig(): Promise<AffiliateConfig> {
   return cfg;
 }
 
-/** Link do anúncio do ML com atribuição: direto (matt_word/matt_tool) quando configurado; senão link curto gerado; senão permalink. */
+/** Link do anúncio do ML com atribuição. Prioridade: link curto gerado pelo painel (comprovadamente contado);
+ *  senão direto com matt_word/matt_tool quando configurado; senão permalink puro. */
 export function mlAffiliateUrl(cfg: AffiliateConfig, permalink: string, short: string | null): string {
+  if (short) return short;
   if (cfg.mlTool) {
     try { const u = new URL(permalink); u.searchParams.set("matt_word", cfg.mlWord); u.searchParams.set("matt_tool", cfg.mlTool); return u.toString(); } catch { return permalink; }
   }

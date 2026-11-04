@@ -22,7 +22,7 @@ export default async function Admin() {
   return (
     <div>
       <h1>Fila de links do Mercado Livre</h1>
-      <p className="muted"><b>{inv.items} anúncios</b> ({inv.priced} com preço) de {inv.products} pneus distintos e {inv.sellers} vendedores, em {inv.sizes} medidas. {linked} com link curto meli.la, {pending.length} na fila do gerador{cfg.mlTool ? " (link direto ativo, fila opcional)" : ""}.{process.env.DATABASE_URL ? "" : " DATABASE_URL não configurada."}</p>
+      <p className="muted"><b>{inv.items} anúncios</b> ({inv.priced} com preço) de {inv.products} pneus distintos e {inv.sellers} vendedores, em {inv.sizes} medidas. {linked} com link curto meli.la, {pending.length} na fila do gerador{cfg.mlTool ? " (link direto ativo nos demais; o link curto tem prioridade quando existe)" : ""}.{process.env.DATABASE_URL ? "" : " DATABASE_URL não configurada."}</p>
       <section className="verdict" style={{ marginBottom: 24 }}>
         {mlValid || (mlUser && mlHasRefresh) ? <p>Mercado Livre autorizado (usuário {mlUser}). {mlHasRefresh ? "O token renova sozinho." : <>Token válido por 6 h e sem renovação automática: habilite o escopo <b>offline_access</b> na aplicação do ML e <a href={mlAuthUrl || "#"}>autorize de novo</a>.</>}</p> : mlAuthUrl ? <p>Mercado Livre ainda não autorizado. <a href={mlAuthUrl}>Autorizar com sua conta do Mercado Livre</a> (abre o ML, você aceita, volta aqui).</p> : <p>Defina MELI_APP_ID e MELI_SECRET na Vercel para habilitar a busca de anúncios.</p>}
       </section>
