@@ -14,6 +14,7 @@ import { searchML } from "@/lib/ml";
 import { sizeAvg30 } from "@/lib/db";
 import { sizeDaily } from "@/lib/series";
 import PriceChart from "@/components/PriceChart";
+import FromPrice from "@/components/FromPrice";
 import { getSite, fill } from "@/lib/site";
 
 export const revalidate = 86400;
@@ -49,6 +50,9 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
   const [offers, avg30, site, daily] = await Promise.all([searchML(s), sizeAvg30(s.canonical).catch(() => null), getSite(), sizeDaily(s.canonical, 30).catch(() => [])]);
   const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title));
   const priced = (fresh.length ? fresh : offers.filter((o) => o.price > 0)).map((o) => o.price / o.quantity);
+  // Mínimo por marca: o topo (client) usa quando a URL tem ?marca=, para o "a partir de" bater com a lista filtrada. A página continua estática.
+  const minByBrand: Record<string, number> = {};
+  for (const o of fresh) { const u = o.price / o.quantity; if (o.brand && (!minByBrand[o.brand] || u < minByBrand[o.brand])) minByBrand[o.brand] = u; }
   const min = priced.length ? Math.min(...priced) : 0;
   const max = priced.length ? Math.max(...priced) : 0;
   const brands = new Set(offers.map((o) => o.brand).filter(Boolean)).size;
@@ -73,7 +77,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
           <small>{models.length ? `Medida de fábrica do ${models.slice(0, 2).map(([, l]) => `${l[0].marca} ${l[0].modelo}`).join(", ")}${models.length > 2 ? ` e mais ${models.length - 2}` : ""}` : "Medida de pneu"}</small>
           <h1 className="code">{s.canonical}<Link href="/">trocar</Link></h1>
         </div>
-        {min > 0 ? <p className="from"><small>a partir de</small><strong>{brl(min)}</strong></p> : null}
+        {min > 0 ? <Suspense fallback={<p className="from"><small>a partir de</small><strong>{brl(min)}</strong></p>}><FromPrice min={min} byBrand={minByBrand} /></Suspense> : null}
       </div></section>
 
       <section className="readout"><div className="inner readout-grid">

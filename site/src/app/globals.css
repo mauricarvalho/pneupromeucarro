@@ -955,3 +955,46 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .olist .thumb.logo-only img.brandimg, .groups summary .thumb.logo-only img.brandimg { width: 72px; height: 44px; object-fit: contain; border: 0; background: transparent; border-radius: 0; }
 .groups summary { grid-template-columns: 24px 72px minmax(0, 1fr) auto 18px; }
 @media (max-width: 420px) { .groups summary { grid-template-columns: 22px 60px minmax(0, 1fr) auto 16px; } .olist .thumb.logo-only img.brandimg { width: 60px; height: 38px; } }
+
+/* ---- assistente "qual pneu pro meu carro" ---- */
+.wiz-sec { margin-top: 4px; }
+.wiz { display: grid; grid-template-columns: 300px 1fr; gap: 20px; background: var(--fg); color: var(--bg); border-radius: 16px; padding: 20px; margin-top: 10px; overflow: hidden; }
+@media (max-width: 760px) { .wiz { grid-template-columns: 1fr; gap: 10px; padding: 16px; } .wiz-car { max-width: 260px; margin: 0 auto; } }
+.wiz-car { display: grid; align-content: center; }
+.carsvg { width: 100%; height: auto; display: block; }
+.carsvg .body { fill: #2a2d31; stroke: #8a9099; stroke-width: 1.5; transition: fill .4s; } .carsvg .win { fill: none; stroke: #8a9099; stroke-width: 1.5; }
+.carsvg .tire { fill: #111; stroke: #8a9099; stroke-width: 1.5; } .carsvg .rim { fill: none; stroke: #8a9099; stroke-width: 1.5; } .carsvg .halo { fill: none; stroke: var(--accent); stroke-width: 2.5; opacity: 0; transition: opacity .3s; }
+.carsvg .ground { fill: #3a3e44; }
+.wiz[data-step="2"] .carsvg .body { fill: #3a3e44; } .wiz[data-step="3"] .carsvg .body { fill: #4a4f57; } .wiz[data-step="4"] .carsvg .body { fill: #5b616a; }
+.carsvg.lit .halo { opacity: 1; animation: wiz-pulse 1.6s ease-in-out infinite; } .carsvg.lit .rim { stroke: var(--accent); }
+.carsvg .tag rect { fill: var(--accent); } .carsvg .tag text { fill: #fff; font: 700 11px var(--body); }
+@keyframes wiz-pulse { 0%, 100% { stroke-width: 2.5; opacity: 1; } 50% { stroke-width: 4; opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .carsvg.lit .halo { animation: none; } }
+.wiz-body { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.wiz-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.wiz-steps button { font: inherit; display: inline-flex; align-items: center; gap: 7px; background: transparent; border: 1px solid #4a4f57; color: #aab0b8; border-radius: 999px; padding: 5px 12px 5px 6px; font-size: 13px; cursor: pointer; }
+.wiz-steps button:disabled { cursor: default; } .wiz-steps button i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #3a3e44; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.wiz-steps li.on button { border-color: var(--accent); color: #fff; } .wiz-steps li.on button i { background: var(--accent); color: #fff; }
+.wiz-steps li.done button { color: #fff; } .wiz-steps li.done button i { background: var(--good); color: #fff; } .wiz-steps button b { font-weight: 700; color: #fff; }
+.wiz-pane { display: grid; gap: 10px; } .wiz-pane h3 { margin: 0; font-size: 20px; color: #fff; }
+.wiz-q { font: inherit; background: #2a2d31; color: #fff; border: 1px solid #4a4f57; border-radius: 10px; padding: 9px 12px; max-width: 320px; }
+.wiz-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow: auto; padding-right: 4px; }
+.wiz-chips button { font: inherit; font-size: 14px; font-weight: 600; background: #2a2d31; color: #fff; border: 1px solid #4a4f57; border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+.wiz-chips button:hover { border-color: var(--accent); background: #33363b; } .wiz-chips.years button { min-width: 64px; text-align: center; }
+.wiz-ver { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: #aab0b8; }
+.wiz-ver button { font: inherit; font-size: 13px; background: transparent; color: #fff; border: 1px solid #4a4f57; border-radius: 999px; padding: 4px 10px; cursor: pointer; } .wiz-ver button.on { background: #fff; color: var(--fg); border-color: #fff; }
+.wiz-size { margin: 0; font-size: 15px; color: #aab0b8; } .wiz-size b { color: #fff; font-family: var(--display); font-size: 22px; font-weight: 800; }
+.wiz-best { background: #fff; color: var(--fg); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
+.wiz-best .lbl { font-size: 12px; font-weight: 700; color: var(--accent-text); text-transform: uppercase; letter-spacing: .04em; }
+.wiz-best .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.wiz-best .what { display: grid; gap: 2px; } .wiz-best .what b { font-family: var(--display); font-size: 22px; font-weight: 800; } .wiz-best .what span { font-size: 13px; color: var(--muted); }
+.wiz-best .price { display: grid; justify-items: end; gap: 2px; } .wiz-best .price > span { font-size: 12px; color: var(--muted); }
+.wiz-best .go { text-align: center; }
+.wiz .lnk { color: #aab0b8; justify-self: start; }
+.embed-wiz { margin-top: 0; }
+
+.band .from small.sub { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
+.wiz-body, .wiz-pane, .wiz-best, .wiz-best .what { min-width: 0; max-width: 100%; }
+.wiz-best .what span, .wiz-best .go { white-space: normal; overflow-wrap: anywhere; }
+.wiz-best .price > span.tag-price { font-size: 34px; } .wiz-best .price .tag-price span { font-size: inherit; color: inherit; } .wiz-best .price .tag-price .cur { font-size: .42em; } .wiz-best .price .tag-price .cents { font-size: .5em; }
+@media (max-width: 520px) { .wiz-best .row { grid-template-columns: 1fr; } .wiz-best .price { justify-items: start; } .wiz-best .go { font-size: 16px; padding: 12px; } .wiz-steps button span { display: none; } .wiz-steps li.on button span { display: inline; } }

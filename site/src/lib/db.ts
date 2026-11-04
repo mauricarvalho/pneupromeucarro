@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { FIXTURE_ON, fx } from "./fixture";
+import { FIXTURE_ON, fx, fixtureItems } from "./fixture";
 
 // Cliente SQL simples (sem ORM): o schema é pequeno e SQL explícito é mais fácil de auditar.
 // Sem DATABASE_URL (build local, preview sem banco) as funções devolvem vazio em vez de quebrar a página.
@@ -457,4 +457,24 @@ export async function activeUnitPrices(): Promise<{ brand: string; size: string;
   const db = sql(); if (!db) return [];
   await ensureSchema();
   return (await db`SELECT brand, size, (price / NULLIF(quantity,0))::float AS u FROM ml_items m WHERE price > 0 AND brand IS NOT NULL AND seen_at > now() - interval '7 days' AND title !~* 'remold|recauchut|reform|recap' AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store IN ('mercadolivre','lomadee')) AND m.item_id NOT IN (SELECT item_id FROM item_overrides WHERE hidden)`) as { brand: string; size: string; u: number }[];
+}
+
+/** Anúncio mais barato (por pneu) de cada medida, com marca/modelo/loja: alimenta o assistente "meu carro" e os embeds. */
+export type Cheapest = { size: string; price: number; brand: string | null; title: string; seller: string | null; n: number; free: boolean };
+export async function cheapestBySize(): Promise<Record<string, Cheapest>> {
+  if (FIXTURE_ON) {
+    const o: Record<string, Cheapest> = {};
+    for (const r of fixtureItems()) { const u = Number(r.price) / r.quantity; const c = o[r.size]; if (!c || u < c.price) o[r.size] = { size: r.size, price: u, brand: r.brand, title: r.title, seller: r.seller, n: (c?.n || 0) + 1, free: r.free_shipping }; else c.n++; }
+    return o;
+  }
+  const db = sql();
+  if (!db) return {};
+  await ensureSchema();
+  const rows = (await db`SELECT DISTINCT ON (m.size) m.size, (m.price / NULLIF(m.quantity,0))::float AS price, m.brand, m.title, m.seller, m.free_shipping AS free,
+                           COUNT(*) OVER (PARTITION BY m.size)::int AS n
+                         FROM ml_items m
+                         WHERE m.price > 0 AND m.seen_at > now() - interval '7 days' AND m.title !~* 'remold|recauchut|reform|recap'
+                           AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store IN ('mercadolivre','lomadee')) AND m.item_id NOT IN (SELECT item_id FROM item_overrides WHERE hidden)
+                         ORDER BY m.size, price ASC`) as Cheapest[];
+  return Object.fromEntries(rows.map((r) => [r.size, r]));
 }

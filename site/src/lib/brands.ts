@@ -20,6 +20,7 @@ export async function hiddenBrandSlugs(): Promise<Set<string>> {
   return new Set((s.site_hidden_brands || "").split(",").map((x) => x.trim()).filter(Boolean));
 }
 
+/** includeHidden também traz marcas com 1 medida só (o admin precisa vê-las para dar logo); o site exige ≥ 2 medidas. */
 export async function brandSummaries(opts: { includeHidden?: boolean } = {}): Promise<BrandSummary[]> {
   const [rows, med, thumbs] = await Promise.all([brandSizeStats(), sizeMedians(), brandThumbs()]).catch(() => [[], {}, {}] as [BrandSizeRow[], Record<string, number>, Record<string, string>]);
   const hidden = opts.includeHidden ? new Set<string>() : await hiddenBrandSlugs();
@@ -38,5 +39,5 @@ export async function brandSummaries(opts: { includeHidden?: boolean } = {}): Pr
       perSize,
     });
   }
-  return out.filter((b) => b.sizes >= 2 && !hidden.has(b.slug)).sort((a, b) => b.items - a.items);
+  return out.filter((b) => (opts.includeHidden || b.sizes >= 2) && !hidden.has(b.slug)).sort((a, b) => b.items - a.items);
 }

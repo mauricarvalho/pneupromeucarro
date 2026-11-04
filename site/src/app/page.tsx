@@ -5,8 +5,9 @@ import BrandTile from "@/components/BrandTile";
 import BrandTiles from "@/components/BrandTiles";
 import SidewallPhoto from "@/components/SidewallPhoto";
 import HowItWorks from "@/components/HowItWorks";
+import CarWizard from "@/components/CarWizard";
 import Price from "@/components/Price";
-import { allSizes, loadVehicles } from "@/lib/vehicles";
+import { allSizes, loadVehicles, pickerIndex } from "@/lib/vehicles";
 import { minPriceBySize, priceDrops, topDeals, logoSlugs, logoVersions } from "@/lib/db";
 import { brandSummaries } from "@/lib/brands";
 import { searchML } from "@/lib/ml";
@@ -72,6 +73,10 @@ export default async function Home() {
       </div></section>
 
       <main><div className="inner">
+        <section className="wiz-sec">
+          <div className="sec-head"><h2>Qual pneu pro meu carro?</h2><span className="hint">4 passos · sem cadastro</span></div>
+          <CarWizard index={pickerIndex()} />
+        </section>
         {showcase.length ? (
           <section>
             <div className="sec-head"><h2>{drops.length ? "Caíram de preço hoje" : "Mais baratos de hoje"}</h2><Link href="/pneu">ver todas</Link></div>

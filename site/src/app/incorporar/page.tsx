@@ -20,6 +20,11 @@ export default async function Incorporar() {
       <section className="hero"><div className="inner"><p className="crumbs"><Link href="/">Início</Link> › <Link href="/ferramentas">Ferramentas</Link> › Incorporar</p><h1>Incorpore no seu site</h1><p className="lead">Gratuito para blogs, fóruns, oficinas e lojas. Cole o código onde quiser; o widget se ajusta à largura e à altura sozinho. Pedimos só que o link de crédito fique visível.</p></div></section>
       <main><div className="inner embed-page">
         <section className="embed-demo">
+          <div className="sec-head"><h2>Qual pneu pro meu carro? (assistente)</h2><span className="muted">prévia real</span></div>
+          <iframe data-pmc src="/embed/meu-carro" width="100%" height={420} style={{ border: "1px solid var(--line)", borderRadius: 12, background: "var(--panel)" }} title="Qual pneu pro meu carro?" />
+          <CopyBlock code text={code("meu-carro", 420, "Qual pneu pro meu carro?", "")} label="Copiar código" />
+        </section>
+        <section className="embed-demo">
           <div className="sec-head"><h2>Calculadora de medidas</h2><span className="muted">prévia real</span></div>
           <iframe data-pmc src="/embed/calculadora?a=185-65-r15" width="100%" height={560} style={{ border: "1px solid var(--line)", borderRadius: 12, background: "var(--panel)" }} title="Calculadora de pneus" />
           <CopyBlock code text={code("calculadora?a=185-65-r15", 560, "Calculadora de pneus", "calculadora")} label="Copiar código" />

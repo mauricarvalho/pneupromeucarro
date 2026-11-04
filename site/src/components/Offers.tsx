@@ -99,7 +99,6 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
           {brand ? <button type="button" className="chip" onClick={() => setBrand("")}>só {cap(brand)} <b>×</b></button> : null}
           {freeOnly ? <button type="button" className="chip" onClick={() => setFreeOnly(false)}>frete grátis <b>×</b></button> : null}
           {newOnly && offers.some(isRemold) ? <button type="button" className="chip" onClick={() => setNewOnly(false)}>só pneu novo <b>×</b></button> : null}
-          {brand || freeOnly ? <span className="muted">· o "a partir de" do topo considera todas as marcas</span> : null}
         </div>
       ) : null}
       {showFilters ? (
@@ -126,7 +125,7 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
             <div className="price"><Price v={perSet ? best.min * 4 : best.min} size="lg" accent /><span>{perSet ? "jogo de 4" : "por pneu"}</span></div>
           </div>
           <a href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
-          {best.sellers > 1 ? <details className="more"><summary>Outros {best.sellers - 1} vendedores deste pneu</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol></details> : null}
+          {best.items.length > 1 ? <details className="more"><summary>Outros {best.items.length - 1} {best.items.length - 1 === 1 ? "anúncio" : "anúncios"} deste pneu{best.sellers > 1 ? ` (${best.sellers} vendedores)` : ""}</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol></details> : null}
         </div>
       ) : null}
 
