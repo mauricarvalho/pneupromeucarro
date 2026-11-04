@@ -12,7 +12,7 @@ export type SiteConfig = typeof SITE_DEFAULT & { title: string; gsc: string; ga4
 export const TPL_DEFAULT: Record<string, string> = {
   size_title: "Pneu {medida}: preços a partir de {min} por pneu",
   size_desc: "Compare {n} anúncios de pneu {medida} a partir de {min} por pneu. Medida usada em {carros}. Preço por pneu, kit ou unidade, atualizado todo dia.",
-  car_title: "Pneu do {marca} {modelo} {ano}: medida original ({medidas}) e menor preço",
+  car_title: "Pneu do {modelo} {ano}: medida original e menor preço",
   car_desc: "Medida de pneu de fábrica do {marca} {modelo} {ano} por versão: {medidas}. Veja o menor preço por pneu hoje, com histórico.",
   brand_title: "Pneus {marcaPneu}: preços por medida, a partir de {min}",
   brand_desc: "{modelosN} pneus {marcaPneu} em {medidasN} medidas, com o menor preço por pneu em cada uma e comparação com o mercado.",
@@ -59,7 +59,7 @@ export const PAGE_META_DEFAULT: Record<string, { title: string; description: str
   "como-ganhamos-dinheiro": { title: "Como ganhamos dinheiro", description: "Transparência: o site é gratuito e remunerado por comissões de afiliado quando você compra em lojas parceiras." },
 };
 export const TPL_EXTRA_DEFAULT: Record<string, string> = {
-  trocar_title: "Trocar {medida} por aro {aro1} ou {aro2}: medidas equivalentes",
+  trocar_title: "Trocar {medida} por aro {aro1} ou {aro2}: equivalentes",
   trocar_desc: "Quais pneus substituem {medida} mantendo o diâmetro (±3%): opções em aro {aro}, {aro1} e {aro2}, com diferença no velocímetro e tala recomendada.",
 };
 const pageKey = (slug: string) => `seo_page_${slug.replace(/[^a-z0-9]+/g, "_")}`;

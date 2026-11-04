@@ -745,10 +745,11 @@ main .inner > section:first-child { margin-top: 4px; }
 .drops .w { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- Preço estilo etiqueta ---- */
-.tag-price { display: inline-flex; align-items: flex-start; font-family: var(--display); font-weight: 800; line-height: 1; white-space: nowrap; color: var(--fg); }
-.tag-price .cur { font-size: .42em; font-weight: 700; margin-right: .12em; margin-top: .22em; opacity: .75; }
+/* alinhado pela linha de base: o inteiro senta na mesma linha do texto ao redor; R$ e centavos sobem */
+.tag-price { display: inline-flex; align-items: baseline; font-family: var(--display); font-weight: 800; line-height: 1; white-space: nowrap; color: var(--fg); vertical-align: baseline; }
+.tag-price .cur { font-size: .42em; font-weight: 700; margin-right: .14em; position: relative; top: -.95em; opacity: .75; }
 .tag-price .int { font-size: 1em; letter-spacing: -.01em; }
-.tag-price .cents { font-size: .5em; font-weight: 700; margin-top: .14em; margin-left: .04em; opacity: .9; }
+.tag-price .cents { font-size: .5em; font-weight: 700; margin-left: .06em; position: relative; top: -.75em; opacity: .9; }
 .tag-price.sm { font-size: 20px; } .tag-price.md { font-size: 26px; } .tag-price.lg { font-size: 36px; } .tag-price.xl { font-size: 44px; }
 .tag-price.accent { background: var(--accent); color: #fff; padding: .12em .3em .1em .25em; border-radius: .18em; }
 .tag-price.accent .cur, .tag-price.accent .cents { opacity: .95; }
@@ -757,9 +758,28 @@ main .inner > section:first-child { margin-top: 4px; }
 .go.with-price .tag-price { color: inherit; }
 .bestcard .price .tag-price, .olist .price .tag-price, .sizes .tag-price, .minis .tag-price { line-height: 1; }
 .bestcard .price .tag-price span, .olist .price .tag-price span, .drops .tag-price span, .sizes .tag-price span { font-size: inherit; color: inherit; }
-.bestcard .price .tag-price .cur, .olist .price .tag-price .cur, .drops .tag-price .cur, .sizes .tag-price .cur { font-size: .42em; }
-.bestcard .price .tag-price .cents, .olist .price .tag-price .cents, .drops .tag-price .cents, .sizes .tag-price .cents { font-size: .5em; }
+.bestcard .price .tag-price .cur, .olist .price .tag-price .cur, .drops .tag-price .cur, .sizes .tag-price .cur { font-size: .42em; top: -.95em; }
+.bestcard .price .tag-price .cents, .olist .price .tag-price .cents, .drops .tag-price .cents, .sizes .tag-price .cents { font-size: .5em; top: -.75em; }
 .bestcard .price .tag-price.lg { font-size: 40px; }
 .bestcard .price > span:last-child { margin-top: 4px; }
 @media (max-width: 420px) { .bestcard .price .tag-price.lg { font-size: 32px; } }
 .tag-price.accent, .tag-price.accent span, .bestcard .price .tag-price.accent span { color: #fff !important; }
+
+/* ---- Alinhamento de preços em todos os contextos ---- */
+input, textarea, select, button { box-sizing: border-box; }
+.sizes .p { display: inline-flex; align-items: baseline; gap: 5px; }
+.sizes .p .tag-price.sm { font-size: 18px; }
+.minis a { display: grid; grid-template-columns: 1fr; align-items: baseline; }
+.minis .tag-price { justify-self: start; }
+.olist .price { align-content: center; justify-items: end; row-gap: 2px; }
+.olist .price .per, .olist .price .ship, .olist .price .kit { line-height: 1.2; }
+.bestcard .price { align-content: start; row-gap: 4px; }
+.drops a { grid-template-rows: 72px auto auto auto; }
+.drops .tag-price { margin-top: 2px; }
+.compare td .tag-price { font-size: 22px; }
+.hw-cmp-cell b, .conv-out b, .svc-out b, .tc-verdict strong { line-height: 1; }
+/* admin: campos nunca passam do cartão */
+.adm input, .adm textarea, .adm select { max-width: 100%; }
+.seo-fields, .seo-pages { min-width: 0; }
+.adm .adm-sec { min-width: 0; overflow: hidden; }
+.trust { max-width: none; }
