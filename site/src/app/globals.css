@@ -998,3 +998,5 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 /* lista de marcas: foto grande com o logo legível na base */
 .groups summary { grid-template-columns: 24px 112px minmax(0, 1fr) auto 18px; gap: 14px; padding: 14px; }
 @media (max-width: 420px) { .groups summary { grid-template-columns: 22px 84px minmax(0, 1fr) auto 16px; gap: 10px; padding: 12px; } .bestcard .row { grid-template-columns: 84px minmax(0, 1fr) auto; } }
+.groups summary .price .tag-price.lg { font-size: 34px; } .groups summary .price .per { font-size: 13px; margin-top: 4px; }
+@media (max-width: 420px) { .groups summary .price .tag-price.lg { font-size: 26px; } }
