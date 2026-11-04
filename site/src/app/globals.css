@@ -783,3 +783,17 @@ input, textarea, select, button { box-sizing: border-box; }
 .seo-fields, .seo-pages { min-width: 0; }
 .adm .adm-sec { min-width: 0; overflow: hidden; }
 .trust { max-width: none; }
+
+/* ---- Admin marcas: linha limpa ---- */
+.brow-admin { grid-template-columns: 56px minmax(0, 1fr) auto !important; align-items: center; }
+.brow-admin .what { display: grid; gap: 2px; }
+.brow-admin .brand { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.brow-admin .brand .tag { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; }
+.brow-admin .brand .tag.bad { color: var(--bad); border-color: var(--bad); }
+.brow-admin .title { font-size: 13px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.olist .brow-admin a.inline { display: inline; padding: 0; background: none; color: var(--accent-text); font-weight: 600; text-decoration: none; }
+.olist .brow-admin a.inline:hover { text-decoration: underline; background: none; }
+.brow-admin .msg { color: var(--good); }
+.brow-admin .price { display: grid !important; grid-template-columns: 130px 90px 66px 84px; gap: 8px; align-items: center; justify-items: start; }
+.brow-admin .price .go { width: 100%; text-align: center; padding: 8px 10px; font-size: 14px; }
+@media (max-width: 760px) { .brow-admin { grid-template-columns: 48px minmax(0, 1fr) !important; } .brow-admin .price { grid-column: 1 / -1; grid-template-columns: repeat(4, auto); justify-content: start; } }
