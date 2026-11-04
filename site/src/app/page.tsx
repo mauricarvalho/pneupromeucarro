@@ -2,6 +2,7 @@ import Link from "next/link";
 import CarSearch, { type CarEntry } from "@/components/CarSearch";
 import HomeCompare from "@/components/HomeCompare";
 import BrandTile from "@/components/BrandTile";
+import BrandTiles from "@/components/BrandTiles";
 import SidewallPhoto from "@/components/SidewallPhoto";
 import HowItWorks from "@/components/HowItWorks";
 import Price from "@/components/Price";
@@ -109,8 +110,8 @@ export default async function Home() {
 
         {brands.length ? (
           <section>
-            <div className="sec-head"><h2>Marcas com mais ofertas</h2><Link href="/marcas">ver todas as {brands.length} marcas</Link></div>
-            <ul className="btiles">{brands.slice(0, 5).map((b) => <li key={b.slug}><BrandTile b={b} logos={logos} versions={logoVer} /></li>)}</ul>
+            <div className="sec-head"><h2>Marcas com mais ofertas</h2><Link href="/marcas">comparar marcas</Link></div>
+            <BrandTiles total={brands.length} tiles={brands.map((b) => <BrandTile key={b.slug} b={b} logos={logos} versions={logoVer} />)} />
           </section>
         ) : null}
 
