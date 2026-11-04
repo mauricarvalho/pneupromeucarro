@@ -809,7 +809,7 @@ input, textarea, select, button { box-sizing: border-box; }
 
 /* ---- Admin marcas: ações em 6 colunas fixas, uma linha, sempre ---- */
 .brow-admin { grid-template-columns: 56px minmax(0, 1fr) auto !important; }
-.brow-admin .price { display: grid !important; grid-template-columns: 112px 54px 62px 82px 58px 72px; gap: 0 10px; align-items: center; justify-items: start; white-space: nowrap; }
+.brow-admin .price { display: grid !important; grid-template-columns: 112px 60px 92px 64px 76px; gap: 0 14px; align-items: center; justify-items: start; white-space: nowrap; }
 .brow-admin .price .go { width: 100%; padding: 8px 6px; font-size: 13px; text-align: center; }
 .brow-admin .price .lnk, .brow-admin .price label.lnk, .brow-admin .price a.lnk { font-size: 13px; }
 .brow-admin .price .adm-switch { font-size: 12px; gap: 5px; }
