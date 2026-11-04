@@ -107,7 +107,7 @@ export default async function Home() {
 
         {brands.length ? (
           <section>
-            <h2>Marcas com mais ofertas</h2>
+            <div className="sec-head"><h2>Marcas com mais ofertas</h2><Link href="/marcas">ver todas as {brands.length} marcas</Link></div>
             <ul className="btiles">{brands.slice(0, 5).map((b) => <li key={b.slug}><BrandTile b={b} logos={logos} /></li>)}</ul>
           </section>
         ) : null}
