@@ -3,6 +3,16 @@
 const UA = "pneupromeucarro/1.0 (admin; contato@pneupromeucarro.com.br)";
 const MAX = 300_000;
 
+/** Nomes em chinês (fabricante/marca) para buscar no Wikidata e no Google quando o nome latino não acha nada. */
+export const ZH_NAMES: Record<string, string> = {
+  linglong: "玲珑轮胎", sailun: "赛轮轮胎", triangle: "三角轮胎", westlake: "西湖轮胎 中策橡胶", goodride: "好运轮胎 中策橡胶", chaoyang: "朝阳轮胎",
+  doublestar: "双星轮胎", aptany: "万力轮胎", wanli: "万力轮胎", giti: "佳通轮胎", landsail: "森麒麟 领航轮胎", delinte: "森麒麟轮胎", hifly: "海飞轮胎",
+  habilead: "海倍德轮胎 华盛橡胶", kapsen: "华盛橡胶", haida: "海大轮胎", rovelo: "路威轮胎 赛轮", blacklion: "黑狮轮胎 赛轮", austone: "奥斯通轮胎",
+  sunfull: "恒丰轮胎", comforser: "康福莱轮胎", compasal: "盛泰轮胎", joyroad: "吉路尔轮胎", roadcruza: "路可兹轮胎", lanvigator: "兰威格轮胎",
+  forceland: "福尔兰轮胎", sportrak: "三力士轮胎", massimo: "马西莫轮胎", ovation: "欧威轮胎", autogreen: "奥特格林轮胎", goldway: "金威轮胎", milever: "米乐轮胎",
+  roadmarch: "路马奇轮胎", delmax: "德迈斯轮胎", nereus: "尼尔斯轮胎", durable: "杜瑞博轮胎", farroad: "法诺德轮胎", windforce: "风力轮胎", atlas: "阿特拉斯轮胎",
+  arivo: "阿里沃轮胎", torque: "拓客轮胎", kinforest: "金峰轮胎", greenmax: "绿马轮胎", cachland: "卡克兰轮胎", roadx: "路德斯特 赛轮", durun: "杜伦轮胎",
+};
 export const LOGO_SOURCES: Record<string, { domain: string; q: string }> = {
   pirelli: { domain: "pirelli.com", q: "Pirelli logo" }, goodyear: { domain: "goodyear.com", q: "Goodyear logo" }, bridgestone: { domain: "bridgestone.com", q: "Bridgestone logo" },
   michelin: { domain: "michelin.com", q: "Michelin logo" }, continental: { domain: "continental-tires.com", q: "Continental AG logo" }, dunlop: { domain: "dunloptires.com", q: "Dunlop Tyres logo" },
@@ -68,11 +78,11 @@ const ALLOWED_HOSTS = ["commons.wikimedia.org", "upload.wikimedia.org", "cdn.bra
 export const allowedLogoUrl = (u: string, direct = false) => { try { const x = new URL(u); return x.protocol === "https:" && (direct || ALLOWED_HOSTS.includes(x.hostname)); } catch { return false; } };
 
 /** Wikidata: a propriedade P154 ("logo image") aponta para o arquivo oficial no Commons. É a fonte mais confiável para marcas conhecidas. */
-async function fromWikidata(name: string): Promise<Candidate[]> {
+async function fromWikidata(name: string, language = "en"): Promise<Candidate[]> {
   const out: Candidate[] = [];
   try {
     const u = new URL("https://www.wikidata.org/w/api.php");
-    u.search = new URLSearchParams({ action: "wbsearchentities", search: name, language: "en", type: "item", limit: "6", format: "json" }).toString();
+    u.search = new URLSearchParams({ action: "wbsearchentities", search: name, language, type: "item", limit: "6", format: "json" }).toString();
     const j = (await (await get(u.toString())).json()) as { search?: { id: string; label?: string; description?: string }[] };
     for (const e of (j.search || []).slice(0, 6)) {
       const c = new URL("https://www.wikidata.org/w/api.php");
@@ -103,7 +113,12 @@ export async function findCandidates(slug: string, brandfetchId = "", q = "", do
   const base = LOGO_SOURCES[slug] || { domain: `${slug}.com`, q: `${slug} tire logo` };
   const s = { ...base, domain: domain || base.domain };
   const out: Candidate[] = [];
-  if (!q) out.push(...(await fromWikidata(label || slug)), ...(await fromWikidata(`${label || slug} tire`)).filter((c) => !out.some((o) => o.url === c.url)));
+  const zh = ZH_NAMES[slug];
+  if (!q) {
+    out.push(...(await fromWikidata(label || slug)));
+    out.push(...(await fromWikidata(`${label || slug} tire`)).filter((c) => !out.some((o) => o.url === c.url)));
+    if (zh) out.push(...(await fromWikidata(zh.split(" ")[0], "zh")).filter((c) => !out.some((o) => o.url === c.url)).map((c) => ({ ...c, source: c.source.replace("Wikidata", "Wikidata (zh)") })));
+  }
   try {
     const u = new URL("https://commons.wikimedia.org/w/api.php");
     u.search = new URLSearchParams({ action: "query", list: "search", srnamespace: "6", srsearch: q || s.q, srlimit: "30", format: "json" }).toString();
@@ -113,7 +128,10 @@ export async function findCandidates(slug: string, brandfetchId = "", q = "", do
     for (const t of hits.slice(0, 8)) { const file = t.replace(/^File:/, ""); out.push({ url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`, source: "Wikimedia Commons", label: file }); }
   } catch {}
   if (brandfetchId) for (const [kind, path] of [["logo", "/logo"], ["símbolo", "/symbol"], ["ícone", "/icon"], ["padrão", ""]] as const) out.push({ url: `https://cdn.brandfetch.io/${s.domain}${path}?c=${brandfetchId}`, source: `Brandfetch (${kind})`, label: s.domain });
-  if (google?.key) out.push(...(await fromGoogleImages(q || `${label || slug} logo`, google.key, google.cx)));
+  if (google?.key) {
+    out.push(...(await fromGoogleImages(q || `${label || slug} tyre logo`, google.key, google.cx)));
+    if (!q && zh) out.push(...(await fromGoogleImages(`${zh} logo`, google.key, google.cx)).map((c) => ({ ...c, source: c.source.replace("Google Imagens", "Google Imagens (zh)") })));
+  }
   out.push({ url: `https://www.google.com/s2/favicons?domain=${s.domain}&sz=256`, source: "Google (favicon, baixa qualidade)", label: s.domain });
   // sem duplicatas
   return out.filter((c, i) => c.url && out.findIndex((o) => o.url === c.url) === i);

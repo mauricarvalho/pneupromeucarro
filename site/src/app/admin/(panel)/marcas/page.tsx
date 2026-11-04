@@ -2,6 +2,7 @@ import { brandSummaries, hiddenBrandSlugs } from "@/lib/brands";
 import { logoSlugs, getSettings } from "@/lib/db";
 import SettingsForm from "../SettingsForm";
 import BrandList from "./BrandList";
+import GoogleImagesTest from "./GoogleImagesTest";
 import AutoLogos from "./AutoLogos";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function Marcas() {
           { key: "g_cse_cx", label: "Google: ID do mecanismo de pesquisa (cx)", hint: "programmablesearchengine.google.com → Adicionar → 'Pesquisar em toda a web' ligado → Pesquisa de imagens ligada → copie o ID (cx). Com os dois, a busca de logo mostra os mesmos resultados do Google Imagens." },
           { key: "site_brandfetch_id", label: "Brandfetch client id (opcional)", type: "password", hint: "Se a prévia do Brandfetch der 403, a chave está errada ou a conta não tem acesso ao Logo Link; pode deixar vazio." },
         ]} />
+        <GoogleImagesTest />
       </details>
       <BrandList brands={brands.map((b) => ({ slug: b.slug, label: b.label, brand: b.brand, thumb: b.thumb, items: b.items, sizes: b.sizes, hasLogo: logos.has(b.slug) }))} hiddenInit={[...hidden]} />
     </>
