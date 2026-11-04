@@ -52,6 +52,6 @@ const FLAG: Record<string, string> = { "Itália": "🇮🇹", "Estados Unidos": 
 export function brandFlag(brand: string): { flag: string; country: string } | null {
   const i = BRAND_INFO[brand.toUpperCase()]; if (!i) return null;
   const base = i.country.replace(/ \(.*\)$/, ""); const br = /brasileira/.test(i.country);
-  return { flag: (FLAG[base] || "") + (br ? "🇧🇷" : ""), country: i.country };
+  return { flag: (FLAG[base] || "") + (br ? "🇧🇷" : ""), country: br ? `Marca brasileira, fabricada na ${base}` : `Origem: ${i.country}` };
 }
 export const brandInfo = (brand: string) => BRAND_INFO[brand.toUpperCase()] || null;

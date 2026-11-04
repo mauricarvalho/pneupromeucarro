@@ -30,7 +30,7 @@ export default function BrandReview({ b, media, siteUrl }: { b: BrandSummary; me
       {vld.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(vld) }} /> : null}
       <h2>Pneu {b.label} é bom?</h2>
       <p className="review-verdict">{verdict}</p>
-      {info ? <dl className="review-facts"><dt>Origem</dt><dd>{info.country}{info.group ? ` · grupo ${info.group}` : ""}{info.since ? ` · desde ${info.since}` : ""}</dd><dt>No Brasil</dt><dd>{info.note.charAt(0).toUpperCase() + info.note.slice(1)}.</dd><dt>Faixa</dt><dd>{TIER_LABEL[tier]} · hoje {rel || "sem comparação"}</dd></dl> : null}
+      {info ? <dl className="review-facts"><dt>Origem</dt><dd>{/brasileira/.test(info.country) ? <><b>Marca brasileira</b> (de importador nacional), <b>fabricada na China</b> — a empresa é daqui, o pneu é produzido na Ásia</> : <>{info.country}{info.group ? ` · grupo ${info.group}` : ""}{info.since ? ` · desde ${info.since}` : ""}</>}</dd><dt>No Brasil</dt><dd>{info.note.charAt(0).toUpperCase() + info.note.slice(1)}.</dd><dt>Faixa</dt><dd>{TIER_LABEL[tier]} · hoje {rel || "sem comparação"}</dd></dl> : null}
       {videos.length ? (
         <>
           <h3>Reviews em vídeo</h3>

@@ -59,7 +59,7 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
     <>
       <section className="hero"><div className="inner">
         <p className="crumbs"><Link href="/">Início</Link> › <Link href="/marcas">Marcas</Link></p>
-        <div className="bhead">{hasLogo ? <img src={`/logos/${b.slug}?v=${logoVer}`} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" /> : <span className="noimg" />}<div><h1>Pneus {b.label}{(() => { const f = brandFlag(b.brand); return f ? <span className="flag" title={f.country}>{f.flag}</span> : null; })()}</h1><span className="muted">{b.models} modelos · {b.sizes} medidas · {b.items} anúncios</span></div></div>
+        <div className="bhead">{hasLogo ? <img src={`/logos/${b.slug}?v=${logoVer}`} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" /> : <span className="noimg" />}<div><h1>Pneus {b.label}{(() => { const f = brandFlag(b.brand); return f ? <span className="flag" title={f.country}>{f.flag}</span> : null; })()}</h1><span className="muted">{b.models} modelos · {b.sizes} medidas · {b.items} anúncios{(() => { const f = brandFlag(b.brand); return f ? <> · {f.country}</> : null; })()}</span></div></div>
         <div className="stats3">
           <div><small>Preço vs. mercado</small><strong className={ix ? `rel ${ix.c}` : ""}>{ix ? ix.t : "—"}</strong></div>
           <div><small>A partir de</small><strong>{brl(b.min)}</strong></div>

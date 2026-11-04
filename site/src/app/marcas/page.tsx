@@ -22,7 +22,7 @@ export default async function BrandsPage() {
         <p className="lead">Comparamos o menor preço de cada marca com a média da medida, em todas as medidas em que ela vende. Marque até 3 para ver lado a lado.</p>
       </div></section>
       <main><div className="inner">
-        {brands.length ? <Suspense><BrandCompare brands={withLogos} /></Suspense> : <p className="muted">Ainda sem dados de marcas. Volte amanhã.</p>}
+        {brands.length ? <Suspense><BrandCompare brands={withLogos} /><p className="fine" style={{ marginTop: 8 }}>Bandeiras: país de origem da marca. 🇨🇳🇧🇷 = marca de importador brasileiro, fabricada na China. Passe o mouse na bandeira para ver.</p></Suspense> : <p className="muted">Ainda sem dados de marcas. Volte amanhã.</p>}
       </div></main>
     </>
   );
