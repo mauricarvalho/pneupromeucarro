@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import type { Offer } from "@/lib/ml";
 import PriceChart from "@/components/PriceChart";
 import Price from "@/components/Price";
+import ReportLink from "@/components/ReportLink";
 import { brandTier, TIER_LABEL, sellerName } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
 
@@ -121,7 +122,8 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
             </div>
           </div>
           <a href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
-          {best.items.length > 1 ? <details className="more"><summary>Outros {best.items.length - 1} {best.items.length - 1 === 1 ? "anúncio" : "anúncios"} deste pneu{best.sellers > 1 ? ` (${best.sellers} vendedores)` : ""}</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol></details> : null}
+          <div className="best-foot"><ReportLink itemId={best.items[0].id} size={size} /></div>
+          {best.items.length > 1 ? <details className="more"><summary>Outros {best.items.length - 1} {best.items.length - 1 === 1 ? "anúncio" : "anúncios"} deste pneu{best.sellers > 1 ? ` (${best.sellers} vendedores)` : ""}</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} size={size} />)}</ol></details> : null}
         </div>
       ) : null}
 
@@ -148,7 +150,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
                 <div className="panel">
                   <Hist g={g} />
                   <div className="sec-head"><h3>{g.sellers === 1 ? "Quem vende" : `Quem vende (${g.items.length} ${g.items.length === 1 ? "anúncio" : "anúncios"})`}</h3><span className="hint">do mais barato ao mais caro</span></div>
-                  <ol className="sellers">{g.items.map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol>
+                  <ol className="sellers">{g.items.map((o) => <SellerRow key={o.id} o={o} fmt={fmt} size={size} />)}</ol>
                   <button type="button" className="lnk close" onClick={(e) => { const d = e.currentTarget.closest("details") as HTMLDetailsElement | null; if (d) { d.open = false; d.scrollIntoView({ block: "nearest" }); } }}>fechar ▴</button>
                 </div>
               </details>
@@ -179,7 +181,7 @@ function Hist({ g }: { g: Group }) {
 }
 
 /** Linha de vendedor: o modelo já está no cabeçalho do grupo; aqui só o que varia (loja, quantidade, frete, preço) e o botão. */
-function SellerRow({ o }: { o: Offer; fmt?: (u: number) => string }) {
+function SellerRow({ o, size }: { o: Offer; fmt?: (u: number) => string; size: string }) {
   const unit = unitOf(o);
   const rel = o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener";
   return (
@@ -189,6 +191,7 @@ function SellerRow({ o }: { o: Offer; fmt?: (u: number) => string }) {
         <span className="price">{unit > 0 ? <Price v={unit} size="sm" /> : <span className="per">ver preço</span>}</span>
         <span className="go small">Ver na loja →</span>
       </a>
+      <div className="seller-foot"><ReportLink itemId={o.id} size={size} /></div>
     </li>
   );
 }

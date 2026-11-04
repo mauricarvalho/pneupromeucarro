@@ -51,6 +51,8 @@ export function ensureSchema() {
         token TEXT NOT NULL UNIQUE, confirmed_at TIMESTAMPTZ, notified_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         UNIQUE (email, size)
       )`;
+      // Reportes de visitantes sobre um anúncio (preço diferente, kit/unidade errado, fora do ar…). Curadoria em /admin/anomalias.
+      await db`CREATE TABLE IF NOT EXISTS item_reports (id SERIAL PRIMARY KEY, item_id TEXT NOT NULL, size TEXT, reason TEXT NOT NULL, note TEXT, ip TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), resolved_at TIMESTAMPTZ)`;
     })();
   }
   return ready;
@@ -477,4 +479,41 @@ export async function cheapestBySize(): Promise<Record<string, Cheapest>> {
                            AND m.item_id IN (SELECT item_id FROM affiliate_links WHERE store IN ('mercadolivre','lomadee')) AND m.item_id NOT IN (SELECT item_id FROM item_overrides WHERE hidden)
                          ORDER BY m.size, price ASC`) as Cheapest[];
   return Object.fromEntries(rows.map((r) => [r.size, r]));
+}
+
+// ---- Reportes de anúncio (usuário comum) ----
+export type ReportRow = { id: number; item_id: string; size: string | null; reason: string; note: string | null; created_at: string; title: string | null; brand: string | null; seller: string | null; price: number | null; quantity: number | null; thumbnail: string | null; permalink: string | null; url: string | null; hidden: boolean; qty_override: number | null; n: number };
+export async function addReport(r: { item_id: string; size?: string; reason: string; note?: string; ip?: string }): Promise<{ ok: boolean; reason?: string }> {
+  const db = sql(); if (!db) return { ok: false, reason: "sem banco" };
+  await ensureSchema();
+  // Limite por IP: 10 reportes por hora, 1 por anúncio por dia.
+  if (r.ip) {
+    const [{ n }] = (await db`SELECT COUNT(*)::int AS n FROM item_reports WHERE ip = ${r.ip} AND created_at > now() - interval '1 hour'`) as { n: number }[];
+    if (n >= 10) return { ok: false, reason: "limite" };
+    const [{ d }] = (await db`SELECT COUNT(*)::int AS d FROM item_reports WHERE ip = ${r.ip} AND item_id = ${r.item_id} AND created_at > now() - interval '1 day'`) as { d: number }[];
+    if (d >= 1) return { ok: true };
+  }
+  await db`INSERT INTO item_reports (item_id, size, reason, note, ip) VALUES (${r.item_id}, ${r.size || null}, ${r.reason}, ${r.note || null}, ${r.ip || null})`;
+  return { ok: true };
+}
+export async function openReports(): Promise<ReportRow[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT DISTINCT ON (r.item_id) r.id, r.item_id, r.size, r.reason, r.note, r.created_at::text, m.title, m.brand, m.seller, m.price::float AS price, m.quantity, m.thumbnail, m.permalink, a.url,
+                      COALESCE(o.hidden, false) AS hidden, o.quantity AS qty_override,
+                      (SELECT COUNT(*)::int FROM item_reports x WHERE x.item_id = r.item_id AND x.resolved_at IS NULL) AS n
+                   FROM item_reports r LEFT JOIN ml_items m ON m.item_id = r.item_id
+                   LEFT JOIN affiliate_links a ON a.item_id = r.item_id AND a.store IN ('mercadolivre','lomadee')
+                   LEFT JOIN item_overrides o ON o.item_id = r.item_id
+                   WHERE r.resolved_at IS NULL ORDER BY r.item_id, r.created_at DESC`) as ReportRow[];
+}
+export async function resolveReports(itemId: string) {
+  const db = sql(); if (!db) return;
+  await db`UPDATE item_reports SET resolved_at = now() WHERE item_id = ${itemId} AND resolved_at IS NULL`;
+}
+export async function openReportsCount(): Promise<number> {
+  const db = sql(); if (!db) return 0;
+  await ensureSchema();
+  const [{ n }] = (await db`SELECT COUNT(DISTINCT item_id)::int AS n FROM item_reports WHERE resolved_at IS NULL`) as { n: number }[];
+  return n;
 }
