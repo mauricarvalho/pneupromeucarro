@@ -6,6 +6,8 @@ import { brandSummaries, brandLabel } from "@/lib/brands";
 import { mlItemsByBrand, logoSlugs, logoVersions } from "@/lib/db";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { canonicalModel } from "@/lib/models";
+import BrandReview from "@/components/BrandReview";
+import { mediaFor } from "@/lib/media";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -49,6 +51,8 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
   const freePct = b.freePct;
   const hasLogo = (await logoSlugs().catch(() => new Set<string>())).has(b.slug);
   const logoVer = (await logoVersions().catch(() => ({} as Record<string, number>)))[b.slug] || 0;
+  const media = await mediaFor(b.slug).catch(() => []);
+  const site = await getSite();
 
   return (
     <>
@@ -85,6 +89,8 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
             </div>
           </section>
         ) : null}
+
+        <BrandReview b={b} media={media} siteUrl={site.url} />
 
         <p className="years"><span>Comparar com:</span>{others.slice(0, 4).map((o) => <Link key={o.slug} href={`/marcas?sel=${b.slug},${o.slug}`}>{o.label}</Link>)}<Link href="/marcas">todas</Link></p>
       </div></main>

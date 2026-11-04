@@ -824,3 +824,21 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .brand-filter label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .brand-filter select { font: inherit; font-size: 14px; border: 1px solid var(--line-strong); color: var(--fg); min-width: 220px; }
 .brand-filter p { margin: 0; font-size: 13px; flex: 1 1 320px; }
+
+/* ---- Review da marca ---- */
+.review { display: grid; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.review h2 { margin: 0; }
+.review h3 { margin: 6px 0 0; font-size: 16px; }
+.review-verdict { margin: 0; font-size: 16px; line-height: 1.5; }
+.review-facts { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
+.review-facts dt { color: var(--muted); } .review-facts dd { margin: 0; }
+.review-videos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.review-videos a { display: grid; gap: 4px; text-decoration: none; color: var(--fg); }
+.review-videos .thumb { position: relative; display: block; aspect-ratio: 16 / 9; background: #111; border-radius: 10px; overflow: hidden; }
+.review-videos .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.review-videos .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 22px; background: rgba(0,0,0,.18); }
+.review-videos b { font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.review-videos small { font-size: 11px; color: var(--muted); }
+.review-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.review-links li { display: grid; gap: 1px; } .review-links a { font-size: 14px; color: var(--accent-text); text-decoration: none; font-weight: 600; } .review-links small { font-size: 11px; color: var(--muted); }
+.review .fine { margin: 4px 0 0; }

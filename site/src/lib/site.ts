@@ -15,7 +15,7 @@ export const TPL_DEFAULT: Record<string, string> = {
   car_title: "Pneu do {modelo} {ano}: medida original e menor preço",
   car_desc: "Medida de pneu de fábrica do {marca} {modelo} {ano} por versão: {medidas}. Veja o menor preço por pneu hoje, com histórico.",
   brand_title: "Pneus {marcaPneu}: preços por medida, a partir de {min}",
-  brand_desc: "{modelosN} pneus {marcaPneu} em {medidasN} medidas, com o menor preço por pneu em cada uma e comparação com o mercado.",
+  brand_desc: "Pneu {marcaPneu} é bom? Origem, faixa, reviews em vídeo e {modelosN} modelos em {medidasN} medidas com o menor preço por pneu, a partir de {min}.",
 };
 export { fill } from "./seoTpl";
 
