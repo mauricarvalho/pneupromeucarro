@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/site";
 import { brandSummaries } from "@/lib/brands";
 import BrandCompare from "@/components/BrandCompare";
+import { logoSlugs } from "@/lib/db";
 import { Suspense } from "react";
 
 export const revalidate = 86400;
@@ -10,6 +11,8 @@ export async function generateMetadata(): Promise<Metadata> { return pageMeta("m
 
 export default async function BrandsPage() {
   const brands = await brandSummaries();
+  const logos = await logoSlugs().catch(() => new Set<string>());
+  const withLogos = brands.map((b) => ({ ...b, thumb: logos.has(b.slug) ? `/logos/${b.slug}` : b.thumb }));
   return (
     <>
       <section className="hero"><div className="inner">
@@ -18,7 +21,7 @@ export default async function BrandsPage() {
         <p className="lead">Comparamos o menor preço de cada marca com a média da medida, em todas as medidas em que ela vende. Marque até 3 para ver lado a lado.</p>
       </div></section>
       <main><div className="inner">
-        {brands.length ? <Suspense><BrandCompare brands={brands} /></Suspense> : <p className="muted">Ainda sem dados de marcas. Volte amanhã.</p>}
+        {brands.length ? <Suspense><BrandCompare brands={withLogos} /></Suspense> : <p className="muted">Ainda sem dados de marcas. Volte amanhã.</p>}
       </div></main>
     </>
   );

@@ -59,7 +59,7 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
         {rows.map((b) => (
           <div key={b.slug} className="brow">
             <button type="button" className={`cmp${sel.includes(b.slug) ? " on" : ""}`} aria-pressed={sel.includes(b.slug)} onClick={() => setSel((s) => s.includes(b.slug) ? s.filter((x) => x !== b.slug) : s.length >= 3 ? s : [...s, b.slug])}>{sel.includes(b.slug) ? "✓" : "+"}</button>
-            {b.thumb ? <img src={b.thumb} alt="" loading="lazy" width={56} height={56} /> : <span className="noimg" />}
+            {b.thumb ? <img src={b.thumb} alt="" loading="lazy" width={56} height={56} style={{ objectFit: "contain", background: "#fff" }} /> : <span className="noimg" />}
             <Link className="what" href={`/marca/${b.slug}`}>
               <span className="brand">{b.label}</span>
               <span className="title">{b.models} modelos em {b.sizes} medidas, {b.items} anúncios</span>

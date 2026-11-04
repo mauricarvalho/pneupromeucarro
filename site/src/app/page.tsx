@@ -3,6 +3,7 @@ import CarSearch, { type CarEntry } from "@/components/CarSearch";
 import HomeCompare from "@/components/HomeCompare";
 import BrandTile from "@/components/BrandTile";
 import SidewallPhoto from "@/components/SidewallPhoto";
+import HowItWorks from "@/components/HowItWorks";
 import { allSizes, loadVehicles } from "@/lib/vehicles";
 import { minPriceBySize, priceDrops, topDeals, logoSlugs } from "@/lib/db";
 import { brandSummaries } from "@/lib/brands";
@@ -83,6 +84,8 @@ export default async function Home() {
             </ul>
           </section>
         ) : null}
+
+        <HowItWorks />
 
         {brands.length ? (
           <section>

@@ -63,12 +63,14 @@ async function fromClearbit(domain: string): Promise<Found | null> {
 }
 
 export type Candidate = { url: string; source: string; label: string };
-const ALLOWED_HOSTS = ["commons.wikimedia.org", "upload.wikimedia.org", "cdn.brandfetch.io", "logo.clearbit.com"];
-export const allowedLogoUrl = (u: string) => { try { return ALLOWED_HOSTS.includes(new URL(u).hostname); } catch { return false; } };
+const ALLOWED_HOSTS = ["commons.wikimedia.org", "upload.wikimedia.org", "cdn.brandfetch.io", "logo.clearbit.com", "www.google.com"];
+/** Hosts conhecidos sempre; qualquer https quando `direct` (URL colada pelo admin). */
+export const allowedLogoUrl = (u: string, direct = false) => { try { const x = new URL(u); return x.protocol === "https:" && (direct || ALLOWED_HOSTS.includes(x.hostname)); } catch { return false; } };
 
 /** Lista candidatos (sem baixar): até 8 do Commons + Brandfetch (se houver chave) + Clearbit. `q` sobrescreve a busca. */
-export async function findCandidates(slug: string, brandfetchId = "", q = ""): Promise<Candidate[]> {
-  const s = LOGO_SOURCES[slug] || { domain: `${slug}.com`, q: `${slug} tire logo` };
+export async function findCandidates(slug: string, brandfetchId = "", q = "", domain = ""): Promise<Candidate[]> {
+  const base = LOGO_SOURCES[slug] || { domain: `${slug}.com`, q: `${slug} tire logo` };
+  const s = { ...base, domain: domain || base.domain };
   const out: Candidate[] = [];
   try {
     const u = new URL("https://commons.wikimedia.org/w/api.php");
@@ -78,14 +80,15 @@ export async function findCandidates(slug: string, brandfetchId = "", q = ""): P
     hits.sort((a, b) => (/\.svg$/i.test(b) ? 1 : 0) - (/\.svg$/i.test(a) ? 1 : 0) || a.length - b.length);
     for (const t of hits.slice(0, 8)) { const file = t.replace(/^File:/, ""); out.push({ url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`, source: "Wikimedia Commons", label: file }); }
   } catch {}
-  if (brandfetchId) out.push({ url: `https://cdn.brandfetch.io/${s.domain}/w/512/h/256/logo?c=${brandfetchId}`, source: "Brandfetch", label: s.domain });
+  if (brandfetchId) for (const [kind, path] of [["logo", "/logo"], ["símbolo", "/symbol"], ["ícone", "/icon"], ["padrão", ""]] as const) out.push({ url: `https://cdn.brandfetch.io/${s.domain}${path}?c=${brandfetchId}`, source: `Brandfetch (${kind})`, label: s.domain });
   out.push({ url: `https://logo.clearbit.com/${s.domain}?size=512&format=png`, source: "Clearbit (ícone)", label: s.domain });
+  out.push({ url: `https://www.google.com/s2/favicons?domain=${s.domain}&sz=256`, source: "Google (favicon, baixa qualidade)", label: s.domain });
   return out;
 }
 
 /** Baixa uma URL candidata (só hosts conhecidos). */
-export async function fetchLogoUrl(url: string): Promise<Found> {
-  if (!allowedLogoUrl(url)) throw new Error("origem não permitida");
+export async function fetchLogoUrl(url: string, direct = false): Promise<Found> {
+  if (!allowedLogoUrl(url, direct)) throw new Error("origem não permitida (use https)");
   const r = await get(url);
   const mime = (r.headers.get("content-type") || "").split(";")[0];
   if (!extOk(mime)) throw new Error(`tipo ${mime || "desconhecido"}`);

@@ -12,6 +12,9 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes }
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [domain, setDomain] = useState("");
+  const [direct, setDirect] = useState("");
+  const [errs, setErrs] = useState<Record<string, string>>({});
   const [cands, setCands] = useState<Cand[] | null>(null);
   const [busy, setBusy] = useState("");
 
@@ -31,14 +34,14 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes }
   }
   async function search() {
     setOpen(true); setCands(null); setBusy("search");
-    const r = await fetch("/api/admin/logo/candidates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, q }) });
+    const r = await fetch("/api/admin/logo/candidates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, q, domain }) });
     const j = await r.json().catch(() => ({ candidates: [] }));
     setCands(j.candidates || []); setBusy("");
   }
-  async function pick(url: string) {
+  async function pick(url: string, isDirect = false) {
     setBusy(url);
     try {
-      const r = await fetch(`/api/admin/logo/preview?u=${encodeURIComponent(url)}`);
+      const r = await fetch(`/api/admin/logo/preview?u=${encodeURIComponent(url)}${isDirect ? "&direct=1" : ""}`);
       if (!r.ok) throw new Error(`download: ${await r.text()}`);
       const ok = await send(await normalizeLogoBlob(await r.blob()), "escolhido");
       if (ok) setOpen(false);
@@ -72,9 +75,9 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes }
               {cands.map((c) => (
                 <figure key={c.url} style={{ margin: 0, border: "1px solid var(--line)", borderRadius: 10, padding: 8, display: "grid", gap: 6, background: "var(--panel)" }}>
                   <div style={{ background: "repeating-conic-gradient(#e6e6e2 0 25%, transparent 0 50%) 0 0/16px 16px", borderRadius: 6, display: "grid", placeItems: "center", minHeight: 90 }}>
-                    <img src={`/api/admin/logo/preview?u=${encodeURIComponent(c.url)}`} alt="" style={{ maxWidth: "100%", maxHeight: 88, objectFit: "contain" }} onError={(e) => { (e.currentTarget.parentElement as HTMLElement).innerHTML = '<span class="muted" style="font-size:12px">não carregou</span>'; }} />
+                    <img src={`/api/admin/logo/preview?u=${encodeURIComponent(c.url)}`} alt="" style={{ maxWidth: "100%", maxHeight: 88, objectFit: "contain" }} onError={(e) => { const el = e.currentTarget.parentElement as HTMLElement; el.innerHTML = '<span class="muted" style="font-size:12px">não carregou</span>'; fetch(`/api/admin/logo/preview?u=${encodeURIComponent(c.url)}`).then((r) => (r.ok ? null : r.text().then((t) => setErrs((x) => ({ ...x, [c.url]: `${r.status}: ${t.slice(0, 80)}` }))))).catch(() => {}); }} />
                   </div>
-                  <figcaption className="muted" style={{ fontSize: 11, wordBreak: "break-all" }}>{c.source}<br />{c.label}</figcaption>
+                  <figcaption className="muted" style={{ fontSize: 11, wordBreak: "break-all" }}>{c.source}<br />{c.label}{errs[c.url] ? <><br /><span style={{ color: "var(--bad)" }}>{errs[c.url]}</span></> : null}</figcaption>
                   <button type="button" className="go small" disabled={!!busy} onClick={() => pick(c.url)}>{busy === c.url ? "salvando…" : "Usar"}</button>
                 </figure>
               ))}
