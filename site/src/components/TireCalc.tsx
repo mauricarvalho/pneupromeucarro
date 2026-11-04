@@ -37,7 +37,7 @@ export default function TireCalc({ a = "185-65-r15", b, known = [], compact = fa
         <circle cx={wx} cy={cy} r={rr} fill="#d9d9d4" />
         <circle cx={wx} cy={cy} r={rr * 0.82} fill="none" stroke="#b9b9b3" strokeWidth="2" />
         <circle cx={wx} cy={cy} r={16} fill={n === 1 ? "var(--fg)" : "var(--accent)"} />
-        <text x={wx} y={cy + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">{n}</text>
+        <text x={wx} y={cy + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill={n === 1 ? "#fff" : "#111315"}>{n}</text>
         <text x={wx} y={cy + r + 14} textAnchor="middle" fontSize="11" fill="var(--muted)">Ø {u(g.diameter)}</text>
       </g>
     );

@@ -1,6 +1,7 @@
 import { overridesCount } from "@/lib/db";
 import { detectAnomalies } from "@/lib/anomalies";
 import AnomalyList from "./AnomalyList";
+import ItemSearch from "./ItemSearch";
 export const dynamic = "force-dynamic";
 
 export default async function Anomalias() {
@@ -16,6 +17,7 @@ export default async function Anomalias() {
         refLabel: `${a.ratio >= 1 ? `${a.ratio.toFixed(1)}× o` : `${(1 / a.ratio).toFixed(1)}× abaixo do`} ${a.ref.kind === "modelo" ? "mesmo modelo" : a.ref.kind === "marca" ? "mesma marca" : "mercado da medida"} (${brl(a.ref.med)}, ${a.ref.n} anúncios)`,
         detail: [a.refs.model ? `modelo ${brl(a.refs.model.med)} (${a.refs.model.n})` : null, a.refs.brand ? `marca ${brl(a.refs.brand.med)} (${a.refs.brand.n})` : null, a.refs.size.n ? `medida ${brl(a.refs.size.med)} (${a.refs.size.n})` : null].filter(Boolean).join(" · "),
       }))} />
+      <ItemSearch />
     </>
   );
 }

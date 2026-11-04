@@ -60,7 +60,7 @@ function Drawing({ a, b }: { a: Size; b: Size }) {
         <rect x={x - w / 2} y={y} width={w} height={h} rx={8} fill="#1b1d1f" />
         <rect x={x - w / 2 + 3} y={y + 3} width={w - 6} height={h - 6} rx={6} fill="none" stroke="#3a3d40" strokeWidth={1} />
         <rect x={x - w / 2 + 5} y={y + g.side * S} width={w - 10} height={rim} fill="#9aa0a6" rx={3} />
-        <circle cx={x} cy={y + h / 2} r={12} fill={n === 1 ? "var(--fg)" : "var(--accent)"} /><text x={x} y={y + h / 2 + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">{n}</text>
+        <circle cx={x} cy={y + h / 2} r={12} fill={n === 1 ? "var(--fg)" : "var(--accent)"} /><text x={x} y={y + h / 2 + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={n === 1 ? "#fff" : "#111315"}>{n}</text>
         <text x={x} y={y + h + 16} textAnchor="middle" fontSize={11} fill="var(--muted)">{s.w} mm</text>
         <text x={x - w / 2 - 6} y={y + h / 2 + 4} textAnchor="end" fontSize={11} fill="var(--muted)">{Math.round(g.d)}</text>
       </g>
@@ -73,7 +73,7 @@ function Drawing({ a, b }: { a: Size; b: Size }) {
         <circle cx={x} cy={cy} r={R} fill="#1b1d1f" />
         <circle cx={x} cy={cy} r={r} fill="#d6d9dc" />
         {Array.from({ length: 5 }, (_, i) => { const t = (i / 5) * Math.PI * 2; return <line key={i} x1={x} y1={cy} x2={x + Math.cos(t) * (r - 4)} y2={cy + Math.sin(t) * (r - 4)} stroke="#8d939a" strokeWidth={5} strokeLinecap="round" />; })}
-        <circle cx={x} cy={cy} r={12} fill={n === 1 ? "var(--fg)" : "var(--accent)"} /><text x={x} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">{n}</text>
+        <circle cx={x} cy={cy} r={12} fill={n === 1 ? "var(--fg)" : "var(--accent)"} /><text x={x} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={n === 1 ? "#fff" : "#111315"}>{n}</text>
         <text x={x} y={cy - R - 6} textAnchor="middle" fontSize={11} fill="var(--muted)">{s.r}"</text>
         <text x={x} y={cy + R + 16} textAnchor="middle" fontSize={11} fill="var(--muted)">{Math.round(g.rev)} rot/km</text>
       </g>
