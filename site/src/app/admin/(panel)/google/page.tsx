@@ -1,11 +1,14 @@
 import { getSettings } from "@/lib/db";
 import SettingsForm from "../SettingsForm";
 import GoogleTest from "./GoogleTest";
+import AdsConnect from "./AdsConnect";
+import { ADS_KEYS } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
 
-export default async function Google() {
-  const v = await getSettings(["seo_ga4", "g_gtm", "seo_gsc", "g_ads_id", "g_ads_label", "g_sa_json", "g_gsc_site", "g_ga4_property"]);
+export default async function Google({ searchParams }: { searchParams: Promise<{ ads?: string }> }) {
+  const { ads } = await searchParams;
+  const v = await getSettings(["seo_ga4", "g_gtm", "seo_gsc", "g_ads_id", "g_ads_label", "g_sa_json", "g_gsc_site", "g_ga4_property", ...ADS_KEYS]);
   return (
     <>
       <h1>Google</h1>
@@ -25,7 +28,19 @@ export default async function Google() {
           { key: "g_ads_id", label: "ID de conversão", placeholder: "AW-123456789", hint: "DEIXE VAZIO se a conversão do Ads é importada do GA4 (click_offer) — é o caso atual. Só preencha se criar uma ação de conversão 'Site → instalar a tag você mesmo'; com os dois caminhos, cada clique conta duas vezes." },
           { key: "g_ads_label", label: "Rótulo da conversão", placeholder: "AbCdEfGhIj-123", hint: "A parte depois da barra em send_to. Deixe vazio enquanto a conversão vier do GA4." },
         ]} />
-        <p className="muted">Criação de campanhas direto pela API do Google Ads exige um developer token aprovado (processo de semanas). Até lá: Campanhas → baixar CSV → importar no Google Ads Editor.</p>
+      </section>
+
+      <section className="adm-sec">
+        <h2>Google Ads API (criar e pausar campanhas pelo painel)</h2>
+        <p className="muted">1) Google Cloud → ative a <b>Google Ads API</b> no projeto e, na página da API, suba o nível de acesso para <b>Explorer</b> (automático; "Test" só funciona em contas de teste). 2) Tela de consentimento OAuth publicada ("Em produção"). 3) Credenciais → ID do cliente OAuth → Aplicativo da Web → URI de redirecionamento <code>/api/admin/ads/callback</code> no domínio do site. 4) Preencha abaixo, salve e clique em Conectar.</p>
+        <SettingsForm values={v} fields={[
+          { key: "g_ads_client_id", label: "ID do cliente OAuth", placeholder: "1234-abcd.apps.googleusercontent.com" },
+          { key: "g_ads_client_secret", label: "Chave secreta do cliente", type: "password" },
+          { key: "g_ads_customer", label: "ID da conta de anúncios", placeholder: "838-150-0909", hint: "A conta onde as campanhas são criadas (não a administradora)." },
+          { key: "g_ads_login_customer", label: "ID da conta administradora (se a conta acima está dentro de uma)", placeholder: "739-489-1460", hint: "Deixe vazio se você acessa a conta diretamente." },
+          { key: "g_ads_dev_token", label: "Developer token (opcional)", type: "password", hint: "Não é mais exigido pelo Google desde set/2026; pode deixar vazio." },
+        ]} />
+        <AdsConnect connected={!!v.g_ads_refresh} note={ads} />
       </section>
 
       <section className="adm-sec">

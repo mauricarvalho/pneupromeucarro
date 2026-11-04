@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Target } from "@/lib/campaign";
 import type { buildCampaign } from "@/lib/campaign";
+import AdsCampaigns from "./AdsCampaigns";
 
 type C = ReturnType<typeof buildCampaign>;
 type Ai = { headlines: string[]; descriptions: string[]; primary: string[]; metaHeadlines: string[]; keywordsExtra: string[] };
@@ -16,7 +17,11 @@ function Copy({ text, label = "copiar" }: { text: string; label?: string }) {
   return <button type="button" className="lnk" onClick={async () => { await navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 1200); }}>{ok ? "copiado" : label}</button>;
 }
 
-export default function Generator({ sizes, cars, brands, aiOn }: { sizes: S[]; cars: Car[]; brands: B[]; aiOn: boolean }) {
+export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes: S[]; cars: Car[]; brands: B[]; aiOn: boolean; adsOn: boolean }) {
+  const [budget, setBudget] = useState("10");
+  const [cpc, setCpc] = useState("1.50");
+  const [created, setCreated] = useState<{ msg: string; ok: boolean } | null>(null);
+  const [tick, setTick] = useState(0);
   const [kind, setKind] = useState<"size" | "car" | "brand">("size");
   const [pick, setPick] = useState(sizes[0]?.slug || "");
   const [res, setRes] = useState<{ campaign: C; ai?: Ai; error?: string; model?: string } | null>(null);
@@ -34,6 +39,15 @@ export default function Generator({ sizes, cars, brands, aiOn }: { sizes: S[]; c
     setRes(await r.json()); setBusy(false);
   }
   const c = res?.campaign;
+  async function createInAds() {
+    const t = target(); if (!t) return;
+    if (!confirm(`Criar a campanha "${c?.campaign}" no Google Ads, PAUSADA, com R$ ${budget}/dia e CPC máx. R$ ${cpc}?`)) return;
+    setBusy(true); setCreated(null);
+    const r = await fetch("/api/admin/ads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", target: t, budget: +budget.replace(",", "."), cpc: +cpc.replace(",", ".") }) });
+    const j = await r.json().catch(() => ({}));
+    setCreated(j.error ? { msg: j.error, ok: false } : { msg: `Criada pausada: ${j.name} (id ${j.id}), ${j.operations} operações. Ative na lista abaixo quando quiser.`, ok: true });
+    setBusy(false); setTick((x) => x + 1);
+  }
   const dl = (name: string, text: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = name; a.click(); };
 
   return (
@@ -57,6 +71,14 @@ export default function Generator({ sizes, cars, brands, aiOn }: { sizes: S[]; c
         <>
           <section className="adm-sec">
             <h2>Google Ads · Pesquisa</h2>
+            {adsOn ? (
+              <div className="filters" style={{ position: "static", border: 0, padding: 0 }}>
+                <label><span>Orçamento/dia (R$)</span><input value={budget} onChange={(e) => setBudget(e.target.value)} style={{ width: 90 }} /></label>
+                <label><span>CPC máx. (R$)</span><input value={cpc} onChange={(e) => setCpc(e.target.value)} style={{ width: 90 }} /></label>
+                <button className="go" type="button" disabled={busy} onClick={createInAds}>Criar no Google Ads (pausada)</button>
+                {created ? <span style={{ color: created.ok ? "var(--good)" : "var(--bad)", fontSize: 13 }}>{created.msg}</span> : null}
+              </div>
+            ) : <p className="muted">Para criar direto na conta, conecte a API em Google → Google Ads API. Enquanto isso, use o CSV abaixo.</p>}
             <p className="muted">Campanha <b>{c.campaign}</b>, grupo <b>{c.adGroup}</b>. <Copy text={c.google.finalUrl} label="copiar URL final com UTM" /> · <button type="button" className="lnk" onClick={() => dl(`${c.adGroup}.csv`, c.google.csv)}>baixar CSV (Google Ads Editor)</button></p>
             <details className="fold" style={{ marginTop: 8 }}>
               <summary>Upload pela web (Ferramentas → Ações em massa → Uploads), sem instalar o Editor</summary>
@@ -104,6 +126,13 @@ export default function Generator({ sizes, cars, brands, aiOn }: { sizes: S[]; c
             <p className="muted">{c.budget.note}</p>
           </section>
         </>
+      ) : null}
+
+      {adsOn ? (
+        <section className="adm-sec">
+          <h2>Campanhas na conta do Google Ads</h2>
+          <AdsCampaigns refreshKey={tick} />
+        </section>
       ) : null}
     </div>
   );
