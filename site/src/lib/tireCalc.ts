@@ -49,3 +49,15 @@ export function parseDim(s: string): Dim | null {
   const m = /^(\d{3})[-/ ](\d{2})[-/ ]?r?(\d{2})$/i.exec(s.trim());
   return m ? { width: +m[1], aspect: +m[2], rim: +m[3] } : null;
 }
+
+/** Medida "flotation" (polegadas: 31x10.50R15) ↔ métrica. Arredonda largura para múltiplo de 5 mm e perfil para múltiplo de 5. */
+export function inchToMetric(odIn: number, widthIn: number, rim: number): Dim & { exact: { width: number; aspect: number } } {
+  const widthMm = widthIn * 25.4;
+  const sidewall = ((odIn - rim) * 25.4) / 2;
+  const aspect = (sidewall / widthMm) * 100;
+  return { width: Math.round(widthMm / 5) * 5, aspect: Math.round(aspect / 5) * 5, rim, exact: { width: widthMm, aspect } };
+}
+export function metricToInch(d: Dim) {
+  const g = geometry(d);
+  return { od: g.diameter / 25.4, width: d.width / 25.4, rim: d.rim };
+}

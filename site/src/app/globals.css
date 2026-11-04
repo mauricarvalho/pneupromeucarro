@@ -507,3 +507,17 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 .svc-grid li { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .svc-grid b { font-family: var(--display); }
 @media (max-width: 480px) { .svc-out { grid-template-columns: 1fr; } }
+
+/* ---- Conversor / pressão ---- */
+.conv { display: grid; gap: 14px; }
+@media (min-width: 820px) { .conv { grid-template-columns: 1fr 1fr; } }
+.conv-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.conv-box h2 { font-size: 18px; margin: 0; }
+.conv-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.conv-row label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; min-width: 0; }
+.conv-row input, .conv-row select { font: inherit; font-size: 16px; font-weight: 600; color: var(--fg); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px; min-width: 0; width: 100%; }
+.conv-out { margin: 0; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.conv-out b { font-family: var(--display); font-size: 30px; font-weight: 800; }
+.conv-out a { font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: none; }
+.pt { display: grid; gap: 12px; }
+@media (max-width: 560px) { .conv-row { grid-template-columns: 1fr 1fr; } .conv-row label:nth-child(2) { grid-column: 1 / -1; } }
