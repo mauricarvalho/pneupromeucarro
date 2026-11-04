@@ -54,12 +54,12 @@ export default function LogoUpload({ slug, label, thumb, hasLogo, items, sizes, 
       <div className="brow">
         <span />
         {has ? <img src={`/logos/${slug}?v=${v}`} alt={label} width={56} height={56} style={{ objectFit: "contain" }} /> : thumb ? <img src={thumb} alt="" width={56} height={56} /> : <span className="noimg" />}
-        <span className="what"><span className="brand">{label}{known ? null : <em className="tag" style={{ marginLeft: 8, color: "var(--muted)", fontSize: 11, fontStyle: "normal" }}>pouco conhecida</em>}{hidden ? <em className="tag" style={{ marginLeft: 8, color: "var(--bad)", fontSize: 11, fontStyle: "normal" }}>oculta</em> : null}</span><span className="title">{items} anúncios, {sizes} medidas. <a href={`/marca/${slug}`} target="_blank" rel="noopener">/marca/{slug}</a></span><span className="meta">{msg}</span></span>
+        <span className="what"><span className="brand">{label}{known ? null : <em className="tag" style={{ marginLeft: 8, color: "var(--muted)", fontSize: 11, fontStyle: "normal" }}>pouco conhecida</em>}{hidden ? <em className="tag" style={{ marginLeft: 8, color: "var(--bad)", fontSize: 11, fontStyle: "normal" }}>oculta</em> : null}</span><span className="title">{items} anúncios, {sizes} medidas · <a href={`/marca/${slug}`} target="_blank" rel="noopener">ver página</a></span><span className="meta">{msg}</span></span>
         <span className="price" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
           <button type="button" className="go small" onClick={() => (open ? setOpen(false) : search())} disabled={busy === "search"}>{busy === "search" ? "buscando…" : open ? "Fechar" : "Buscar logo"}</button>
           <label className="lnk" style={{ cursor: "pointer" }}>{has ? "subir arquivo" : "subir arquivo"}<input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" style={{ display: "none" }} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
           {has ? <button type="button" className="lnk" onClick={remove}>remover</button> : <span />}
-          {onToggleHide ? <button type="button" className="lnk" onClick={onToggleHide}>{hidden ? "mostrar no site" : "ocultar do site"}</button> : <span />}
+          {onToggleHide ? <label className="adm-switch" title={hidden ? "Marca oculta do site" : "Marca visível no site"}><input type="checkbox" checked={!hidden} onChange={onToggleHide} /><span>{hidden ? "oculta" : "no site"}</span></label> : <span />}
         </span>
       </div>
 

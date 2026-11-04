@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-type Row = { item_id: string; size: string; title: string; brand: string | null; price: number; quantity: number; unit: number; thumb: string | null; url: string; kind: "kit4" | "kit2" | "unidade" | "baixo" | "alto"; suggest: number | null; confidence: "alta" | "média"; refLabel: string; detail: string };
+type Row = { item_id: string; size: string; title: string; brand: string | null; price: number; quantity: number; unit: number; thumb: string | null; url: string; kind: "kit4" | "kit2" | "unidade" | "baixo" | "alto"; suggest: number | null; confidence: "alta" | "média"; refLabel: string; detail: string; why: string };
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const KIND: Record<Row["kind"], string> = { kit4: "parece kit de 4", kit2: "parece kit de 2", unidade: "parece unidade", baixo: "preço baixo demais", alto: "preço alto demais" };
 
@@ -25,7 +25,8 @@ export default function AnomalyList({ rows }: { rows: Row[] }) {
           {r.thumb ? <img src={r.thumb} alt="" /> : <span className="noimg" />}
           <div className="anom-what">
             <a href={r.url} target="_blank" rel="noopener" title={r.title}>{r.title}</a>
-            <small>{r.size}{r.brand ? ` · ${r.brand.charAt(0) + r.brand.slice(1).toLowerCase()}` : ""} · lido como {r.quantity === 1 ? "unidade" : `kit de ${r.quantity}`}{r.quantity > 1 ? ` (${brl(r.price)} ÷ ${r.quantity})` : ""}</small>
+            <small>{r.size}{r.brand ? ` · ${r.brand.charAt(0) + r.brand.slice(1).toLowerCase()}` : ""} · {brl(r.price)} no anúncio</small>
+            <small style={{ color: "var(--accent-text)" }}>{r.why}</small>
           </div>
           <div className="anom-price"><b>{brl(r.unit)}</b></div>
           <div className="anom-diag">

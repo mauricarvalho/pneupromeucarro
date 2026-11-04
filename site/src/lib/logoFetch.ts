@@ -123,13 +123,17 @@ export async function findCandidates(slug: string, brandfetchId = "", q = "", do
     const u = new URL("https://commons.wikimedia.org/w/api.php");
     u.search = new URLSearchParams({ action: "query", list: "search", srnamespace: "6", srsearch: q || s.q, srlimit: "30", format: "json" }).toString();
     const j = (await (await get(u.toString())).json()) as { query?: { search?: { title: string }[] } };
+    const name = (label || slug).toLowerCase().replace(/[^a-z0-9]/g, "");
     const hits = (j.query?.search || []).map((x) => x.title).filter((t) => /\.(svg|png|webp|jpe?g)$/i.test(t) && (q || /logo/i.test(t)));
-    hits.sort((a, b) => (/\.svg$/i.test(b) ? 1 : 0) - (/\.svg$/i.test(a) ? 1 : 0) || a.length - b.length);
+    // prioridade: nome da marca no arquivo + "logo" + SVG; o que não tem o nome da marca vai para o fim
+    const score = (t: string) => (t.toLowerCase().replace(/[^a-z0-9]/g, "").includes(name) ? 0 : 10) + (/logo/i.test(t) ? 0 : 3) + (/\.svg$/i.test(t) ? 0 : 1) + t.length / 200;
+    hits.sort((a, b) => score(a) - score(b));
     for (const t of hits.slice(0, 8)) { const file = t.replace(/^File:/, ""); out.push({ url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`, source: "Wikimedia Commons", label: file }); }
   } catch {}
   if (brandfetchId) for (const [kind, path] of [["logo", "/logo"], ["símbolo", "/symbol"], ["ícone", "/icon"], ["padrão", ""]] as const) out.push({ url: `https://cdn.brandfetch.io/${s.domain}${path}?c=${brandfetchId}`, source: `Brandfetch (${kind})`, label: s.domain });
   if (google?.key) {
-    out.push(...(await fromGoogleImages(q || `${label || slug} tyre logo`, google.key, google.cx)));
+    out.push(...(await fromGoogleImages(q || `${label || slug} tires logo png`, google.key, google.cx)));
+    if (!q) out.push(...(await fromGoogleImages(`${label || slug} pneus logo`, google.key, google.cx)).map((c) => ({ ...c, source: c.source.replace("Google Imagens", "Google Imagens (pt)") })));
     if (!q && zh) out.push(...(await fromGoogleImages(`${zh} logo`, google.key, google.cx)).map((c) => ({ ...c, source: c.source.replace("Google Imagens", "Google Imagens (zh)") })));
   }
   out.push({ url: `https://www.google.com/s2/favicons?domain=${s.domain}&sz=256`, source: "Google (favicon, baixa qualidade)", label: s.domain });

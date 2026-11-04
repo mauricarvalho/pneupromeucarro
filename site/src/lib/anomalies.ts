@@ -11,7 +11,7 @@ export type Anomaly2 = {
   item: MlItemRow & { url: string | null }; unit: number;
   refs: { model: { med: number; n: number } | null; brand: { med: number; n: number } | null; size: { med: number; n: number } };
   ref: { kind: "modelo" | "marca" | "medida"; med: number; n: number }; ratio: number;
-  kind: "kit4" | "kit2" | "unidade" | "baixo" | "alto"; suggest: number | null; confidence: "alta" | "média";
+  kind: "kit4" | "kit2" | "unidade" | "baixo" | "alto"; suggest: number | null; confidence: "alta" | "média"; why: string;
 };
 
 export async function detectAnomalies(limit = 200): Promise<Anomaly2[]> {
@@ -40,7 +40,12 @@ export async function detectAnomalies(limit = 200): Promise<Anomaly2[]> {
     if (!kind) continue;
     // segunda checagem: se a referência de marca/modelo discorda muito da medida, confiança cai (premium caro não é kit)
     if (kind === "kit4" && refs.size.n >= 5 && u / refs.size.med < 2.2) confidence = "média";
-    out.push({ item: r, unit: u, refs, ref: pick, ratio, kind, suggest, confidence });
+    const t = r.title;
+    const kitWord = /kit|jogo|\bjg\b|combo|conjunto|unid|\bun\b|\bpar\b|x\s?[2-8]|pcs|pe[cç]as/i.exec(t)?.[0];
+    const why = r.quantity > 1
+      ? (kitWord ? `lido como kit de ${r.quantity} porque o título diz "${kitWord}"` : `lido como kit de ${r.quantity} pela ficha do anúncio ou pela foto (título não menciona kit)`)
+      : (kitWord ? `lido como unidade apesar de "${kitWord}" no título (sem número de pneus)` : "lido como unidade porque o título não menciona kit/jogo");
+    out.push({ item: r, unit: u, refs, ref: pick, ratio, kind, suggest, confidence, why });
   }
   const order = { kit4: 0, unidade: 1, kit2: 2, baixo: 3, alto: 4 };
   return out.sort((a, b) => order[a.kind] - order[b.kind] || (a.confidence === b.confidence ? Math.abs(Math.log(b.ratio)) - Math.abs(Math.log(a.ratio)) : a.confidence === "alta" ? -1 : 1)).slice(0, limit);
