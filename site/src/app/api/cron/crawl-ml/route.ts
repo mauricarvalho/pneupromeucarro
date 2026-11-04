@@ -1,4 +1,5 @@
 import { crawlML, type CrawlStats } from "@/lib/ml";
+import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
 import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun } from "@/lib/db";
 import { sendEmail, dealHtml } from "@/lib/email";
@@ -11,7 +12,8 @@ export const maxDuration = 60;
 /** Cron diário (vercel.json): varre as medidas da base e atualiza ml_items. Protegido por CRON_SECRET (padrão da Vercel) ou ADMIN_TOKEN. */
 export async function GET(req: Request) {
   const auth = req.headers.get("authorization") || "";
-  const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || (process.env.ADMIN_TOKEN && auth === `Bearer ${process.env.ADMIN_TOKEN}`) || new URL(req.url).searchParams.get("token") === process.env.ADMIN_TOKEN;
+  // Cron da Vercel (CRON_SECRET), token (Bearer/?token=) ou sessão do admin (cookie): o botão de Operações usa a sessão.
+  const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || (await isAdmin(req));
   if (!ok) return new Response("Unauthorized", { status: 401 });
   const startedAt = new Date();
   const sizes = allSizes();
