@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "test": "tsx scripts/test-tirecalc.ts"
+    "test": "tsx scripts/test-tirecalc.ts",
+    "prebuild": "tsx scripts/test-tirecalc.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
@@ -21,6 +22,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
