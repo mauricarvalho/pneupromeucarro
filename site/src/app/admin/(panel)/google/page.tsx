@@ -22,8 +22,8 @@ export default async function Google() {
       <section className="adm-sec">
         <h2>Google Ads</h2>
         <SettingsForm values={v} fields={[
-          { key: "g_ads_id", label: "ID de conversão", placeholder: "AW-123456789", hint: "Ads → Metas → Conversões → Nova ação de conversão → Site → 'Instalar a tag você mesmo'." },
-          { key: "g_ads_label", label: "Rótulo da conversão", placeholder: "AbCdEfGhIj-123", hint: "A parte depois da barra em send_to. Com os dois preenchidos, cada clique em oferta conta como conversão e o Ads otimiza para isso." },
+          { key: "g_ads_id", label: "ID de conversão", placeholder: "AW-123456789", hint: "DEIXE VAZIO se a conversão do Ads é importada do GA4 (click_offer) — é o caso atual. Só preencha se criar uma ação de conversão 'Site → instalar a tag você mesmo'; com os dois caminhos, cada clique conta duas vezes." },
+          { key: "g_ads_label", label: "Rótulo da conversão", placeholder: "AbCdEfGhIj-123", hint: "A parte depois da barra em send_to. Deixe vazio enquanto a conversão vier do GA4." },
         ]} />
         <p className="muted">Criação de campanhas direto pela API do Google Ads exige um developer token aprovado (processo de semanas). Até lá: Campanhas → baixar CSV → importar no Google Ads Editor.</p>
       </section>
