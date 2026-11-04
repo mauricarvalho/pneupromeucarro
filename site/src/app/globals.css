@@ -161,30 +161,42 @@ main .inner > * { min-width: 0; }
 .olist .ship { font-size: 12px; color: var(--good); font-weight: 600; }
 .groups details { border-bottom: 1px solid var(--line); }
 .groups details:last-child { border-bottom: 0; }
-.groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 24px 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; }
+.groups summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 24px 56px minmax(0, 1fr) auto 18px; gap: 12px; align-items: center; padding: 12px 14px; border-left: 3px solid transparent; }
+.groups .chev { color: var(--muted); display: grid; place-items: center; transition: transform .15s; }
+.groups details[open] .chev { transform: rotate(180deg); color: var(--fg); }
+.groups details[open] { background: var(--bg); }
+.groups details[open] summary { border-left-color: var(--accent); background: var(--panel); }
+.groups .panel { border-left: 3px solid var(--accent); padding: 4px 14px 12px; display: grid; gap: 8px; }
+.groups .panel .sec-head { margin: 6px 0 0; } .groups .panel h3 { font-size: 14px; margin: 0; }
+.groups .panel .close { justify-self: end; font-size: 13px; }
+.hist-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.olist .price .diff { color: var(--muted); } .olist .price .diff.far { color: var(--accent-text); font-weight: 600; }
 .groups summary::-webkit-details-marker { display: none; }
 .groups summary:hover { background: var(--bg); }
 .groups details[open] summary { border-bottom: 1px dashed var(--line-strong); }
 .cmp { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line-strong); background: var(--panel); color: #fff; font: inherit; font-weight: 700; font-size: 14px; line-height: 1; cursor: pointer; padding: 0; }
 .cmp.on { background: var(--fg); border-color: var(--fg); }
-.sellers { list-style: none; margin: 0; padding: 0 0 0 24px; background: var(--bg); }
+.sellers { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .sellers li { border-bottom: 1px solid var(--line); }
 .sellers li:last-child { border-bottom: 0; }
-.sellers a { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; text-decoration: none; }
+.sellers a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 14px; text-decoration: none; }
+.sellers a .go.small { padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+.sellers .meta .ship { color: var(--good); font-weight: 600; }
+@media (max-width: 520px) { .sellers a, .olist .sellers a { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; } .sellers a .go.small { grid-column: 1 / -1; justify-self: stretch; text-align: center; } .sellers .what { display: grid; } .sellers .meta { white-space: normal; } }
 .bestcard .more { display: grid; gap: 8px; }
 .bestcard .more summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
 .bestcard .more summary::-webkit-details-marker { display: none; }
 .bestcard .more summary::after { content: "+"; font-size: 18px; }
 .bestcard .more[open] summary::after { content: "–"; }
 .bestcard .more .sellers { padding-left: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.sellers .brand { font-weight: 600; font-size: 14px; color: var(--muted); }
+.sellers .brand { font-weight: 700; font-size: 14px; color: var(--fg); }
 .sellers .title { -webkit-line-clamp: 1; }
 .sellers .price strong { font-size: 20px; }
 .hint { font-size: 12px; color: var(--muted); margin: 0; }
 .tag { font-style: normal; font-weight: 600; font-size: 11px; color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; }
 .offers-empty { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .offers .fine { padding: 8px 2px 0; }
-@media (max-width: 420px) { .olist a { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 11px 12px; } .olist img, .olist .noimg { width: 48px; height: 48px; } .groups summary { grid-template-columns: 22px 48px minmax(0, 1fr) auto; gap: 10px; padding: 11px 12px; } .sellers { padding-left: 12px; } }
+@media (max-width: 420px) { .olist a { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 11px 12px; } .olist img, .olist .noimg { width: 48px; height: 48px; } .groups summary { grid-template-columns: 22px 48px minmax(0, 1fr) auto 16px; gap: 10px; padding: 11px 12px; } .groups .panel { padding: 4px 10px 10px; } }
 
 /* barra de ação fixa */
 .actionbar { position: sticky; bottom: 0; z-index: 4; background: var(--panel); border-top: 1px solid var(--line); margin: 0 calc(-1 * max(18px, env(safe-area-inset-left, 0px))); padding: 10px max(18px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; }

@@ -126,11 +126,16 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
                     <Delta g={g} />
                   </span>
                   <span className="price">
-                    {g.min > 0 ? <><Price v={perSet ? g.min * 4 : g.min} size="sm" /><span className="per">{best ? `+${brl((g.min - best.min) * (perSet ? 4 : 1))}` : perSet ? "jogo de 4" : "por pneu"}</span></> : <span className="per">ver preço</span>}
+                    {g.min > 0 ? <><Price v={perSet ? g.min * 4 : g.min} size="sm" /><span className={`per diff${best && (g.min - best.min) * (perSet ? 4 : 1) >= 20 ? " far" : ""}`}>{best ? `+${brl((g.min - best.min) * (perSet ? 4 : 1))}` : perSet ? "jogo de 4" : "por pneu"}</span></> : <span className="per">ver preço</span>}
                   </span>
+                  <span className="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M6 9l6 6 6-6" /></svg></span>
                 </summary>
-                {g.series.length ? <div className="hist"><h3>Menor preço por dia</h3>{g.series.length > 1 ? <PriceChart series={g.series} label={`Histórico do ${cap(g.brand)} ${g.model}`} /> : <p className="muted">Começamos a acompanhar hoje: {brl(g.series[0].p)}.</p>}</div> : null}
-                <ol className="sellers">{g.items.map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol>
+                <div className="panel">
+                  <Hist g={g} />
+                  <div className="sec-head"><h3>{g.sellers === 1 ? "Quem vende" : `Quem vende (${g.items.length} ${g.items.length === 1 ? "anúncio" : "anúncios"})`}</h3><span className="hint">do mais barato ao mais caro</span></div>
+                  <ol className="sellers">{g.items.map((o) => <SellerRow key={o.id} o={o} fmt={fmt} />)}</ol>
+                  <button type="button" className="lnk close" onClick={(e) => { const d = e.currentTarget.closest("details") as HTMLDetailsElement | null; if (d) { d.open = false; d.scrollIntoView({ block: "nearest" }); } }}>fechar ▴</button>
+                </div>
               </details>
             ))}
           </div>
@@ -149,14 +154,25 @@ export default function Offers({ offers, size, alerts }: { offers: Offer[]; size
   );
 }
 
-function SellerRow({ o, fmt }: { o: Offer; fmt: (u: number) => string }) {
+/** Histórico só quando diz algo: ≥ 7 dias e alguma variação. Antes disso, uma linha de texto em vez de um gráfico reto. */
+function Hist({ g }: { g: Group }) {
+  if (!g.series.length) return null;
+  const ps = g.series.map((x) => x.p), lo = Math.min(...ps), hi = Math.max(...ps);
+  if (g.series.length >= 7 && hi - lo >= 1) return <div className="hist"><h3>Menor preço por dia</h3><PriceChart series={g.series} label={`Histórico do ${cap(g.brand)} ${g.model}`} /></div>;
+  const since = new Date(g.series[0].d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return <p className="hist-note">{g.series.length === 1 ? `Começamos a acompanhar hoje (${brl(lo)}).` : hi - lo < 1 ? `Preço estável em ${brl(lo)} desde ${since}.` : `Entre ${brl(lo)} e ${brl(hi)} desde ${since}.`} {g.series.length < 7 ? "O gráfico de tendência aparece após 7 dias." : ""}</p>;
+}
+
+/** Linha de vendedor: o modelo já está no cabeçalho do grupo; aqui só o que varia (loja, quantidade, frete, preço) e o botão. */
+function SellerRow({ o }: { o: Offer; fmt?: (u: number) => string }) {
   const unit = unitOf(o);
+  const rel = o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener";
   return (
     <li>
-      <a href={o.url} rel={o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">
-        {o.thumbnail ? <img src={o.thumbnail} alt="" loading="lazy" /> : <span className="noimg" />}
-        <span className="what"><span className="brand">{sellerName(o.seller)}</span><span className="title">{modelOf(o)}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
-        <span className="price">{unit > 0 ? <><Price v={unit} size="sm" />{o.freeShipping ? <span className="ship">frete grátis</span> : <span className="per">frete à parte</span>}</> : <span className="per">ver preço</span>}</span>
+      <a href={o.url} rel={rel} target="_blank">
+        <span className="what"><span className="brand">{sellerName(o.seller)}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"} · {o.freeShipping ? <b className="ship">frete grátis</b> : "frete à parte"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
+        <span className="price">{unit > 0 ? <Price v={unit} size="sm" /> : <span className="per">ver preço</span>}</span>
+        <span className="go small">Ver na loja →</span>
       </a>
     </li>
   );
