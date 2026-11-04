@@ -794,9 +794,9 @@ input, textarea, select, button { box-sizing: border-box; }
 .olist .brow-admin a.inline { display: inline; padding: 0; background: none; color: var(--accent-text); font-weight: 600; text-decoration: none; }
 .olist .brow-admin a.inline:hover { text-decoration: underline; background: none; }
 .brow-admin .msg { color: var(--good); }
-.brow-admin .price { display: grid !important; grid-template-columns: 130px 90px 66px 84px; gap: 8px; align-items: center; justify-items: start; }
+.brow-admin .price { display: grid !important; grid-template-columns: 130px 70px 90px 66px 84px; gap: 8px; align-items: center; justify-items: start; }
 .brow-admin .price .go { width: 100%; text-align: center; padding: 8px 10px; font-size: 14px; }
-@media (max-width: 760px) { .brow-admin { grid-template-columns: 48px minmax(0, 1fr) !important; } .brow-admin .price { grid-column: 1 / -1; grid-template-columns: repeat(4, auto); justify-content: start; } }
+@media (max-width: 760px) { .brow-admin { grid-template-columns: 48px minmax(0, 1fr) !important; } .brow-admin .price { grid-column: 1 / -1; grid-template-columns: repeat(5, auto); justify-content: start; } }
 
 .sellers .price .tag-price { font-size: 20px; }
 .sellers .price .tag-price span { font-size: inherit; }
