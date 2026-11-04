@@ -27,25 +27,30 @@ export default function MediaCurator({ brands }: { brands: B[] }) {
       <p className="muted" style={{ margin: 0 }}>Para cada marca, busca até 8 vídeos no YouTube ("pneu X é bom review") e até 8 páginas de review fora das lojas. Entram na página da marca na seção "Pneu X é bom?", com FAQ e VideoObject para o Google. Precisa da chave de API do Google (aba Fontes de busca) com <b>YouTube Data API v3</b> e <b>Custom Search API</b> ativadas no projeto. Esconda o que não for review de pneu.</p>
       <div><button className="go small" type="button" disabled={!!busy} onClick={fetchAll}>Buscar para as {rows.filter((x) => !x.video && !x.link).length} marcas sem mídia</button> <span className="muted" style={{ fontSize: 13 }}>{busy ? `buscando ${busy}…` : ""}</span></div>
       {log.length ? <pre style={{ fontSize: 12, margin: 0, maxHeight: 160, overflow: "auto" }}>{log.join("\n")}</pre> : null}
-      <div className="olist">
+      <div className="media-list">
         {rows.map((b) => (
-          <div key={b.slug} style={{ borderBottom: "1px solid var(--line)" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto auto", gap: 12, alignItems: "center", padding: "10px 14px" }}>
+          <div key={b.slug} className="media-brand">
+            <div className="media-head">
               <b>{b.label}</b>
-              <span className="muted" style={{ fontSize: 13 }}>{b.video} vídeos · {b.link} reviews</span>
+              <span className="muted">{b.video} vídeos · {b.link} reviews</span>
               <button type="button" className="lnk" onClick={() => open === b.slug ? setOpen(null) : show(b.slug)}>{open === b.slug ? "fechar" : "ver"}</button>
               <button type="button" className="go small" disabled={!!busy} onClick={() => fetchOne(b)}>{busy === b.slug ? "…" : "Buscar"}</button>
             </div>
             {open === b.slug ? (
-              <ul className="plain" style={{ padding: "0 14px 12px 14px", margin: 0, display: "grid", gap: 6 }}>
-                {items.length ? items.map((it) => (
-                  <li key={it.ref} style={{ display: "grid", gridTemplateColumns: "60px minmax(0,1fr) auto", gap: 10, alignItems: "center", opacity: it.hidden ? 0.45 : 1 }}>
-                    {it.thumb ? <img src={it.thumb} alt="" style={{ width: 60, height: 34, objectFit: "cover", borderRadius: 4 }} /> : <span className="pill">{it.kind === "link" ? "site" : "vídeo"}</span>}
-                    <span style={{ fontSize: 13, minWidth: 0 }}><a href={it.kind === "video" ? `https://www.youtube.com/watch?v=${it.ref}` : it.ref} target="_blank" rel="noopener" style={{ color: "var(--fg)" }}>{it.title}</a><br /><small className="muted">{it.source}</small></span>
-                    <button type="button" className="lnk" onClick={() => toggle(b.slug, it)}>{it.hidden ? "mostrar" : "esconder"}</button>
-                  </li>
-                )) : <li className="muted" style={{ fontSize: 13 }}>nada ainda; clique em Buscar</li>}
-              </ul>
+              <div className="media-items">
+                {items.length ? (["video", "link"] as const).map((k) => items.some((i) => i.kind === k) ? (
+                  <div key={k}>
+                    <h4>{k === "video" ? "Vídeos" : "Reviews em sites"}</h4>
+                    {items.filter((i) => i.kind === k).map((it) => (
+                      <div key={it.ref} className={`media-row${it.hidden ? " off" : ""}`}>
+                        {it.thumb ? <img src={it.thumb} alt="" /> : <span className="media-site">{it.source.slice(0, 2).toUpperCase()}</span>}
+                        <span className="media-txt"><a href={it.kind === "video" ? `https://www.youtube.com/watch?v=${it.ref}` : it.ref} target="_blank" rel="noopener">{it.title}</a><small>{it.source}</small></span>
+                        <button type="button" className="lnk" onClick={() => toggle(b.slug, it)}>{it.hidden ? "mostrar" : "esconder"}</button>
+                      </div>
+                    ))}
+                  </div>
+                ) : null) : <p className="muted">nada ainda; clique em Buscar</p>}
+              </div>
             ) : null}
           </div>
         ))}
