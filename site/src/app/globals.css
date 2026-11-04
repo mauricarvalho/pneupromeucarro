@@ -959,8 +959,10 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 @media (max-width: 760px) { .wiz { grid-template-columns: 1fr; gap: 10px; padding: 16px; } .wiz-car { max-width: 260px; margin: 0 auto; } }
 .wiz-car { display: grid; align-content: center; background: var(--bg); border-radius: 12px; padding: 12px; }
 .carsvg { width: 100%; height: auto; display: block; }
-.carsvg .body { fill: #d9dbd6; stroke: #7a8088; stroke-width: 1.5; transition: fill .4s; } .carsvg .win { fill: none; stroke: #7a8088; stroke-width: 1.5; }
-.carsvg .tire { fill: #2a2d31; stroke: #2a2d31; stroke-width: 1.5; } .carsvg .rim { fill: #f4f4f1; stroke: #9aa0a8; stroke-width: 1.5; } .carsvg .halo { fill: none; stroke: var(--accent); stroke-width: 2.5; opacity: 0; transition: opacity .3s; }
+.carsvg .body { fill: #d9dbd6; stroke: #6b7079; stroke-width: 1.6; stroke-linejoin: round; transition: fill .4s; }
+.carsvg .arch { fill: var(--bg); stroke: #6b7079; stroke-width: 1.6; }
+.carsvg .glass { fill: #f4f4f1; stroke: #6b7079; stroke-width: 1.2; stroke-linejoin: round; } .carsvg .line { fill: none; stroke: #6b7079; stroke-width: 1.4; stroke-linecap: round; }
+.carsvg .tire { fill: #2a2d31; } .carsvg .rim { fill: #e9eae6; stroke: #9aa0a8; stroke-width: 1.2; } .carsvg .hub { fill: #9aa0a8; } .carsvg .halo { fill: none; stroke: var(--accent); stroke-width: 2.5; opacity: 0; transition: opacity .3s; }
 .carsvg .ground { fill: #c9ccd1; }
 .wiz[data-step="2"] .carsvg .body { fill: #c4c7c1; } .wiz[data-step="3"] .carsvg .body { fill: #a9adb3; } .wiz[data-step="4"] .carsvg .body { fill: #6b7079; }
 .carsvg.lit .halo { opacity: 1; animation: wiz-pulse 1.6s ease-in-out infinite; } .carsvg.lit .rim { stroke: var(--accent); }

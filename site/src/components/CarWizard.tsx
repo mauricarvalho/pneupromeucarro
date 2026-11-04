@@ -99,13 +99,16 @@ export default function CarWizard({ index, siteUrl = "", embed = false }: { inde
 }
 
 /** Silhuetas originais em vista lateral, uma por tipo de carroceria; roda e aro em escala com a medida escolhida. */
-const BODIES: Record<Kind, { body: string; win: string; wheels: [number, number]; h: number; r0: number; extra?: string }> = {
-  compact: { body: "M26 62 L26 46 Q26 42 30 42 L50 42 L62 26 Q65 22 70 22 L116 22 Q124 22 128 28 L140 42 L164 42 Q172 42 172 48 L172 62 Z", win: "M64 40 L72 26 L114 26 L128 40 Z M96 26 L96 40", wheels: [58, 144], h: 62, r0: 12.5 },
-  hatch:   { body: "M16 62 L16 44 Q16 40 20 40 L44 40 L60 22 Q63 18 68 18 L124 18 Q132 18 136 24 L152 40 L180 40 Q188 40 188 46 L188 62 Z", win: "M62 38 L70 22 L122 22 L140 38 Z M98 22 L98 38", wheels: [54, 154], h: 62, r0: 13.5 },
-  sedan:   { body: "M8 62 L8 46 Q8 42 12 42 L38 42 L56 24 Q59 20 64 20 L120 20 Q128 20 134 26 L150 42 L190 42 Q198 42 198 48 L198 62 Z", win: "M58 40 L66 24 L118 24 L140 40 Z M96 24 L96 40", wheels: [48, 160], h: 62, r0: 13.5 },
-  suv:     { body: "M12 60 L12 34 Q12 30 16 30 L36 30 L50 14 Q53 10 58 10 L138 10 Q143 10 146 14 L164 30 L188 30 Q196 30 196 36 L196 60 Z", win: "M52 28 L60 14 L136 14 L156 28 Z M98 14 L98 28", wheels: [52, 156], h: 62, r0: 16, extra: "M60 8 L136 8" },
-  pickup:  { body: "M6 60 L6 40 Q6 36 10 36 L58 36 L70 16 Q72 12 76 12 L110 12 Q114 12 116 15 L126 36 L198 36 Q202 36 202 40 L202 60 Z M126 36 L126 22 L198 22 L198 36", win: "M72 34 L78 18 L110 18 L120 34 Z", wheels: [46, 170], h: 62, r0: 16.5 },
-  van:     { body: "M12 62 L12 28 Q12 22 18 22 L46 22 L56 10 Q58 8 62 8 L186 8 Q194 8 194 16 L194 62 Z", win: "M50 26 L58 12 L188 12 L188 26 Z M100 12 L100 26 M146 12 L146 26", wheels: [48, 160], h: 62, r0: 14 },
+type Body = { body: string; glass: string; wheels: [number, number]; r0: number; extra?: string };
+/** Vista lateral, frente à direita, viewBox 0 0 220 92; chão em y=78, eixo das rodas em y=66.
+ *  Cada tipo tem proporção própria: altura da cabine, comprimento do porta-malas/caçamba, vão livre. */
+const BODIES: Record<Kind, Body> = {
+  compact: { body: "M34 66 V50 Q34 44 40 43 L54 41 L68 24 Q72 18 80 18 H130 Q140 18 146 26 L160 42 L176 44 Q184 45 184 52 V66 Q184 70 180 70 H38 Q34 70 34 66 Z", glass: "M62 41 L72 25 Q74 22 80 22 H104 V41 Z M110 41 V22 H130 Q136 22 140 27 L152 41 Z", wheels: [62, 158], r0: 12.5 },
+  hatch:   { body: "M26 66 V46 Q26 40 32 39 L38 38 L50 18 Q54 13 62 13 H134 Q144 13 150 21 L170 40 L194 43 Q202 44 202 52 V66 Q202 70 198 70 H30 Q26 70 26 66 Z", glass: "M44 38 L54 18 Q56 17 62 17 H100 V38 Z M106 38 V17 H134 Q140 17 144 22 L162 38 Z", wheels: [56, 168], r0: 13.5 },
+  sedan:   { body: "M14 66 V48 Q14 42 20 41 L52 39 L68 20 Q72 14 80 14 H136 Q146 14 152 22 L170 39 L202 42 Q208 43 208 50 V66 Q208 70 204 70 H18 Q14 70 14 66 Z", glass: "M60 39 L72 20 Q74 18 80 18 H108 V39 Z M114 39 V18 H136 Q142 18 146 23 L162 39 Z", wheels: [50, 170], r0: 13.5 },
+  suv:     { body: "M18 64 V40 Q18 33 25 32 L44 31 L56 12 Q59 7 66 7 H142 Q150 7 156 14 L172 31 L198 34 Q206 35 206 43 V64 Q206 68 202 68 H22 Q18 68 18 64 Z", glass: "M50 31 L60 12 Q62 11 66 11 H104 V31 Z M110 31 V11 H142 Q147 11 150 15 L166 31 Z", wheels: [54, 168], r0: 16, extra: "M62 5 H146 M18 56 H206" },
+  pickup:  { body: "M10 64 V36 Q10 32 14 32 H92 L98 12 Q100 8 106 8 H140 Q147 8 152 15 L164 32 L200 35 Q208 36 208 44 V64 Q208 68 204 68 H14 Q10 68 10 64 Z", glass: "M100 32 L106 12 H138 Q142 12 144 16 L156 32 Z", wheels: [46, 172], r0: 16.5, extra: "M14 36 H90 M92 32 V36" },
+  van:     { body: "M14 66 V22 Q14 12 24 12 H148 Q160 12 168 20 L196 42 Q206 46 206 56 V66 Q206 70 202 70 H18 Q14 70 14 66 Z", glass: "M24 16 H70 V36 H24 Z M78 16 H126 V36 H78 Z M134 16 H148 Q154 16 158 20 L176 36 H134 Z", wheels: [50, 168], r0: 14 },
 };
 function CarSvg({ kind, lit, label, size }: { kind: Kind; lit: boolean; label?: string; size?: string }) {
   const b = BODIES[kind];
@@ -114,21 +117,23 @@ function CarSvg({ kind, lit, label, size }: { kind: Kind; lit: boolean; label?: 
   const diam = m ? +m[3] * 25.4 + 2 * (+m[1] * +m[2]) / 100 : 620;
   const r = m ? Math.max(12, Math.min(20, 14 + (diam - 596) / 45)) : b.r0;
   const rr = m ? Math.max(5, Math.min(11, (+m[3] - 13) * 0.8 + 5.5)) : b.r0 * 0.5;
-  const cy = b.h;
+  const cy = 66;
   return (
-    <svg viewBox="0 0 208 88" className={`carsvg ${kind}${lit ? " lit" : ""}`}>
+    <svg viewBox="0 0 220 96" className={`carsvg ${kind}${lit ? " lit" : ""}`}>
+      <rect x="6" y={cy + r + 2} width="208" height="2" rx="1" className="ground" />
       <path d={b.body} className="body" />
-      <path d={b.win} className="win" />
-      {b.extra ? <path d={b.extra} className="win" /> : null}
+      {b.wheels.map((cx) => <circle key={`a${cx}`} cx={cx} cy={cy} r={r + 3.5} className="arch" />)}
+      <path d={b.glass} className="glass" />
+      {b.extra ? <path d={b.extra} className="line" /> : null}
       {b.wheels.map((cx) => (
         <g key={cx} className="wheel">
           <circle cx={cx} cy={cy} r={r} className="tire" />
           <circle cx={cx} cy={cy} r={rr} className="rim" />
+          <circle cx={cx} cy={cy} r={rr * 0.35} className="hub" />
           <circle cx={cx} cy={cy} r={r + 3} className="halo" />
         </g>
       ))}
-      <rect x="4" y={cy + r + 2} width="200" height="2" rx="1" className="ground" />
-      {lit && label ? <g className="tag"><rect x="62" y={cy + 6} width="84" height="18" rx="9" /><text x="104" y={cy + 19} textAnchor="middle">{label}</text></g> : null}
+      {lit && label ? <g className="tag"><rect x="68" y={cy + 8} width="84" height="18" rx="9" /><text x="110" y={cy + 21} textAnchor="middle">{label}</text></g> : null}
     </svg>
   );
 }
