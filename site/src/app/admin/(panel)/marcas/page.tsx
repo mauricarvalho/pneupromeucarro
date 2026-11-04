@@ -1,17 +1,17 @@
-import { brandSummaries } from "@/lib/brands";
+import { brandSummaries, hiddenBrandSlugs } from "@/lib/brands";
 import { logoSlugs, getSettings } from "@/lib/db";
 import SettingsForm from "../SettingsForm";
-import LogoUpload from "./LogoUpload";
+import BrandList from "./BrandList";
 import AutoLogos from "./AutoLogos";
 
 export const dynamic = "force-dynamic";
 
 export default async function Marcas() {
-  const [brands, logos, v] = await Promise.all([brandSummaries(), logoSlugs(), getSettings(["site_brandfetch_id", "g_cse_key", "g_cse_cx"])]);
+  const [brands, logos, v, hidden] = await Promise.all([brandSummaries({ includeHidden: true }), logoSlugs(), getSettings(["site_brandfetch_id", "g_cse_key", "g_cse_cx"]), hiddenBrandSlugs()]);
   return (
     <>
       <h1>Marcas e logos</h1>
-      <p className="muted">{brands.length} marcas com anúncio em 2+ medidas. Clique em <b>Buscar logo</b> para ver candidatos (Commons, Brandfetch, Clearbit) já no padrão do site e escolher; ou suba um arquivo. Tudo é normalizado para 600×240 PNG transparente, com bordas recortadas. Sem logo o site usa a foto de um pneu da marca e o nome em texto.</p>
+      <p className="muted">{brands.length} marcas com anúncio em 2+ medidas. Clique em <b>Buscar logo</b> para ver candidatos (Wikidata, Commons, Google Imagens) e escolher; ou suba um arquivo ou cole a URL de uma imagem. Tudo é normalizado para 600×240 PNG transparente. Sem logo o site usa a foto de um pneu da marca e o nome em texto.</p>
       <AutoLogos slugs={brands.map((b) => b.slug)} missing={brands.filter((b) => !logos.has(b.slug)).map((b) => b.slug)} />
       <details className="fold" style={{ marginBottom: 12 }}>
         <summary>Fontes de busca: Google Imagens (recomendado) e Brandfetch</summary>
@@ -21,9 +21,7 @@ export default async function Marcas() {
           { key: "site_brandfetch_id", label: "Brandfetch client id (opcional)", type: "password", hint: "Se a prévia do Brandfetch der 403, a chave está errada ou a conta não tem acesso ao Logo Link; pode deixar vazio." },
         ]} />
       </details>
-      <div className="olist groups">
-        {brands.map((b) => <LogoUpload key={b.slug} slug={b.slug} label={b.label} thumb={b.thumb} hasLogo={logos.has(b.slug)} items={b.items} sizes={b.sizes} />)}
-      </div>
+      <BrandList brands={brands.map((b) => ({ slug: b.slug, label: b.label, brand: b.brand, thumb: b.thumb, items: b.items, sizes: b.sizes, hasLogo: logos.has(b.slug) }))} hiddenInit={[...hidden]} />
     </>
   );
 }

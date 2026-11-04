@@ -675,3 +675,10 @@ body:has(.adm) > .top, body:has(.adm) > footer { display: none; }
 .hw-panel { min-height: 360px; }
 .hw-demo { min-height: 190px; align-content: start; }
 @media (min-width: 820px) { .hw-panel { min-height: 340px; height: 100%; } .hw-grid { align-items: stretch; } }
+
+/* ---- Admin: revisão de logos ---- */
+.brow .price { grid-template-columns: 140px 96px 72px 110px !important; }
+.logo-review { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.logo-review li { display: grid; gap: 4px; justify-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.logo-review .bimg { width: 100%; height: 64px; }
+.logo-review b { font-size: 13px; }

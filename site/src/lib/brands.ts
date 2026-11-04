@@ -1,3 +1,4 @@
+import { getSettings } from "./db";
 import { brandSizeStats, sizeMedians, brandThumbs, type BrandSizeRow } from "./db";
 
 export const brandSlug = (b: string) => b.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -14,8 +15,14 @@ export type BrandSummary = {
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 
 /** Resumo de todas as marcas, ordenado por quantidade de anúncios. Só marcas com 2+ medidas (uma medida só não é "marca", é um anúncio). */
-export async function brandSummaries(): Promise<BrandSummary[]> {
+export async function hiddenBrandSlugs(): Promise<Set<string>> {
+  const s = await getSettings(["site_hidden_brands"]).catch(() => ({} as Record<string, string>));
+  return new Set((s.site_hidden_brands || "").split(",").map((x) => x.trim()).filter(Boolean));
+}
+
+export async function brandSummaries(opts: { includeHidden?: boolean } = {}): Promise<BrandSummary[]> {
   const [rows, med, thumbs] = await Promise.all([brandSizeStats(), sizeMedians(), brandThumbs()]).catch(() => [[], {}, {}] as [BrandSizeRow[], Record<string, number>, Record<string, string>]);
+  const hidden = opts.includeHidden ? new Set<string>() : await hiddenBrandSlugs();
   const by = new Map<string, BrandSizeRow[]>();
   for (const r of rows) by.set(r.brand, [...(by.get(r.brand) || []), r]);
   const out: BrandSummary[] = [];
@@ -31,5 +38,5 @@ export async function brandSummaries(): Promise<BrandSummary[]> {
       perSize,
     });
   }
-  return out.filter((b) => b.sizes >= 2).sort((a, b) => b.items - a.items);
+  return out.filter((b) => b.sizes >= 2 && !hidden.has(b.slug)).sort((a, b) => b.items - a.items);
 }
