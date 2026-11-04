@@ -25,6 +25,7 @@ export default function AdsCampaigns({ refreshKey = 0 }: { refreshKey?: number }
   if (rows === null) return <p className="muted">carregando campanhas do Google Ads…</p>;
   return (
     <>
+      <p className="muted" style={{ margin: 0 }}><button className="lnk" type="button" onClick={() => { setRows(null); load(); }}>atualizar agora</button> · métricas dos últimos 30 dias; o Google consolida cliques e custo com até ~3 h de atraso.</p>
       {err ? <p style={{ color: "var(--bad)" }}>{err}</p> : null}
       {rows.length ? (
         <div className="tablewrap"><table>
