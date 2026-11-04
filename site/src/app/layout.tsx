@@ -69,6 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/sobre">Sobre</Link>
             <Link href="/ferramentas">Ferramentas</Link>
             <Link href="/dados">Dados</Link>
+            <Link href="/precos">Painel de preços</Link>
             <Link href="/incorporar">Incorporar</Link>
             <Link href="/como-ganhamos-dinheiro">Como ganhamos dinheiro</Link>
             <Link href="/privacidade">Privacidade</Link>

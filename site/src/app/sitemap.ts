@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE.url}/calculadora`, lastModified: now, priority: 0.7 },
     { url: `${SITE.url}/ferramentas`, lastModified: now, priority: 0.6 },
     { url: `${SITE.url}/dados`, lastModified: now, priority: 0.7 },
+    { url: `${SITE.url}/precos`, lastModified: now, priority: 0.7 },
     { url: `${SITE.url}/incorporar`, lastModified: now, priority: 0.5 },
     { url: `${SITE.url}/idade-do-pneu`, lastModified: now, priority: 0.6 },
     { url: `${SITE.url}/indice-carga-velocidade`, lastModified: now, priority: 0.6 },

@@ -52,7 +52,7 @@ export default async function Dados() {
               <dt>Índice de marca</dt><dd>Para cada anúncio, preço ÷ mediana da medida; o índice da marca é a mediana desses valores.</dd>
               <dt>Fonte</dt><dd>Mercado Livre e lojas parceiras via programas de afiliados; coleta automática diária às 6h.</dd>
             </dl>
-            <p className="fine">Para citar: "Pneu pro Meu Carro, Índice de preço de pneus, {r.month}" com link para {site.url}/dados. Planilha: <a href="/dados.csv">dados.csv</a> (CC BY 4.0). Imprensa: use o formulário em <Link href="/sobre">Sobre</Link>.</p>
+            <p className="fine">Para citar: "Pneu pro Meu Carro, Índice de preço de pneus, {r.month}" com link para {site.url}/dados. Planilha: <a href="/dados.csv">dados.csv</a> (CC BY 4.0). Gráficos: <Link href="/precos">painel de preços</Link>. Imprensa: use o formulário em <Link href="/sobre">Sobre</Link>.</p>
           </div>
         </section>
       </div></main>

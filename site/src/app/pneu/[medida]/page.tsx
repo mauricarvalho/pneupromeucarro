@@ -102,6 +102,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
         <details className="fold">
           <summary>Trocar {s.canonical} por outra medida? Calculadora</summary>
           <TireCalc a={s.slug} compact />
+          <p className="muted" style={{ marginTop: 10 }}><Link href={`/precos?medida=${s.slug}`}>Histórico de preço de {s.canonical} (gráfico de 90 dias) →</Link></p>
           <p className="muted" style={{ marginTop: 10 }}><Link href={`/trocar-aro/${s.slug}`}>Trocar {s.canonical} por aro {s.rim + 1} ou {s.rim + 2}: medidas equivalentes →</Link> · <Link href={`/calculadora?a=${s.slug}`}>calculadora completa</Link></p>
         </details>
 

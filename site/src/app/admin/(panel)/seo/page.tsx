@@ -20,7 +20,7 @@ export default async function Seo() {
   const v: Record<string, string> = { ...defaults, ...Object.fromEntries(Object.entries(saved).filter(([, x]) => x)) };
   const sizes = allSizes();
   const thin = sizes.filter((s) => (prices[s.canonical]?.n || 0) < site.noindexMin);
-  const tools = 7, staticPages = 4; // ferramentas + home/pneu/marcas/sobre
+  const tools = 8, staticPages = 6; // ferramentas + precos + home/pneu/marcas/sobre/dados/incorporar
   const total = { sizes: sizes.length, cars: allVehiclePages().length, brands: brands.length, trocarAro: sizes.length, tools, staticPages };
   const indexable = total.sizes - thin.length + total.cars + total.brands + total.trocarAro + tools + staticPages;
   const gsc = await gscReport(g, 28).catch(() => null);
