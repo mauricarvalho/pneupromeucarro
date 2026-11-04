@@ -18,9 +18,13 @@ export default async function Calculadora({ searchParams }: { searchParams: Prom
     { "@type": "Question", name: "Qual a tolerância para trocar a medida do pneu?", acceptedAnswer: { "@type": "Answer", text: "A prática do setor aceita até cerca de 3% de diferença no diâmetro externo em relação ao original. Acima disso o velocímetro, o odômetro e sistemas como ABS e controle de estabilidade passam a trabalhar com erro perceptível, e o pneu pode tocar na caixa de roda." } },
     { "@type": "Question", name: "Como calcular o diâmetro do pneu?", acceptedAnswer: { "@type": "Answer", text: "Diâmetro = aro × 25,4 + 2 × (largura × perfil ÷ 100). Em 185/65 R15: 15 × 25,4 + 2 × (185 × 0,65) = 381 + 240,5 = 621,5 mm." } },
   ] };
+  const ld = [faq,
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Início", item: "/" }, { "@type": "ListItem", position: 2, name: "Calculadora de pneus", item: "/calculadora" }] },
+    { "@context": "https://schema.org", "@type": "WebApplication", name: "Calculadora de pneus", applicationCategory: "UtilitiesApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "BRL" }, description: "Compara duas medidas de pneu: diâmetro, circunferência, rotações por km, velocímetro, tala e medidas equivalentes." },
+  ];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
+      {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(o) }} />)}
       <section className="hero"><div className="inner">
         <p className="crumbs"><Link href="/">Início</Link> › Calculadora</p>
         <h1>Calculadora de pneus</h1>

@@ -13,10 +13,11 @@ export function geometry(d: Dim) {
   return { sidewall, diameter, circumference, revsPerKm };
 }
 
-/** Largura de tala (aro) recomendada, em polegadas: ETRTO aproxima a tala de medição como ~70% da largura
- *  (perfil ≥ 50) ou ~75–85% para perfis baixos; a faixa aceita é ±0,5" a ±1" em volta dela. Aproximação. */
+/** Largura de tala (aro) em polegadas. ETRTO define uma "tala de medição" por medida; a razão tala/largura
+ *  cresce conforme o perfil cai. Fatores calibrados contra a tabela ETRTO (acertam 155/70 … 275/35; ver teste):
+ *  perfil ≥ 60 → 0,75 · 50–55 → 0,80 · 45 → 0,85 · ≤ 40 → 0,90. Faixa permitida ≈ ±1" (ETRTO varia entre −0,5/+1 e ±1). */
 export function rimWidths(d: Dim) {
-  const k = d.aspect >= 50 ? 0.78 : d.aspect >= 40 ? 0.85 : 0.9; // calibrado contra tabelas ETRTO de 175/70 a 255/35
+  const k = d.aspect >= 60 ? 0.75 : d.aspect >= 50 ? 0.8 : d.aspect >= 45 ? 0.85 : 0.9;
   const ideal = Math.round((d.width / 25.4) * k * 2) / 2;
   const spread = 1;
   return { min: ideal - spread, ideal, max: ideal + spread };

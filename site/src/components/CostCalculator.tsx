@@ -58,9 +58,9 @@ export default function CostCalculator({ width, rim, defaultCons = 12, sizeLabel
         </table>
       </div>
       <div className="verdict">
-        <p>{cheap === best ? "Com esse uso, o mais barato também é o que compensa." : <>O mais barato de comprar custa <b>{brl(diff)} a mais</b> em {YEARS} anos que a linha média, somando trocas extras e combustível. {best.name === "Premium" ? "Com sua quilometragem, o premium se paga." : "O premium ainda não se paga com essa quilometragem."}</>}</p>
+        <p>{cheap === best ? "Com esse uso, o mais barato também é o que compensa." : <>O mais barato de comprar custa <b>{brl(diff)} a mais</b> em {YEARS} anos que o {best.name.toLowerCase()}, somando desgaste e combustível. {best.name === "Premium" ? "Com sua quilometragem, o premium se paga." : "O premium ainda não se paga com essa quilometragem."}</>}</p>
       </div>
-      <p className="example">Estimativa: vida útil estimada por treadwear × {KM_PER_TREADWEAR} km (índice do fabricante, não padronizado entre marcas); consumo extra pela classe de rolamento da etiqueta Inmetro (até ~7% entre A e G).</p>
+      <p className="example">Estimativa: vida útil = treadwear × {KM_PER_TREADWEAR} km (UTQG: 100 ≈ 11.500 km no teste padrão; índice do fabricante, não padronizado entre marcas). O custo em {YEARS} anos é proporcional ao desgaste (um kit meio gasto conta metade), não ao número de trocas. Combustível extra pela classe de rolamento da etiqueta Inmetro, ~1,2% por classe (até ~7% entre A e G).</p>
     </div>
   );
 }
