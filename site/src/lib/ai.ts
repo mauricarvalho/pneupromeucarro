@@ -4,8 +4,11 @@ export type AiConfig = { provider: "anthropic" | "openai" | ""; key: string; mod
 
 export async function getAiConfig(): Promise<AiConfig> {
   const s = await getSettings(["ai_provider", "ai_key", "ai_model"]).catch(() => ({} as Record<string, string>));
-  const provider = (s.ai_provider === "openai" ? "openai" : s.ai_provider === "anthropic" ? "anthropic" : "") as AiConfig["provider"];
-  return { provider, key: s.ai_key || "", model: s.ai_model || (provider === "openai" ? "gpt-4o-mini" : "claude-haiku-5-5") };
+  // Tolerante: "Claude", "Anthropic ", "OpenAI", "chatgpt"… e, se vazio, deduz pelo prefixo da chave (sk-ant- = Anthropic).
+  const raw = (s.ai_provider || "").trim().toLowerCase();
+  const key = (s.ai_key || "").trim();
+  const provider = (/openai|gpt|chatgpt/.test(raw) ? "openai" : /anthropic|claude/.test(raw) ? "anthropic" : key.startsWith("sk-ant-") ? "anthropic" : key.startsWith("sk-") ? "openai" : "") as AiConfig["provider"];
+  return { provider, key, model: (s.ai_model || "").trim() || (provider === "openai" ? "gpt-4o-mini" : "claude-haiku-5-5") };
 }
 
 /** Chama o provedor configurado pedindo JSON. Devolve o texto bruto; quem chama faz o parse e valida. */
