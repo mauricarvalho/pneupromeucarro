@@ -13,6 +13,12 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  // www → sem www (uma URL canônica só; o Google estava indexando a versão www).
+  if (req.nextUrl.hostname.startsWith("www.")) {
+    const url = req.nextUrl.clone(); url.hostname = req.nextUrl.hostname.slice(4);
+    return NextResponse.redirect(url, 308);
+  }
+
   const isAdminPath = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
   if (!isAdminPath) return NextResponse.next();
   if (req.method === "OPTIONS") return NextResponse.next(); // preflight CORS (extensão/bookmarklet): a rota responde os headers

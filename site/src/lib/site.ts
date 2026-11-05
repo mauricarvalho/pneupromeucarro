@@ -3,7 +3,7 @@ import { getSettings } from "./db";
 export const SITE_DEFAULT = {
   name: "Pneu pro Meu Carro",
   url: process.env.SITE_URL || "https://pneupromeucarro.com.br",
-  description: "Descubra a medida de pneu original do seu carro e compare preços entre lojas, com etiqueta Inmetro e custo por km.",
+  description: "Compare o preço por pneu entre Mercado Livre, PneuStore e outras lojas, veja a medida de fábrica do seu carro (marca, modelo, ano) e saiba se hoje é um bom dia para comprar. Grátis, sem cadastro.",
 };
 
 export type SiteConfig = typeof SITE_DEFAULT & { title: string; gsc: string; ga4: string; noindexMin: number; homeH1: string; tpl: Record<string, string>; sameAs: string[]; twitter: string; ogImage: string; logo: string; robotsExtra: string[] };
@@ -28,7 +28,7 @@ export async function getSite(): Promise<SiteConfig> {
     name: SITE_DEFAULT.name,
     url: (s.site_url || SITE_DEFAULT.url).replace(/\/$/, ""),
     description: s.seo_description || SITE_DEFAULT.description,
-    title: s.seo_title || `${SITE_DEFAULT.name}: medida certa e menor preço`,
+    title: s.seo_title || `${SITE_DEFAULT.name}: compare preço de pneu por medida e por carro`,
     gsc: s.seo_gsc || "",
     ga4: s.seo_ga4 || "",
     noindexMin: Number(s.seo_noindex_min) || 5,

@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {site.ga4 ? (<><Script src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`} strategy="afterInteractive" /><Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga4}',{anonymize_ip:true});${g?.adsId ? `gtag('config','${g.adsId}');` : ""}`}</Script></>) : null}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
           { "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, logo: new URL(site.logo, site.url).toString(), ...(site.sameAs.length ? { sameAs: site.sameAs } : {}) },
-          { "@context": "https://schema.org", "@type": "WebSite", name: site.name, url: site.url, potentialAction: { "@type": "SearchAction", target: `${site.url}/pneu?q={search_term_string}`, "query-input": "required name=search_term_string" } },
+          { "@context": "https://schema.org", "@type": "WebSite", name: site.name, alternateName: ["Pneu pro Meu Carro", "pneupromeucarro"], url: site.url, potentialAction: { "@type": "SearchAction", target: `${site.url}/pneu?q={search_term_string}`, "query-input": "required name=search_term_string" } },
         ]) }} />
         <header className="top">
           <div className="inner">

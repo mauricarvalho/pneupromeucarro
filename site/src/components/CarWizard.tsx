@@ -107,8 +107,7 @@ function CarSvg({ kind, lit, label, size }: { kind: Kind; lit: boolean; label?: 
   const rr = m ? Math.max(5.5, Math.min(11.5, (+m[3] - 13) * 0.8 + 6)) : b.r0 * 0.52;
   const cy = 70;
   return (
-    <svg viewBox="0 0 240 104" className={`carsvg ${kind}${lit ? " lit" : ""}`}>
-      <title>{b.label}</title>
+    <svg viewBox="0 0 240 104" className={`carsvg ${kind}${lit ? " lit" : ""}`} role="img" aria-label={b.label}>
       <rect x="4" y={cy + r + 2} width="232" height="2" rx="1" className="ground" />
       <path d={b.body} className="body" />
       {b.wheels.map((cx) => <circle key={`a${cx}`} cx={cx} cy={cy} r={r + 3.5} className="arch" />)}
