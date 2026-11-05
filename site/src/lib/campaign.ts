@@ -82,7 +82,7 @@ export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco"
     cut(hasPrice ? `${name} a partir de ${price} por pneu. ${t.kind === "brand" ? "Todas as medidas" : `${t.offers} anúncios`} comparados hoje.` : `${name}: compare preços por pneu entre vendedores e marcas, atualizado todo dia.`, 90),
     cut("Preço por pneu, kit de 4, frete e histórico. Decida com números, não com propaganda.", 90),
     cut(t.kind === "car" ? `Medida original ${t.size} por versão, e as ofertas mais baratas para ela.` : "Compare marcas lado a lado e veja quanto cada uma custa em relação ao mercado.", 90),
-    cut("Vendido por lojas no Mercado Livre. Você compra na loja; nós só comparamos.", 90),
+    cut("Vendido por lojas parceiras. Você compra na loja; nós só comparamos.", 90),
   ]).filter((d) => d.length <= 90);
   const finalUrl = utmUrl(siteUrl, path, "google", slugName);
   const sitelinks = [
@@ -130,7 +130,7 @@ export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco"
     description: uniq([cut("Atualizado todo dia", 30), cut("Preço por pneu e frete", 30)]),
     cta: "Saiba mais",
     audiences: [
-      t.kind === "car" ? `Interesses: ${t.marca} ${t.modelo}; donos de ${t.modelo} (interesse em "${t.marca}"), 25–55, Brasil` : "Interesses: pneus, Mercado Livre, manutenção automotiva, 25–55, Brasil",
+      t.kind === "car" ? `Interesses: ${t.marca} ${t.modelo}; donos de ${t.modelo} (interesse em "${t.marca}"), 25–55, Brasil` : "Interesses: pneus, manutenção automotiva, 25–55, Brasil",
       "Comportamento: compradores engajados; dispositivos Android (público do ML no celular)",
       "Remarketing: visitantes do site nos últimos 30 dias (instalar o Pixel do Meta primeiro)",
       "Lookalike 1% dos que clicaram em uma oferta (quando houver 100+ eventos)",

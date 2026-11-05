@@ -45,7 +45,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
   const [sort, setSort] = useState<Sort>("price");
   const [brand, setBrand] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
-  const [newOnly, setNewOnly] = useState(true);
+  const newOnly = true; // remold/recauchutado nunca entra: o programa de afiliados do ML veda promover produto usado ou reformado
   const [compare, setCompare] = useState<string[]>([]);
   const sp = useSearchParams();
   useEffect(() => { const m = (sp.get("marca") || "").toUpperCase().replace(/-/g, " "); if (m && offers.some((o) => o.brand === m)) setBrand(m); }, [sp, offers]);
@@ -70,7 +70,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
   const best = groups.find((g) => g.min > 0);
   const rest = groups.filter((g) => g !== best);
   const picked = groups.filter((g) => compare.includes(g.key));
-  const nFilters = (brand ? 1 : 0) + (freeOnly ? 1 : 0) + (newOnly && offers.some(isRemold) ? 1 : 0);
+  const nFilters = (brand ? 1 : 0) + (freeOnly ? 1 : 0);
 
   if (!offers.length) return <section className="offers-empty"><h2>Ainda não temos anúncios de {size}</h2><p>Buscamos novos anúncios todo dia. Volte amanhã ou escolha outra medida.</p></section>;
 
@@ -90,7 +90,6 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
           <span className="muted">Mostrando:</span>
           {brand ? <button type="button" className="chip" onClick={() => setBrand("")}>só {cap(brand)} <b>×</b></button> : null}
           {freeOnly ? <button type="button" className="chip" onClick={() => setFreeOnly(false)}>frete grátis <b>×</b></button> : null}
-          {newOnly && offers.some(isRemold) ? <button type="button" className="chip" onClick={() => setNewOnly(false)}>só pneu novo <b>×</b></button> : null}
         </div>
       ) : null}
       {showFilters ? (
@@ -98,7 +97,6 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
           <label><span>Ordenar</span><select value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="price">menor preço</option><option value="sold">mais vendidos</option><option value="brand">marca</option></select></label>
           <label><span>Marca</span><select value={brand} onChange={(e) => setBrand(e.target.value)}><option value="">todas ({offers.length})</option>{brands.map(([b, n]) => <option key={b} value={b}>{cap(b)} ({n})</option>)}</select></label>
           <label className="check"><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /><span>só frete grátis</span></label>
-          {offers.some(isRemold) ? <label className="check"><input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} /><span>só pneu novo</span></label> : null}
         </div>
       ) : null}
 
