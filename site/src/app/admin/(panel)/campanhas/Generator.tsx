@@ -99,7 +99,16 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
             <h3>Palavras-chave ({c.google.keywords.length}) <Copy text={c.google.keywords.map((k) => (k.match === "Exact" ? `[${k.text}]` : `"${k.text}"`)).join("\n")} /></h3>
             <p className="years">{c.google.keywords.map((k) => <span key={k.text + k.match} className="pill ok">{k.match === "Exact" ? `[${k.text}]` : `"${k.text}"`}</span>)}</p>
             {res?.ai?.keywordsExtra?.length ? <><h3>Sugeridas pela IA <Copy text={res.ai.keywordsExtra.join("\n")} /></h3><p className="years">{res.ai.keywordsExtra.map((k) => <span key={k} className="pill">{k}</span>)}</p></> : null}
-            {res?.kw ? ("error" in res.kw ? <p className="muted">Volume/concorrência: {res.kw.error}</p> : (
+            {res?.kw ? ("error" in res.kw ? (/explorer access|not allowed for use with explorer/i.test(res.kw.error) ? (
+                <div className="adm-sec" style={{ gap: 6 }}>
+                  <h3>Volume e concorrência: precisa do acesso "Básico" na API do Google Ads</h3>
+                  <p className="muted" style={{ margin: 0 }}>O nível "Explorer" cria e pausa campanhas, mas não consulta o Planejador de palavras-chave. Enquanto o Básico não sai (2–3 dias úteis), use o Planejador no próprio Google Ads com a lista acima:</p>
+                  <ol className="plain">
+                    <li><a href="https://ads.google.com/aw/apicenter" target="_blank" rel="noopener">API Center ↗</a> → "Access level" → <b>Apply for Basic access</b>. No formulário: uso interno, uma conta, criação/pausa de campanhas e ideias de palavras-chave, sem revenda; link do site.</li>
+                    <li>Agora: <a href="https://ads.google.com/aw/keywordplanner/home" target="_blank" rel="noopener">Planejador de palavras-chave ↗</a> → "Conheça o volume de pesquisa e as previsões" → cole as palavras-chave (botão <b>copiar</b> acima) → o Google mostra volume mensal, concorrência e lance estimado, de graça.</li>
+                  </ol>
+                </div>
+              ) : <p className="muted">Volume/concorrência: {res.kw.error}</p>) : (
               <>
                 <h3>Volume e concorrência no Google (Brasil, mensal)</h3>
                 <div className="tablewrap"><table><thead><tr><th>Palavra-chave</th><th>Buscas/mês</th><th>Concorrência</th><th>Lance topo (R$)</th></tr></thead>
