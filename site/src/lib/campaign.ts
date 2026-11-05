@@ -2,7 +2,15 @@
 export type Target =
   | { kind: "size"; size: string; slug: string; min: number; offers: number; brands: string[]; cars: string[] }
   | { kind: "car"; marca: string; modelo: string; ano: number; slug: string; size: string; min: number; offers: number }
-  | { kind: "brand"; brand: string; slug: string; min: number; sizes: number; models: number; index: number | null };
+  | { kind: "brand"; brand: string; slug: string; min: number; sizes: number; models: number; index: number | null }
+  | { kind: "site"; slug: "geral" | "medida" | "ferramentas"; min: number; offers: number; sizes: number; brands: number };
+
+/** Campanhas do site inteiro (não de uma medida/carro/marca): três grupos com intenção diferente e página de destino própria. */
+export const SITE_GROUPS = {
+  geral: { label: "Site · preço de pneu (geral)", name: "Pneus: compare preços", path: "/", core: "preço de pneu", desc: "Quem busca 'pneu barato', 'preço de pneu', 'comprar pneu'. Destino: home." },
+  medida: { label: "Site · qual pneu do meu carro", name: "Qual pneu do meu carro", path: "/", core: "qual pneu do meu carro", desc: "Dúvida de medida por carro; CPC baixo, volume alto. Destino: assistente na home." },
+  ferramentas: { label: "Site · calculadora e ferramentas", name: "Calculadora de pneus", path: "/calculadora", core: "calculadora de pneu", desc: "Trocar aro, medida equivalente, DOT. Destino: /calculadora." },
+} as const;
 
 const brl = (v: number) => "R$ " + Math.round(v).toLocaleString("pt-BR");
 const cap = (s: string) => s.split(" ").map((w) => (w ? w.charAt(0) + w.slice(1).toLowerCase() : w)).join(" ");
@@ -28,12 +36,12 @@ export const THEMES = {
 export type Theme = keyof typeof THEMES;
 
 export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco") {
-  const name = t.kind === "size" ? `Pneu ${t.size}` : t.kind === "car" ? `Pneu ${t.marca} ${t.modelo} ${t.ano}` : `Pneus ${cap(t.brand)}`;
+  const name = t.kind === "size" ? `Pneu ${t.size}` : t.kind === "car" ? `Pneu ${t.marca} ${t.modelo} ${t.ano}` : t.kind === "brand" ? `Pneus ${cap(t.brand)}` : SITE_GROUPS[t.slug].name;
   const slugName = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const path = t.kind === "size" ? `/pneu/${t.slug}` : t.kind === "car" ? `/carro/${t.slug}` : `/marca/${t.slug}`;
+  const path = t.kind === "size" ? `/pneu/${t.slug}` : t.kind === "car" ? `/carro/${t.slug}` : t.kind === "brand" ? `/marca/${t.slug}` : SITE_GROUPS[t.slug].path;
   const hasPrice = t.min > 0;
   const price = hasPrice ? brl(t.min) : "";
-  const core = t.kind === "size" ? `pneu ${t.size.toLowerCase()}` : t.kind === "car" ? `pneu ${t.modelo.toLowerCase()} ${t.ano}` : `pneu ${t.brand.toLowerCase()}`;
+  const core = t.kind === "size" ? `pneu ${t.size.toLowerCase()}` : t.kind === "car" ? `pneu ${t.modelo.toLowerCase()} ${t.ano}` : t.kind === "brand" ? `pneu ${t.brand.toLowerCase()}` : SITE_GROUPS[t.slug].core;
   const sizeLoose = t.kind === "size" ? t.size.toLowerCase().replace(/[/ ]/g, " ").replace(/\s+/g, " ") : "";
 
   // ---- Google Ads (pesquisa) ----
@@ -49,12 +57,21 @@ export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco"
     const m = `${t.modelo.toLowerCase()}`;
     push(`pneu ${m} ${t.ano}`, "Exact"); push(`pneu do ${m} ${t.ano}`, "Exact"); push(`medida pneu ${m} ${t.ano}`, "Exact"); push(`pneu ${m}`, "Phrase"); push(`qual pneu do ${m}`, "Phrase");
     push(`pneu ${t.marca.toLowerCase()} ${m}`, "Phrase"); push(`pneu ${t.size.toLowerCase()}`, "Phrase"); push(`preço pneu ${m}`, "Phrase");
-  } else {
+  } else if (t.kind === "brand") {
     const b = t.brand.toLowerCase();
     push(`pneu ${b}`, "Exact"); push(`pneus ${b}`, "Exact"); push(`pneu ${b} preço`, "Exact"); push(`pneu ${b} promoção`, "Phrase"); push(`pneu ${b} mais barato`, "Phrase"); push(`${b} pneus`, "Phrase");
+  } else if (t.slug === "geral") {
+    for (const k of ["preço de pneu", "preço pneu", "pneu barato", "pneu mais barato", "comprar pneu", "comprar pneu online", "pneus online", "pneu para carro", "pneu de carro preço", "promoção de pneu", "pneu em promoção", "comparar preço de pneu", "comparador de pneus", "pneu aro 15 preço", "pneu aro 16 preço", "pneu aro 14 preço", "pneu aro 17 preço", "kit 4 pneus", "jogo de pneus preço"]) push(k, k.split(" ").length <= 3 ? "Exact" : "Phrase");
+    for (const k of ["pneu preço", "pneus preço", "pneu promoção", "melhor preço pneu", "pneu custo benefício", "onde comprar pneu barato"]) push(k, "Phrase");
+  } else if (t.slug === "medida") {
+    for (const k of ["qual pneu do meu carro", "qual a medida do pneu do meu carro", "medida de pneu por carro", "medida do pneu", "tabela de medidas de pneus", "medida pneu original", "pneu original do carro", "qual pneu usar", "pneu de fábrica", "tamanho do pneu do meu carro", "numeração do pneu", "como saber a medida do pneu"]) push(k, "Phrase");
+    for (const k of ["medida de pneu", "medidas de pneus", "qual pneu do meu carro"]) push(k, "Exact");
+  } else {
+    for (const k of ["calculadora de pneus", "calculadora pneu", "calculadora de medida de pneu", "pneu equivalente", "medida equivalente de pneu", "trocar aro do pneu", "trocar pneu aro 15 por 16", "pneu maior que o original", "diferença de diâmetro pneu", "conversor de pneu polegadas", "tabela de equivalência de pneus", "idade do pneu dot", "índice de carga pneu", "índice de velocidade pneu", "pressão dos pneus tabela"]) push(k, k.split(" ").length <= 3 ? "Exact" : "Phrase");
   }
   // Tema: ajusta palavras-chave
   if (theme === "medida") { for (const v of [core, sizeLoose].filter(Boolean)) { push(`qual ${v}`, "Phrase"); push(`medida ${v}`, "Phrase"); push(`${v} serve`, "Phrase"); } push("qual pneu do meu carro", "Phrase"); push("medida de pneu do carro", "Phrase"); }
+  if (theme === "marca" && t.kind === "site") for (const b of ["pirelli", "michelin", "goodyear", "bridgestone", "continental", "dunlop"]) { push(`pneu ${b} preço`, "Phrase"); push(`pneu ${b} mais barato`, "Phrase"); }
   if (theme === "marca" && t.kind === "size") for (const b of t.brands.slice(0, 6)) { push(`pneu ${b.toLowerCase()} ${t.size.toLowerCase()}`, "Exact"); push(`${b.toLowerCase()} ${sizeLoose}`, "Phrase"); }
   if (theme === "troca") { push(`${core} frete gratis`, "Phrase"); push(`${core} entrega rapida`, "Phrase"); push(`trocar ${core}`, "Phrase"); push(`comprar ${core}`, "Phrase"); }
   const negatives = ["moto", "bicicleta", "caminhão", "trator", "usado", "recapagem", "remold", "montagem", "borracharia", "grátis", "vaga", "emprego", "curso", "fabrica", "atacado", "cnpj", "revenda"];
@@ -65,7 +82,8 @@ export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco"
     cut(name, 30),
     hasPrice ? cut(`A partir de ${price} o pneu`, 30) : "Menor preço por pneu",
     "Compare preços por pneu",
-    t.kind === "size" ? cut(`${t.offers} ofertas de ${t.size}`, 30) : t.kind === "car" ? cut(`Medida certa: ${t.size}`, 30) : cut(`${t.models} modelos ${cap(t.brand)}`, 30),
+    t.kind === "size" ? cut(`${t.offers} ofertas de ${t.size}`, 30) : t.kind === "car" ? cut(`Medida certa: ${t.size}`, 30) : t.kind === "brand" ? cut(`${t.models} modelos ${cap(t.brand)}`, 30) : cut(`${t.offers} ofertas em ${t.sizes} medidas`, 30),
+    ...(t.kind === "site" ? (t.slug === "medida" ? ["Qual pneu do meu carro?", "Marca, modelo e ano: pronto", "Medida de fábrica por versão"] : t.slug === "ferramentas" ? ["Calculadora de pneus grátis", "Trocar aro sem erro", "Medida equivalente em segundos"] : ["Preço de pneu comparado", "Todas as marcas, todas as lojas", cut(`${t.brands} marcas comparadas`, 30)]) : []),
     "Preço de hoje, atualizado",
     "Frete grátis em muitas lojas",
     "Kit de 4 ou unidade",
@@ -79,7 +97,7 @@ export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco"
     "Pneu pro Meu Carro",
   ]).filter((h) => h.length <= 30).slice(0, 15);
   const descriptions = uniq([
-    cut(hasPrice ? `${name} a partir de ${price} por pneu. ${t.kind === "brand" ? "Todas as medidas" : `${t.offers} anúncios`} comparados hoje.` : `${name}: compare preços por pneu entre vendedores e marcas, atualizado todo dia.`, 90),
+    cut(t.kind === "site" ? (t.slug === "medida" ? "Escolha marca, modelo e ano e veja a medida de fábrica e o pneu mais barato de hoje." : t.slug === "ferramentas" ? "Compare duas medidas: diâmetro, velocímetro, tala e equivalentes dentro de ±3%. Grátis." : `Preço por pneu de ${t.offers} anúncios em ${t.sizes} medidas e ${t.brands} marcas, atualizado todo dia.`) : hasPrice ? `${name} a partir de ${price} por pneu. ${t.kind === "brand" ? "Todas as medidas" : `${t.offers} anúncios`} comparados hoje.` : `${name}: compare preços por pneu entre vendedores e marcas, atualizado todo dia.`, 90),
     cut("Preço por pneu, kit de 4, frete e histórico. Decida com números, não com propaganda.", 90),
     cut(t.kind === "car" ? `Medida original ${t.size} por versão, e as ofertas mais baratas para ela.` : "Compare marcas lado a lado e veja quanto cada uma custa em relação ao mercado.", 90),
     cut("Vendido por lojas parceiras. Você compra na loja; nós só comparamos.", 90),
@@ -113,7 +131,7 @@ export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco"
     keywords: table([["Campaign", "Ad group", "Keyword", "Match type", "Status"], ...keywords.map((k) => [campaign, adGroup, k.text, k.match, "Enabled"])]),
     negatives: table([["Negative keyword list", "Keyword", "Match type"], ...negatives.map((n) => [negList, n, "Broad"])]),
     negativesAssoc: table([["Campaign", "Negative keyword list"], [campaign, negList]]),
-    ads: table([["Campaign", "Ad group", "Ad type", "Final URL", ...headlines.map((_, i) => `Headline ${i + 1}`), ...descriptions.map((_, i) => `Description ${i + 1}`), "Path 1", "Status"], [campaign, adGroup, "Responsive search ad", finalUrl, ...headlines, ...descriptions, t.kind === "size" ? "pneu" : t.kind === "car" ? "carro" : "marca", "Enabled"]]),
+    ads: table([["Campaign", "Ad group", "Ad type", "Final URL", ...headlines.map((_, i) => `Headline ${i + 1}`), ...descriptions.map((_, i) => `Description ${i + 1}`), "Path 1", "Status"], [campaign, adGroup, "Responsive search ad", finalUrl, ...headlines, ...descriptions, t.kind === "size" ? "pneu" : t.kind === "car" ? "carro" : t.kind === "brand" ? "marca" : "precos", "Enabled"]]),
   };
 
   // ---- Meta (Instagram / Facebook) ----
@@ -136,8 +154,8 @@ export function buildCampaign(t: Target, siteUrl: string, theme: Theme = "preco"
       "Lookalike 1% dos que clicaram em uma oferta (quando houver 100+ eventos)",
     ],
     creatives: [
-      { label: "Feed 1080×1080", url: `/api/admin/creative?kind=${t.kind}&slug=${encodeURIComponent(t.slug)}&format=square` },
-      { label: "Stories/Reels 1080×1920", url: `/api/admin/creative?kind=${t.kind}&slug=${encodeURIComponent(t.slug)}&format=story` },
+      { label: "Feed 1080×1080", url: `/api/admin/creative?kind=${t.kind === "site" ? "size" : t.kind}&slug=${encodeURIComponent(t.kind === "site" ? "" : t.slug)}&format=square` },
+      { label: "Stories/Reels 1080×1920", url: `/api/admin/creative?kind=${t.kind === "site" ? "size" : t.kind}&slug=${encodeURIComponent(t.kind === "site" ? "" : t.slug)}&format=story` },
     ],
   };
 

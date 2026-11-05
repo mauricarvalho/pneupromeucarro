@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { THEMES, type Target, type Theme } from "@/lib/campaign";
+import { THEMES, SITE_GROUPS, type Target, type Theme } from "@/lib/campaign";
 import type { buildCampaign } from "@/lib/campaign";
 import AdsCampaigns from "./AdsCampaigns";
 
@@ -23,8 +23,8 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
   const [cpc, setCpc] = useState("1.50");
   const [created, setCreated] = useState<{ msg: string; ok: boolean } | null>(null);
   const [tick, setTick] = useState(0);
-  const [kind, setKind] = useState<"size" | "car" | "brand">("size");
-  const [pick, setPick] = useState(sizes[0]?.slug || "");
+  const [kind, setKind] = useState<"size" | "car" | "brand" | "site">("site");
+  const [pick, setPick] = useState("geral");
   const [res, setRes] = useState<{ campaign: C; ai?: Ai; kw?: Kw; error?: string; model?: string } | null>(null);
   const [theme, setTheme] = useState<Theme>("preco");
   const [busy, setBusy] = useState(false);
@@ -32,6 +32,7 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
   function target(): Target | null {
     if (kind === "size") { const s = sizes.find((x) => x.slug === pick); return s ? { kind: "size", size: s.size, slug: s.slug, min: s.min, offers: s.offers, brands: [], cars: cars.filter((c) => c.size === s.size).slice(0, 3).map((c) => `${c.marca} ${c.modelo}`) } : null; }
     if (kind === "car") { const c = cars.find((x) => x.slug === pick); return c ? { kind: "car", marca: c.marca, modelo: c.modelo, ano: c.ano, slug: c.slug, size: c.size, min: c.min, offers: c.offers } : null; }
+    if (kind === "site") { const offers = sizes.reduce((n, s) => n + s.offers, 0); const mins = sizes.map((s) => s.min).filter((m) => m > 0); return { kind: "site", slug: (pick === "medida" || pick === "ferramentas" ? pick : "geral"), min: mins.length ? Math.min(...mins) : 0, offers, sizes: sizes.length, brands: brands.length }; }
     const b = brands.find((x) => x.slug === pick); return b ? { kind: "brand", brand: b.brand, slug: b.slug, min: b.min, sizes: b.sizes, models: b.models, index: b.index } : null;
   }
   async function gen(refine: boolean) {
@@ -56,9 +57,10 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
     <div className="adm-ops">
       <section className="adm-sec">
         <div className="filters" style={{ position: "static", border: 0, padding: 0 }}>
-          <label><span>Alvo</span><select value={kind} onChange={(e) => { const k = e.target.value as typeof kind; setKind(k); setPick(k === "size" ? sizes[0]?.slug : k === "car" ? cars[0]?.slug : brands[0]?.slug); }}><option value="size">Medida</option><option value="car">Carro</option><option value="brand">Marca</option></select></label>
+          <label><span>Alvo</span><select value={kind} onChange={(e) => { const k = e.target.value as typeof kind; setKind(k); setPick(k === "site" ? "geral" : k === "size" ? sizes[0]?.slug : k === "car" ? cars[0]?.slug : brands[0]?.slug); }}><option value="site">Site inteiro</option><option value="size">Medida</option><option value="car">Carro</option><option value="brand">Marca</option></select></label>
           <label><span>Qual</span><select value={pick} onChange={(e) => setPick(e.target.value)}>
-            {kind === "size" ? sizes.map((s) => <option key={s.slug} value={s.slug}>{s.size} ({s.offers} ofertas{s.min ? `, desde ${brl(s.min)}` : ""})</option>)
+            {kind === "site" ? Object.entries(SITE_GROUPS).map(([k, g]) => <option key={k} value={k}>{g.label}</option>)
+              : kind === "size" ? sizes.map((s) => <option key={s.slug} value={s.slug}>{s.size} ({s.offers} ofertas{s.min ? `, desde ${brl(s.min)}` : ""})</option>)
               : kind === "car" ? cars.map((x) => <option key={x.slug} value={x.slug}>{x.marca} {x.modelo} {x.ano} ({x.size})</option>)
               : brands.map((b) => <option key={b.slug} value={b.slug}>{b.label} ({b.sizes} medidas)</option>)}
           </select></label>
@@ -66,7 +68,7 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
           <button className="go" type="button" disabled={busy} onClick={() => gen(false)}>Gerar</button>
           <button className="go" type="button" disabled={busy || !aiOn} title={aiOn ? "" : "Configure a IA primeiro"} onClick={() => gen(true)} style={{ background: "var(--fg)", color: "var(--bg)" }}>{busy ? "…" : "Refinar com IA"}</button>
         </div>
-        <p className="muted" style={{ margin: 0 }}>{THEMES[theme].desc} Gere um tema por vez e rode como campanhas separadas no Ads para comparar CTR e custo por clique.</p>
+        <p className="muted" style={{ margin: 0 }}>{kind === "site" ? `${SITE_GROUPS[(pick === "medida" || pick === "ferramentas" ? pick : "geral") as keyof typeof SITE_GROUPS].desc} ` : ""}{THEMES[theme].desc} Gere um tema por vez e rode como campanhas separadas no Ads para comparar CTR e custo por clique.</p>
         {res?.error ? <p className="err" style={{ color: "var(--bad)" }}>{res.error}</p> : null}
         {res?.model ? <p className="muted">Variações geradas por {res.model}; limites de caracteres já validados.</p> : null}
       </section>
