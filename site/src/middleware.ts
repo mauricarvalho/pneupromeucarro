@@ -13,8 +13,8 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
-  // www → sem www (uma URL canônica só; o Google estava indexando a versão www).
-  if (req.nextUrl.hostname.startsWith("www.")) {
+  // www → sem www, só quando ligado por env (se a Vercel já redireciona apex → www, isto viraria um loop).
+  if (process.env.REDIRECT_WWW_TO_APEX === "1" && req.nextUrl.hostname.startsWith("www.")) {
     const url = req.nextUrl.clone(); url.hostname = req.nextUrl.hostname.slice(4);
     return NextResponse.redirect(url, 308);
   }
