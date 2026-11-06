@@ -40,8 +40,8 @@ export async function GET(req: Request) {
   // Lomadee (PneuStore e outras lojas): só quando configurado; erros não derrubam o crawl do ML.
   const lm: Record<string, unknown> = {};
   const lmCfg = await getLomadeeConfig();
-  if (lmCfg.token && lmCfg.source) for (let i = 0; i < done; i += 5) {
-    await Promise.all(sizes.slice(i, Math.min(done, i + 5)).map(async (s) => { try { lm[s.canonical] = await crawlLomadee(s, lmCfg); } catch (e) { lm[s.canonical] = String(e); } }));
+  if (lmCfg.key) for (let i = 0; i < done && Date.now() - startedAt.getTime() < budgetMs + 15000; i += 2) {
+    await Promise.all(sizes.slice(i, Math.min(done, i + 2)).map(async (s) => { try { lm[s.canonical] = await crawlLomadee(s, lmCfg); } catch (e) { lm[s.canonical] = String(e); } }));
   }
   const purged = await purgeStaleItems().catch(() => 0);
   // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.
