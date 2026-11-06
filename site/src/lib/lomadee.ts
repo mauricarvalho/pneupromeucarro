@@ -25,6 +25,7 @@ const STORE_NAMES: Record<string, string> = { pneustore: "PneuStore", magazinelu
 function sellerFromUrl(u: string) { try { const h = new URL(u).hostname.replace(/^www\./, ""); const key = h.split(".")[0].toLowerCase(); return STORE_NAMES[key] || key.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); } catch { return ""; } }
 const brandOf = (title: string) => { const t = title.toUpperCase(); return KNOWN.find((b) => new RegExp(`(^|[^A-Z])${b}([^A-Z]|$)`).test(t)) || null; };
 let lastShortenError = "";
+export const lastShortenErrorText = () => lastShortenError;
 const headers = (c: LomadeeConfig) => ({ "x-api-key": c.key, accept: "application/json" });
 
 async function get<T>(c: LomadeeConfig, path: string, params: Record<string, string>): Promise<T> {
@@ -45,9 +46,9 @@ export async function shorten(c: LomadeeConfig, organizationId: string, url: str
   const errs: string[] = [];
   // "url can only be used with Custom link type": nos outros tipos o produto é identificado por featureId. A API devolve
   // dois ids por produto (_id do Mongo e id numérico da loja); tentamos cada um até um aceitar.
-  const attempts = types.flatMap((type) => type === "Custom" ? [{ type, featureId: "" }] : featureIds.filter(Boolean).map((featureId) => ({ type, featureId })));
+  const attempts = types.flatMap((type) => type === "Custom" || type === "BrandPage" || type === "Home" ? [{ type, featureId: "" }] : featureIds.filter(Boolean).map((featureId) => ({ type, featureId })));
   for (const { type, featureId } of attempts) {
-    const body: Record<string, string> = type === "Custom" ? { organizationId, type, url } : { organizationId, type, featureId }; if (c.mdasc) body.mdasc = c.mdasc;
+    const body: Record<string, string> = type === "Custom" ? { organizationId, type, url } : featureId ? { organizationId, type, featureId } : { organizationId, type }; if (c.mdasc) body.mdasc = c.mdasc;
     const r = await fetch(new URL("/affiliate/shortener/url", API), { method: "POST", headers: { ...headers(c), "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(15000) });
     const text = await r.text();
     if (!r.ok) { errs.push(`${type}${featureId ? `(${featureId})` : ""} ${r.status}: ${text.slice(0, 160)}`); if (r.status === 429) break; continue; }
