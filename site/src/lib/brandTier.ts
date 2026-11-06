@@ -9,7 +9,9 @@ export function brandTier(brand: string | null | undefined): Tier {
   return "entrada";
 }
 export const TIER_LABEL: Record<Tier, string> = { premium: "marca premium", intermediaria: "intermediária", entrada: "entrada" };
-export const KNOWN = [...PREMIUM, ...MID];
+// Marcas de entrada vendidas pelas lojas parceiras: reconhecidas no título (senão o anúncio sai como marca "PNEU").
+const ENTRY = ["ROADWING","SUNNY","TORNEL","ONYX","SUZUKA","EASYMAX","GRIPMASTER","IRIS","COTECHOO","BLACKARROW","AUTOGREEN","APTANY","MIRAGE","DURABLE","WANLI","ROADCRUZA","COMFORSER","HABILEAD","LEAO","MINNELL","ZEETEX","LANVIGATOR","GOALSTAR","INVOVIC","ARIVO","FIREMAX","ROADMARCH","ILINK","HAIDA","SPORTRAK","THREE-A","RAPID","HORIZON","TRACMAX","ROTALLA","DAVANTI","EVERGREEN","DOUBLE COIN","AOSEN","OVATION","WINDFORCE","ANTARES","FULLRUN","CHENGSHAN","TORQUE","GREMAX","SONAR","RYDANZ","ZMAX","PACE","BOTO","GRENLANDER","HILO","JINYU","FARROAD","SUNWIDE","TRAZANO","ARMSTRONG","KAPSEN","WESTLAKE PRO","MATADOR","SEMPERIT","UNIROYAL","FORTUNE","FEDERAL","ACHILLES","DEESTONE","MAXTREK","POWERTRAC","ACCELERA","MASSIMO","SUPERIA","HEADWAY","GOODTRIP","SAFERICH","LANDSPIDER","TRIANGLE PRO"];
+export const KNOWN = [...PREMIUM, ...MID, ...ENTRY];
 
 /** Apelido do vendedor do ML ("CESARIPNEUSLTDA") em algo legível; lojistas conhecidos pelo nome certo. */
 const SELLERS: Record<string, string> = { PNEUSTORE: "PneuStore", PNEUBEST: "PneuBest", PNEUNET: "Pneunet", HIPERVAREJO: "Hipervarejo", PNEUSMAIS: "Pneus Mais", "PNEUS MAIS": "Pneus Mais", MAGAZINELUIZA: "Magazine Luiza", CARREFOUR: "Carrefour", DPASCHOAL: "DPaschoal", "GBG PNEUS": "GBG Pneus" };
