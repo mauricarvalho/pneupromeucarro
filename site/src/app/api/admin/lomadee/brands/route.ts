@@ -1,5 +1,6 @@
 import { getLomadeeConfig, listBrands, approvedTireOrgs, shorten, lastShortenErrorText } from "@/lib/lomadee";
 import { getSettings, setSetting } from "@/lib/db";
+import { revalidatePath } from "next/cache";
 import { parseStores } from "@/lib/stores";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -35,7 +36,7 @@ export async function POST() {
       const note = b.commission?.value ? `comissão ${b.commission.value}%` : "";
       added.push(`${name.replace(/\|/g, " ")} | ${short}${note ? ` | ${note}` : ""}`);
     }
-    if (added.length) await setSetting("aff_store_links", [current.trim(), ...added].filter(Boolean).join("\n"));
+    if (added.length) { await setSetting("aff_store_links", [current.trim(), ...added].filter(Boolean).join("\n")); revalidatePath("/", "layout"); }
     return Response.json({ added, skipped, failed, total: parseStores([current, ...added].join("\n")).length });
   } catch (e) { return Response.json({ error: String((e as Error).message) }, { status: 502 }); }
 }
