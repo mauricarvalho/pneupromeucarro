@@ -85,7 +85,7 @@ export const ADAPTERS: Adapter[] = [
         if (page > 1) await sleep(800);
         let txt = "";
         try { txt = await get(`https://www.hipervarejo.com.br/api/io/_v/api/intelligent-search/product_search/?query=${encodeURIComponent(sizeQ(s).toLowerCase())}&count=50&page=${page}&locale=pt-BR`); }
-        catch (e) { if (page === 1) return hipervarejoLegacy(s, get); throw e; } // IS bloqueou: API antiga do catálogo (menos precisa, filtramos depois)
+        catch (e) { if (page === 1 && !/429/.test(String(e))) return hipervarejoLegacy(s, get); if (page === 1) throw e; break; } // 429 na IS: a API antiga também limita; não insistir
         let j: { products?: { productId?: string; productName?: string; link?: string; priceRange?: { sellingPrice?: { lowPrice?: number } }; items?: { images?: { imageUrl?: string }[]; sellers?: { commertialOffer?: { AvailableQuantity?: number } }[] }[] }[]; recordsFiltered?: number } = {};
         try { j = JSON.parse(txt); } catch { break; }
         const prods = j.products || [];
@@ -126,7 +126,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function fetchText(u: string, attempt = 0): Promise<string> {
   const json = /\/api\//.test(u);
   const r = await fetch(u, { headers: { "user-agent": UA, accept: json ? "application/json" : "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9", "sec-fetch-dest": json ? "empty" : "document", "sec-fetch-mode": json ? "cors" : "navigate", "sec-fetch-site": json ? "same-origin" : "none", "upgrade-insecure-requests": "1" }, cache: "no-store", signal: AbortSignal.timeout(15000) });
-  if (r.status === 429 && attempt < 3) { await sleep(2500 * (attempt + 1)); return fetchText(u, attempt + 1); } // limite por IP: espera e tenta de novo
+  if (r.status === 429 && attempt < 1) { await sleep(2000); return fetchText(u, attempt + 1); } // uma segunda chance; mais que isso estoura o tempo da função // limite por IP: espera e tenta de novo
   if (!r.ok) throw new Error(`${new URL(u).hostname} ${r.status}`);
   return r.text();
 }
@@ -157,14 +157,20 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
   let budget = opts.shortenBudget ?? 40;
   const results: StoreCrawlResult[] = [];
   const rows: Parameters<typeof upsertMlItems>[0] = []; const links: { itemId: string; url: string }[] = [];
-  for (const ad of ADAPTERS.filter((a) => !opts.only || opts.only.includes(a.host))) {
-    const org = byHost[ad.host];
+  const ads = ADAPTERS.filter((a) => !opts.only || opts.only.includes(a.host));
+  // As buscas nos sites vão em paralelo (cada loja tem seu próprio limite); o encurtador fica em série por causa dos 60 req/min.
+  const fetched = await Promise.all(ads.map(async (ad) => {
     const res: StoreCrawlResult = { store: ad.name, found: 0, matched: 0, items: 0, shortened: 0, reused: 0, failed: 0 };
-    results.push(res);
-    if (!org) { res.error = "loja não aprovada no Lomadee"; continue; }
+    const org = byHost[ad.host];
+    if (!org) { res.error = "loja não aprovada no Lomadee"; return { ad, org, res, prods: [] as StoreProduct[] }; }
     let prods: StoreProduct[] = [];
-    try { prods = await ad.search(size, fetchText); } catch (e) { res.error = String((e as Error).message); continue; }
-    res.found = prods.length;
+    try { prods = await ad.search(size, fetchText); } catch (e) { res.error = String((e as Error).message); }
+    if (diag[ad.host]) { res.diag = diag[ad.host]; delete diag[ad.host]; }
+    res.found = prods.length; res.sample = prods.slice(0, 2).map((p) => ({ title: p.title, price: p.price, url: p.url }));
+    return { ad, org, res, prods };
+  }));
+  for (const { ad, org, res, prods } of fetched) {
+    results.push(res);
     const seen = new Set<string>();
     for (const p of prods) {
       const s = parseTireSize(p.title); if (!s || s.canonical !== size.canonical) continue;
@@ -175,7 +181,7 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
       if (link) res.reused++;
       else {
         if (budget <= 0) { res.failed++; continue; }
-        const sh = await shorten(c, org, p.url, [], ["Custom"]); budget--;
+        const sh = await shorten(c, org!, p.url, [], ["Custom"]); budget--;
         if (!sh) { res.failed++; res.shortenError = lastShortenErrorText(); if (/approval/i.test(res.shortenError)) break; continue; }
         link = sh; res.shortened++;
       }
@@ -183,8 +189,6 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
       links.push({ itemId, url: link });
       res.items++;
     }
-    res.sample = prods.slice(0, 2).map((p) => ({ title: p.title, price: p.price, url: p.url }));
-    if (diag[ad.host]) { res.diag = diag[ad.host]; delete diag[ad.host]; }
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", links);
