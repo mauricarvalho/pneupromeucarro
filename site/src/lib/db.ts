@@ -554,3 +554,14 @@ export async function brandAudit(): Promise<{ brands: { brand: string | null; n:
   const rows = (await db`SELECT brand, count(*)::int AS n, (array_agg(title ORDER BY seen_at DESC))[1:4] AS titles FROM ml_items WHERE seen_at > now() - interval '30 days' GROUP BY brand ORDER BY n DESC`) as { brand: string | null; n: number; titles: string[] }[];
   return { brands: rows };
 }
+
+/** Remove anúncios por prefixo de id (ex.: "LM-" = feed do Lomadee) e seus links. Usado quando uma loja sai do ar/do programa. */
+export async function purgeItemsByPrefix(prefix: string): Promise<number> {
+  const db = sql();
+  if (!db || !prefix) return 0;
+  await ensureSchema();
+  const like = `${prefix}%`;
+  await db`DELETE FROM affiliate_links WHERE item_id LIKE ${like}`;
+  const r = (await db`DELETE FROM ml_items WHERE item_id LIKE ${like} RETURNING item_id`) as { item_id: string }[];
+  return r.length;
+}
