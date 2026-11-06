@@ -7,11 +7,7 @@ import { loadVehicles } from "@/lib/vehicles";
  *  Fontes vêm da configuração `community_sources`, uma por linha: `tipo|nome|url` com tipo reddit, rss ou html. */
 export type Source = { kind: "reddit" | "rss" | "html"; name: string; url: string };
 export const DEFAULT_SOURCES = `reddit|r/carros|https://www.reddit.com/r/carros
-reddit|r/brasil|https://www.reddit.com/r/brasil
-html|HB20 Clube · Rodas e Pneus|https://www.hb20clube.com.br/viewforum.php?f=26
-html|Clube do Onix · Geral|https://clubedoonix.com.br/forum/63-geral/
-html|4x4 Brasil · fórum|https://www.4x4brasil.com.br/forum/
-html|Pelando · pneu|https://www.pelando.com.br/busca?q=pneu`;
+reddit|r/brasil|https://www.reddit.com/r/brasil`;
 export const DEFAULT_KEYWORDS = "pneu, pneus, medida de pneu, qual pneu, marca de pneu";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
@@ -20,7 +16,8 @@ export function parseSources(text: string): Source[] {
     .filter((s) => ["reddit", "rss", "html"].includes(s.kind) && /^https?:\/\//.test(s.url || ""));
 }
 export async function communityConfig() {
-  const s = await getSettings(["community_sources", "community_keywords", "community_email"]).catch(() => ({} as Record<string, string>));
+  const s = await getSettings(["community_sources", "community_keywords", "community_email", "reddit_client_id", "reddit_secret"]).catch(() => ({} as Record<string, string>));
+  redditCreds = { id: (s.reddit_client_id || "").trim(), secret: (s.reddit_secret || "").trim() };
   const kws = (s.community_keywords || DEFAULT_KEYWORDS).split(",").map((k) => k.trim().toLowerCase()).filter(Boolean);
   return { sources: parseSources(s.community_sources || DEFAULT_SOURCES), keywords: kws, email: (s.community_email || "contato@pneupromeucarro.com.br").trim() };
 }
@@ -36,14 +33,32 @@ async function fetchText(url: string, accept = "text/html,application/json;q=0.9
 }
 type Found = { url: string; title: string; excerpt?: string; posted_at?: string | null };
 
+/** Reddit bloqueia IP de nuvem sem OAuth (403). Com um app "script" (reddit.com/prefs/apps) o grant client_credentials dá
+ *  token de 1 h e a leitura passa a ser pela api oauth.reddit.com. */
+let redditCreds = { id: "", secret: "" };
+let redditToken: { v: string; exp: number } | null = null;
+async function redditAuth(): Promise<string | null> {
+  if (!redditCreds.id || !redditCreds.secret) return null;
+  if (redditToken && redditToken.exp > Date.now()) return redditToken.v;
+  const r = await fetch("https://www.reddit.com/api/v1/access_token", { method: "POST", headers: { authorization: "Basic " + Buffer.from(`${redditCreds.id}:${redditCreds.secret}`).toString("base64"), "content-type": "application/x-www-form-urlencoded", "user-agent": "web:pneupromeucarro-monitor:1.0 (by /u/pneupromeucarro)" }, body: "grant_type=client_credentials", signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error(`Reddit OAuth ${r.status}`);
+  const j = (await r.json()) as { access_token: string; expires_in: number };
+  redditToken = { v: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  return redditToken.v;
+}
+
 /** Reddit: busca "pneu" dentro do sub (JSON público) + os 50 mais novos. Sem login; se a Vercel levar 403, o status mostra. */
 async function fromReddit(s: Source, kws: string[]): Promise<Found[]> {
-  const base = s.url.replace(/\/$/, "");
+  const sub = (s.url.match(/\/r\/([^/?#]+)/) || [])[1]; if (!sub) throw new Error("URL sem /r/<sub>");
+  const token = await redditAuth();
+  const base = token ? `https://oauth.reddit.com/r/${sub}` : `https://www.reddit.com/r/${sub}`;
   const q = encodeURIComponent(kws[0] || "pneu");
-  const urls = [`${base}/search.json?q=${q}&restrict_sr=1&sort=new&limit=50&t=month`, `${base}/new.json?limit=50`];
+  const urls = [`${base}/search${token ? "" : ".json"}?q=${q}&restrict_sr=1&sort=new&limit=50&t=month&raw_json=1`, `${base}/new${token ? "" : ".json"}?limit=50&raw_json=1`];
   const out: Found[] = [];
   for (const u of urls) {
-    const j = JSON.parse(await fetchText(u, "application/json")) as { data?: { children?: { data: { title: string; selftext?: string; permalink: string; created_utc: number } }[] } };
+    const r = await fetch(u, { headers: token ? { authorization: `Bearer ${token}`, "user-agent": "web:pneupromeucarro-monitor:1.0 (by /u/pneupromeucarro)" } : { "user-agent": UA, accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}${token ? "" : " (sem OAuth: cadastre o app do Reddit)"}`);
+    const j = (await r.json()) as { data?: { children?: { data: { title: string; selftext?: string; permalink: string; created_utc: number } }[] } };
     for (const c of j.data?.children || []) {
       const d = c.data; const text = `${d.title} ${d.selftext || ""}`;
       if (!matches(text, kws)) continue;
@@ -59,7 +74,8 @@ async function fromRss(s: Source, kws: string[]): Promise<Found[]> {
   const out: Found[] = [];
   for (const it of items) {
     const title = strip((it.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
-    const link = ((it.match(/<link[^>]*href="([^"]+)"/i) || it.match(/<link[^>]*>([\s\S]*?)<\/link>/i) || [])[1] || "").trim();
+    let link = ((it.match(/<link[^>]*href="([^"]+)"/i) || it.match(/<link[^>]*>([\s\S]*?)<\/link>/i) || [])[1] || "").replace(/&amp;/g, "&").trim();
+    const wrapped = /google\.com\/url\?/.test(link) ? new URL(link).searchParams.get("url") : null; if (wrapped) link = wrapped; // Google Alerts
     const desc = strip((it.match(/<(description|summary|content)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || "").slice(0, 400);
     const date = (it.match(/<(pubDate|published|updated)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2];
     if (!title || !link || !matches(`${title} ${desc}`, kws)) continue;
