@@ -10,7 +10,7 @@ import { searchML } from "@/lib/ml";
 import { sizeAvg30, logoVersions } from "@/lib/db";
 import { sizeDaily } from "@/lib/series";
 import PriceChart from "@/components/PriceChart";
-import { sellerName } from "@/lib/brandTier";
+import { sellerLabel } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
 import { getSite, fill } from "@/lib/site";
 
@@ -89,7 +89,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
               <div className="bh"><span className="lbl">Melhor oferta hoje</span></div>
               <div className="row">
                 <span className="thumb">{best.thumbnail ? <img src={best.thumbnail} alt="" /> : <span className="noimg" />}{best.brand ? <img className="blogo" src={`/logos/${best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")}${logoV[best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")] ? `?v=${logoV[best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")]}` : ""}`} alt="" loading="lazy" style={logoV[best.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")] ? undefined : { display: "none" }} /> : null}</span>
-                <div className="what"><span className="brand">{cap(best.brand) || "Pneu"}</span><span className="title">{modelLabel(canonicalModel(best.brand, best.title))}</span><span className="meta">{sellerName(best.seller)}{best.freeShipping ? " · frete grátis" : ""}</span></div>
+                <div className="what"><span className="brand">{cap(best.brand) || "Pneu"}</span><span className="title">{modelLabel(canonicalModel(best.brand, best.title))}</span><span className="meta">{sellerLabel(best.seller, best.id)}{best.freeShipping ? " · frete grátis" : ""}</span></div>
                 <div className="price ctx">
                   <Price v={min} size="xl" />
                   <span>por pneu · jogo <b>{brl(min * 4)}</b></span>

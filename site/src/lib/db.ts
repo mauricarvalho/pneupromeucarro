@@ -462,7 +462,7 @@ export async function activeUnitPrices(): Promise<{ brand: string; size: string;
 }
 
 /** Anúncio mais barato (por pneu) de cada medida, com marca/modelo/loja: alimenta o assistente "meu carro" e os embeds. */
-export type Cheapest = { size: string; price: number; brand: string | null; title: string; seller: string | null; n: number; free: boolean };
+export type Cheapest = { size: string; price: number; brand: string | null; title: string; seller: string | null; n: number; free: boolean; item_id?: string };
 export async function cheapestBySize(): Promise<Record<string, Cheapest>> {
   if (FIXTURE_ON) {
     const o: Record<string, Cheapest> = {};
@@ -472,7 +472,7 @@ export async function cheapestBySize(): Promise<Record<string, Cheapest>> {
   const db = sql();
   if (!db) return {};
   await ensureSchema();
-  const rows = (await db`SELECT DISTINCT ON (m.size) m.size, (m.price / NULLIF(m.quantity,0))::float AS price, m.brand, m.title, m.seller, m.free_shipping AS free,
+  const rows = (await db`SELECT DISTINCT ON (m.size) m.size, (m.price / NULLIF(m.quantity,0))::float AS price, m.brand, m.title, m.seller, m.item_id, m.free_shipping AS free,
                            COUNT(*) OVER (PARTITION BY m.size)::int AS n
                          FROM ml_items m
                          WHERE m.price > 0 AND m.seen_at > now() - interval '7 days' AND m.title !~* 'remold|recauchut|reform|recap'

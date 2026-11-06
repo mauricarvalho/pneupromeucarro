@@ -31,3 +31,9 @@ export function brandOrder(a: { brand: string; items?: number; label?: string },
   if (ta !== tb) return rank[ta] - rank[tb];
   return (a.label || a.brand).localeCompare(b.label || b.brand, "pt-BR");
 }
+
+/** Vendedor + origem: anúncios do Mercado Livre (id MLB…) mostram "· Mercado Livre"; loja direta (PneuStore etc.) já é a origem. */
+export function sellerLabel(seller: string | null | undefined, itemId?: string | null): string {
+  const n = sellerName(seller);
+  return itemId && /^MLB/i.test(itemId) && n !== "Mercado Livre" ? `${n} · Mercado Livre` : n;
+}

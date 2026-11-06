@@ -6,7 +6,7 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 import { BODIES, kindOf, type Kind } from "./carBodies";
 
 type Index = Record<string, Record<string, { nome: string; anos: [number, number] }>>;
-type Cheap = { price: number; brand: string | null; seller: string | null; n: number; free: boolean } | null;
+type Cheap = { price: number; brand: string | null; seller: string | null; ml?: boolean; n: number; free: boolean } | null;
 type Version = { versao: string; sizes: { canonical: string; slug: string; cheapest: Cheap; avg?: { avg: number; days: number } | null; series?: { d: string; p: number }[] }[] };
 
 const slugify = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -76,7 +76,7 @@ export default function CarWizard({ index, siteUrl = "", embed = false }: { inde
                   <div className="wiz-best">
                     <span className="lbl">Pneu mais barato hoje · {best.canonical}</span>
                     <div className="row">
-                      <span className="what"><b>{cap(best.cheapest.brand || "") || "Pneu"}</b><span>{best.cheapest.seller || "loja parceira"}{best.cheapest.free ? " · frete grátis" : ""} · {best.cheapest.n} anúncios nesta medida</span></span>
+                      <span className="what"><b>{cap(best.cheapest.brand || "") || "Pneu"}</b><span>{best.cheapest.seller || (best.cheapest.ml ? "Mercado Livre" : "loja parceira")}{best.cheapest.ml && best.cheapest.seller ? " · Mercado Livre" : ""}{best.cheapest.free ? " · frete grátis" : ""} · {best.cheapest.n} anúncios nesta medida</span></span>
                       <span className="price ctx">
                         <Price v={best.cheapest.price} size="xl" />
                         <span>por pneu · jogo <b>{brl(best.cheapest.price * 4)}</b></span>

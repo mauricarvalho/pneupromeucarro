@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Offer } from "@/lib/ml";
-import { brandTier, sellerName } from "@/lib/brandTier";
+import { brandTier, sellerLabel } from "@/lib/brandTier";
 import { canonicalModel } from "@/lib/models";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -22,7 +22,7 @@ export default function HomeCompare({ offers, size, slug }: { offers: Offer[]; s
     { label: "Por pneu", cell: (o) => <strong className={o === picks[0] ? "win" : ""}>{brl(o.price / o.quantity)}</strong> },
     { label: "4 pneus", cell: (o) => brl((o.price / o.quantity) * 4) },
     { label: "Diferença", cell: (o) => o === picks[0] ? "mais barato" : `+${brl((o.price / o.quantity - base) * 4)} no jogo` },
-    { label: "Mais barato em", cell: (o) => sellerName(o.seller) },
+    { label: "Mais barato em", cell: (o) => sellerLabel(o.seller, o.id) },
     { label: "Frete grátis", cell: (o) => (o.freeShipping ? "sim" : "não") },
   ];
   return (

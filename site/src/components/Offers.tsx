@@ -5,7 +5,7 @@ import type { Offer } from "@/lib/ml";
 import PriceChart from "@/components/PriceChart";
 import Price from "@/components/Price";
 import ReportLink from "@/components/ReportLink";
-import { brandTier, TIER_LABEL, sellerName, brandOrder } from "@/lib/brandTier";
+import { brandTier, TIER_LABEL, sellerName, sellerLabel, brandOrder } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -110,7 +110,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
             <div className="what">
               <span className="brand">{cap(best.brand) || "Pneu"}{best.items.every(isRemold) ? <em className="tag">remold</em> : null}</span>
               <span className="title">{modelOf(best.items[0])}</span>
-              <span className="meta">{sellerName(best.items[0].seller)}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
+              <span className="meta">{sellerLabel(best.items[0].seller, best.items[0].id)}{best.sellers > 1 ? ` e mais ${best.sellers - 1}` : ""}{best.items[0].freeShipping ? " · frete grátis" : ""}</span>
             </div>
             <div className="price ctx">
               <Price v={perSet ? best.min * 4 : best.min} size="xl" />
@@ -185,7 +185,7 @@ function SellerRow({ o, size }: { o: Offer; fmt?: (u: number) => string; size: s
   return (
     <li>
       <a href={o.url} rel={rel} target="_blank">
-        <span className="what"><span className="brand">{sellerName(o.seller)}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"} · {o.freeShipping ? <b className="ship">frete grátis</b> : "frete à parte"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
+        <span className="what"><span className="brand">{sellerLabel(o.seller, o.id)}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"} · {o.freeShipping ? <b className="ship">frete grátis</b> : "frete à parte"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
         <span className="price">{unit > 0 ? <Price v={unit} size="sm" /> : <span className="per">ver preço</span>}</span>
         <span className="go small">Ver na loja →</span>
       </a>
@@ -206,7 +206,7 @@ function ComparePanel({ groups, perSet, onRemove, onClear }: { groups: Group[]; 
     { label: "Menor em 30 dias", cell: (g) => g.min30 != null ? <>{brl(g.min30 * mul)} <span className="muted">{g.min > g.min30 + 0.5 ? `(hoje +${brl((g.min - g.min30) * mul)})` : "(é hoje)"}</span></> : "—" },
     { label: "Tendência (7 d)", cell: (g) => g.series.length > 1 ? <><PriceChart series={g.series} small /> <span className={g.delta7 != null && g.delta7 < 0 ? "good" : "muted"}>{g.delta7 != null ? (Math.abs(g.delta7) < 1 ? "estável" : `${g.delta7 > 0 ? "+" : ""}${brl(g.delta7)}`) : ""}</span></> : <span className="muted">a partir de amanhã (1 dia de histórico)</span> },
     { label: "Quem vende", cell: (g) => `${g.sellers} ${g.sellers === 1 ? "loja" : "lojas"}${g.max > g.min ? ` (${brl(g.min * mul)} a ${brl(g.max * mul)})` : ""}` },
-    { label: "Mais barato em", cell: (g) => sellerName(g.items[0]?.seller) },
+    { label: "Mais barato em", cell: (g) => sellerLabel(g.items[0]?.seller, g.items[0]?.id) },
     { label: "Faixa", cell: (g) => TIER_LABEL[brandTier(g.brand)] },
     { label: "Frete grátis", cell: (g) => g.items.some((o) => o.freeShipping) ? "sim" : "não" },
     { label: "Vendidos", cell: (g) => { const n = g.items.reduce((a, o) => a + (o.sold || 0), 0); return n ? n.toLocaleString("pt-BR") : "—"; } },
