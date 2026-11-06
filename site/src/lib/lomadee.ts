@@ -41,10 +41,12 @@ async function get<T>(c: LomadeeConfig, path: string, params: Record<string, str
  *  link-generator); "Custom" exige aprovação da loja para URL livre, por isso é só o plano B. */
 const SHORTEN_TYPES = ["Product", "Custom"] as const;
 export const shortenTypesTried: Record<string, string> = {}; // org → tipo que funcionou (diagnóstico no admin)
-export async function shorten(c: LomadeeConfig, organizationId: string, url: string, types: readonly string[] = SHORTEN_TYPES): Promise<string | null> {
+export async function shorten(c: LomadeeConfig, organizationId: string, url: string, featureId = "", types: readonly string[] = SHORTEN_TYPES): Promise<string | null> {
   const errs: string[] = [];
   for (const type of types) {
-    const body: Record<string, string> = { organizationId, type, url }; if (c.mdasc) body.mdasc = c.mdasc;
+    // "url can only be used with Custom link type": nos outros tipos o produto é identificado por featureId.
+    if (type !== "Custom" && !featureId) continue;
+    const body: Record<string, string> = type === "Custom" ? { organizationId, type, url } : { organizationId, type, featureId }; if (c.mdasc) body.mdasc = c.mdasc;
     const r = await fetch(new URL("/affiliate/shortener/url", API), { method: "POST", headers: { ...headers(c), "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(15000) });
     const text = await r.text();
     if (!r.ok) { errs.push(`${type} ${r.status}: ${text.slice(0, 160)}`); if (r.status === 429) break; continue; }
@@ -90,7 +92,7 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
     if (!/lmdee\.link|lomadee/i.test(link)) {
       // URL crua da loja: precisa passar pelo encurtador para ter atribuição. Orçamento por execução por causa do limite de 60/min.
       if (!link.startsWith("https://") || !p.organizationId || budget <= 0 || blockedOrgs.has(p.organizationId)) { rawLinks++; continue; }
-      const sh = await shorten(c, p.organizationId, link); budget--;
+      const sh = await shorten(c, p.organizationId, link, String(p.id || p._id || "")); budget--;
       if (!sh) { rawLinks++; if (/approval/i.test(lastShortenError)) blockedOrgs.add(p.organizationId); continue; }
       link = sh; shortened++;
     }
@@ -101,7 +103,7 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
   await upsertAffiliateLinks("lomadee", rows.map((x) => ({ itemId: x.item_id, url: x.permalink })));
   const hosts: Record<string, number> = {};
   for (const p of seen.values()) { try { const h = new URL(String(p.url || "")).hostname.replace(/^www\./, ""); hosts[h] = (hosts[h] || 0) + 1; } catch { /* sem url */ } }
-  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, shortenTypes: { ...shortenTypesTried }, hosts, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
+  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, shortenTypes: { ...shortenTypesTried }, hosts, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ id: p.id || p._id, keys: Object.keys(p).join(","), name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
 }
 
 export type LmBrand = { id: string; name: string; slug?: string; site?: string; segment?: string; logo?: string; commission?: { value?: number; transfer?: number }; network?: { active?: boolean; isPublic?: boolean }; channels?: { id?: string; name?: string; availableChannel?: boolean; shortUrls?: string[]; message?: string }[] };
