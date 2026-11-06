@@ -23,12 +23,13 @@ export default function Ops() {
   async function all() { setBusy(true); for (const s of STEPS) { if (!(await run(s))) break; } setBusy(false); }
   return (
     <div className="adm-ops">
+      <Flow />
       <div className="adm-op main">
         <div>
           <h2>Atualizar tudo</h2>
           <p className="muted">Faz os três passos na ordem: busca anúncios novos (ML e lojas), unifica as marcas e regenera as páginas. É o que o cron faz sozinho às 06:00 e às 18:00; clique só quando não quiser esperar. Leva ~1 min.</p>
           <ol className="plain" style={{ margin: "6px 0 0", fontSize: 13 }}>
-            {STEPS.map((s, i) => <li key={s.key}><b>{i + 1}.</b> {s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key]}</span></li>)}
+            {STEPS.map((s) => <li key={s.key}>{s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key]}</span></li>)}
           </ol>
         </div>
         <button className="go" onClick={all} disabled={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>
@@ -41,6 +42,29 @@ export default function Ops() {
         <div className="adm-op"><div><h3>Unificar marcas</h3><p className="muted"><b>Quando:</b> apareceu marca repetida ou &quot;Pneu&quot; como marca na lista. Reclassifica todos os anúncios pela mesma regra (a marca que aparece primeiro no título).</p></div><button className="go dark small" onClick={() => run(STEPS[1])}>Executar</button></div>
         <div className="adm-op"><div><h3>Regenerar páginas</h3><p className="muted"><b>Quando:</b> mudou uma configuração (links, SEO, logos) e quer ver no site sem esperar o cache de 24 h. Não busca nada novo.</p></div><button className="go dark small" onClick={() => run(STEPS[2])}>Executar</button></div>
       </details>
+    </div>
+  );
+}
+
+/** Fluxo dos dados e onde cada passo atua: fonte → banco → marcas → páginas → site. */
+function Flow() {
+  const A = () => <span className="flow-arrow" aria-hidden="true">↓</span>;
+  return (
+    <div className="flow" aria-label="Como os dados chegam ao site">
+      <div className="flow-row">
+        <div className="flow-box"><b>Mercado Livre</b><small>anúncios por medida</small></div>
+        <div className="flow-box"><b>Lojas parceiras</b><small>PneuStore · Pneunet · PneuBest · Hipervarejo</small></div>
+      </div>
+      <A />
+      <div className="flow-step"><i>1</i><b>Buscar anúncios</b><small>lê preço, título e foto de cada anúncio e gera o seu link de afiliado</small></div>
+      <A />
+      <div className="flow-box db"><b>Banco de anúncios</b><small>preço de hoje + histórico diário por medida</small></div>
+      <A />
+      <div className="flow-step"><i>2</i><b>Unificar marcas</b><small>marca e modelo pelo título, mesma regra para ML e lojas</small></div>
+      <A />
+      <div className="flow-step"><i>3</i><b>Regenerar páginas</b><small>monta as páginas de medida, carro, marca e home com o banco atual</small></div>
+      <A />
+      <div className="flow-box site"><b>Site no ar</b><small>o que o visitante vê (cache de 24 h)</small></div>
     </div>
   );
 }
