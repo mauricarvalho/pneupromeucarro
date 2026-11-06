@@ -7,7 +7,11 @@ export default async function Cliques({ searchParams }: { searchParams: Promise<
   const { dias } = await searchParams;
   const days = [7, 30, 90].includes(Number(dias)) ? Number(dias) : 30;
   const c = await clickStats(days);
-  const max = Math.max(1, ...c.byDay.map((d) => d.n));
+  // Série completa do período (dias sem clique entram com 0): uma barra por dia, nunca uma barra só ocupando o quadro inteiro.
+  const have = new Map(c.byDay.map((d) => [d.d, d.n]));
+  const series = Array.from({ length: days }, (_, i) => { const d = new Date(Date.now() - (days - 1 - i) * 864e5).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); return { d, n: have.get(d) || 0 }; });
+  const max = Math.max(1, ...series.map((d) => d.n));
+  const labelEvery = days > 14 ? 7 : 1;
   const Bars = ({ title, rows, mono }: { title: string; rows: { k: string; n: number }[]; mono?: boolean }) => {
     const top = Math.max(1, ...rows.map((r) => r.n));
     return (
@@ -28,7 +32,8 @@ export default async function Cliques({ searchParams }: { searchParams: Promise<
       </div>
       <div className="filters" style={{ position: "static", border: 0, padding: 0, marginBottom: 12 }}><span className="muted">Período dos quadros:</span>{[7, 30, 90].map((d) => <a key={d} className="chip" aria-current={d === days ? "page" : undefined} href={`/admin/cliques?dias=${d}`} style={d === days ? {} : { background: "var(--panel)", color: "var(--fg)" }}>{d} dias</a>)}</div>
       <section className="adm-sec"><h2>Por dia</h2>
-        {c.byDay.length ? <div className="cday">{c.byDay.map((d) => <span key={d.d} title={`${d.d}: ${d.n}`}><i style={{ height: `${Math.max(4, (d.n / max) * 100)}%` }} /><small>{d.d.slice(8)}/{d.d.slice(5, 7)}</small></span>)}</div> : <p className="muted">sem cliques no período</p>}
+        <div className="cday">{series.map((d, i) => <span key={d.d} title={`${d.d.slice(8)}/${d.d.slice(5, 7)}: ${d.n}`}><b>{d.n || ""}</b><i style={{ height: `${d.n ? Math.max(3, (d.n / max) * 100) : 0}%` }} /><small>{i % labelEvery === 0 || i === days - 1 ? `${d.d.slice(8)}/${d.d.slice(5, 7)}` : ""}</small></span>)}</div>
+        {!c.byDay.length ? <p className="muted">sem cliques no período</p> : null}
       </section>
       <div className="adm-grid2">
         <Bars title="Loja de destino" rows={c.byStore} />
