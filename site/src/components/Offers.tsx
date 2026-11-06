@@ -120,7 +120,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
             </div>
           </div>
           <a href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
-          <div className="best-foot"><ReportLink itemId={best.items[0].id} size={size} /></div>
+          <div className="best-foot">{alerts ? <a className="alert-cta" href="#alerta">🔔 Avisar quando {size} baixar</a> : null}<ReportLink itemId={best.items[0].id} size={size} /></div>
           {best.items.length > 1 ? <details className="more"><summary>Outros {best.items.length - 1} {best.items.length - 1 === 1 ? "anúncio" : "anúncios"} deste pneu{best.sellers > 1 ? ` (${best.sellers} vendedores)` : ""}</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} size={size} />)}</ol></details> : null}
         </div>
       ) : null}

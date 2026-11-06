@@ -229,6 +229,8 @@ main .inner > * { min-width: 0; }
 .hist { padding: 12px 14px 4px; }
 .hist h3 { font-size: 14px; margin-bottom: 6px; }
 .chart { margin: 0; display: grid; gap: 4px; }
+.alert-cta { font-weight: 700; color: var(--fg); text-decoration: none; border-bottom: 2px solid var(--accent); margin-right: auto; }
+.best-foot { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .chart-scroll { position: relative; overflow-x: auto; }
 .chart svg { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
 .chart-tip { position: absolute; top: 2px; transform: translateX(-50%); background: var(--fg); color: var(--bg); border-radius: 8px; padding: 4px 8px; font-size: 12px; line-height: 1.2; display: grid; text-align: center; pointer-events: none; white-space: nowrap; }
