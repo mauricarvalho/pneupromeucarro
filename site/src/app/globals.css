@@ -1068,3 +1068,8 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 }
 
 /* lojas parceiras */
+
+.cpost { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: var(--panel); display: grid; gap: 8px; }
+.cpost header { display: grid; gap: 2px; } .cpost header a { font-weight: 700; } .cpost header .muted { font-size: 12px; }
+.cpost textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); resize: vertical; }
+.cpost-actions { display: flex; gap: 6px; flex-wrap: wrap; }

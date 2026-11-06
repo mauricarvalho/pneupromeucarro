@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const GROUPS: { title?: string; items: { href: string; label: string }[] }[] = [
   { items: [{ href: "/admin", label: "Painel" }] },
   { title: "Catálogo", items: [{ href: "/admin/anomalias", label: "Anomalias" }, { href: "/admin/marcas", label: "Marcas e logos" }] },
-  { title: "Receita", items: [{ href: "/admin/cliques", label: "Cliques nas ofertas" }, { href: "/admin/afiliados", label: "Afiliados" }, { href: "/admin/links", label: "Fila de links do ML" }] },
+  { title: "Receita", items: [{ href: "/admin/cliques", label: "Cliques nas ofertas" }, { href: "/admin/comunidade", label: "Comunidades" }, { href: "/admin/afiliados", label: "Afiliados" }, { href: "/admin/links", label: "Fila de links do ML" }] },
   { title: "Marketing", items: [{ href: "/admin/campanhas", label: "Campanhas" }, { href: "/admin/seo", label: "SEO" }, { href: "/admin/backlinks", label: "Backlinks" }] },
   { title: "Integrações", items: [{ href: "/admin/google", label: "Google" }, { href: "/admin/ia", label: "IA" }, { href: "/admin/email", label: "E-mail e alertas" }] },
   { title: "Sistema", items: [{ href: "/admin/operacoes", label: "Operações" }] },

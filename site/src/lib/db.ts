@@ -56,6 +56,8 @@ export function ensureSchema() {
       // Cliques em "Ver na loja" (primeira parte, sem cookie): loja, anúncio, página de origem, cidade (geo da Vercel), aparelho, IP com hash.
       await db`CREATE TABLE IF NOT EXISTS offer_clicks (id SERIAL PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), item_id TEXT, store TEXT, title TEXT, size TEXT, page TEXT, city TEXT, region TEXT, country TEXT, device TEXT, ref TEXT, ip TEXT)`;
       await db`CREATE INDEX IF NOT EXISTS offer_clicks_created ON offer_clicks (created_at DESC)`;
+      // Tópicos de comunidades (Reddit, fóruns) que falam de pneu: achados pelo monitor, respondidos à mão.
+      await db`CREATE TABLE IF NOT EXISTS community_posts (id SERIAL PRIMARY KEY, url TEXT UNIQUE NOT NULL, source TEXT NOT NULL, title TEXT NOT NULL, excerpt TEXT, size TEXT, posted_at TIMESTAMPTZ, found_at TIMESTAMPTZ NOT NULL DEFAULT now(), status TEXT NOT NULL DEFAULT 'new')`;
     })();
   }
   return ready;
@@ -624,3 +626,31 @@ export async function clickStats(days = 30): Promise<{ today: number; d7: number
   return { ...t, byDay, byStore: await agg("store"), byCity: await agg("city"), byPage: await agg("page"), bySize: await agg("size"), byTitle: await agg("title"), byDevice: await agg("device"), recent };
 }
 export async function purgeOldClicks(): Promise<void> { const db = sql(); if (!db) return; await db`DELETE FROM offer_clicks WHERE created_at < now() - interval '180 days'`; }
+
+/** Monitor de comunidades: grava só URLs novas; devolve quantas entraram. */
+export type CommunityPost = { id: number; url: string; source: string; title: string; excerpt: string | null; size: string | null; posted_at: string | null; found_at: string; status: string };
+export async function addCommunityPosts(rows: { url: string; source: string; title: string; excerpt?: string | null; size?: string | null; posted_at?: string | null }[]): Promise<CommunityPost[]> {
+  const db = sql(); if (!db || !rows.length) return [];
+  await ensureSchema();
+  const out: CommunityPost[] = [];
+  for (const r of rows) {
+    const ins = (await db`INSERT INTO community_posts (url, source, title, excerpt, size, posted_at) VALUES (${r.url}, ${r.source}, ${r.title.slice(0, 300)}, ${(r.excerpt || "").slice(0, 600) || null}, ${r.size || null}, ${r.posted_at || null}) ON CONFLICT (url) DO NOTHING RETURNING *`) as CommunityPost[];
+    if (ins[0]) out.push(ins[0]);
+  }
+  return out;
+}
+export async function listCommunity(limit = 200): Promise<CommunityPost[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT * FROM community_posts ORDER BY (status = 'new') DESC, COALESCE(posted_at, found_at) DESC LIMIT ${limit}`) as CommunityPost[];
+}
+export async function setCommunityStatus(id: number, status: string) {
+  const db = sql(); if (!db) return;
+  await db`UPDATE community_posts SET status = ${status} WHERE id = ${id}`;
+}
+export async function communityCounts(): Promise<{ new: number; replied: number; total: number }> {
+  const db = sql(); if (!db) return { new: 0, replied: 0, total: 0 };
+  await ensureSchema();
+  const r = (await db`SELECT COUNT(*) FILTER (WHERE status = 'new')::int AS new, COUNT(*) FILTER (WHERE status = 'replied')::int AS replied, COUNT(*)::int AS total FROM community_posts`) as { new: number; replied: number; total: number }[];
+  return r[0] || { new: 0, replied: 0, total: 0 };
+}
