@@ -566,3 +566,16 @@ export async function purgeItemsByPrefix(prefix: string): Promise<number> {
   const r = (await db`DELETE FROM ml_items WHERE item_id LIKE ${like} RETURNING item_id`) as { item_id: string }[];
   return r.length;
 }
+
+/** Alertas de preço: totais e os últimos cadastros (para o admin). */
+export async function alertStats(): Promise<{ total: number; confirmed: number; pending: number; notified: number; week: number; recent: (AlertRow & { created_at: string })[]; bySize: { size: string; n: number }[] }> {
+  const db = sql();
+  const empty = { total: 0, confirmed: 0, pending: 0, notified: 0, week: 0, recent: [], bySize: [] };
+  if (!db) return empty;
+  await ensureSchema();
+  const [t] = (await db`SELECT count(*)::int AS total, count(confirmed_at)::int AS confirmed, count(*) FILTER (WHERE confirmed_at IS NULL)::int AS pending,
+                              count(notified_at)::int AS notified, count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS week FROM price_alerts`) as { total: number; confirmed: number; pending: number; notified: number; week: number }[];
+  const recent = (await db`SELECT * FROM price_alerts ORDER BY created_at DESC LIMIT 50`) as (AlertRow & { created_at: string })[];
+  const bySize = (await db`SELECT size, count(*)::int AS n FROM price_alerts WHERE confirmed_at IS NOT NULL GROUP BY size ORDER BY n DESC LIMIT 10`) as { size: string; n: number }[];
+  return { ...t, recent, bySize };
+}

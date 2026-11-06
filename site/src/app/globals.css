@@ -412,6 +412,7 @@ footer a { text-decoration: none; color: var(--on-top); }
 .adm-op { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
 .adm-op h2 { font-size: 18px; margin: 0 0 4px; }
 .blinks { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin-top: 4px; } .blinks a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); } .adm-table th, .adm-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; } .adm-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
 .adm-op.main { border-color: var(--accent); border-width: 2px; }
 /* Fluxo visual da página Operações: caixas = dados, pílulas numeradas = passos (os botões). Vertical: lê igual em qualquer largura. */
 .flow { display: grid; justify-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
