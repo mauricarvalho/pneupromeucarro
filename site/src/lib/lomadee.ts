@@ -154,3 +154,32 @@ export async function approvedTireOrgs(c: LomadeeConfig): Promise<string[]> {
   tireOrgsCache = { at: Date.now(), ids };
   return ids;
 }
+
+/** Links gerados no painel (type Product, que a API pública não tem): recebe {nome → lmdee.link}, busca o feed da medida e grava os
+ *  produtos cujo nome casa. Nome normalizado (maiúsculas, sem acento/pontuação) porque o painel e o feed diferem em detalhes. */
+export async function attachPanelLinks(size: TireSize, links: { name: string; url: string }[], cfg?: LomadeeConfig) {
+  const c = cfg || (await getLomadeeConfig());
+  if (!c.key) return { error: "sem API key" };
+  const key = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+  const byName = new Map(links.filter((l) => /^https:\/\/(lmdee\.link|compre\.vc|acesse\.vc)\//.test(l.url)).map((l) => [key(l.name), l.url]));
+  const terms = [`${size.width}/${size.aspect}R${size.rim}`, `${size.width}/${size.aspect} R${size.rim}`];
+  const seen = new Map<string, LmProduct>();
+  for (const search of terms) for (let page = 1; page <= 3; page++) {
+    const j = await get<{ data?: LmProduct[] }>(c, "/affiliate/products", { search, page: String(page), limit: "100", isAvailable: "true" });
+    for (const p of j.data || []) { const id = String(p.id || p._id || ""); if (id && !seen.has(id)) seen.set(id, p); }
+    if ((j.data || []).length < 100) break;
+  }
+  const rows: Parameters<typeof upsertMlItems>[0] = []; const unmatched: string[] = [];
+  for (const p of seen.values()) {
+    const title = String(p.name || ""); const s = parseTireSize(title);
+    if (!s || s.canonical !== size.canonical || isNotNewTire(title)) continue;
+    const link = byName.get(key(title)); if (!link) { unmatched.push(title); continue; }
+    const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0)) || (p.options || [])[0];
+    const raw = Number(opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0); const price = Number.isInteger(raw) && raw >= 2000 ? raw / 100 : raw;
+    if (!(price > 0)) continue;
+    rows.push({ item_id: `LM-${p.id || p._id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: String(p.url || ""), thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller: opt?.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira", sold: null });
+  }
+  await upsertMlItems(rows);
+  await upsertAffiliateLinks("lomadee", rows.map((r) => ({ itemId: r.item_id, url: byName.get(key(r.title))! })));
+  return { feed: seen.size, received: links.length, saved: rows.length, unmatched: unmatched.slice(0, 10), unmatchedCount: unmatched.length };
+}
