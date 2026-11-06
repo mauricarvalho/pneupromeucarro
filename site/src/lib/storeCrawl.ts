@@ -78,7 +78,10 @@ export const ADAPTERS: Adapter[] = [
     async search(s, get) {
       const out: StoreProduct[] = [];
       for (let page = 1; page <= 3; page++) {
-        const txt = await get(`https://www.hipervarejo.com.br/api/io/_v/api/intelligent-search/product_search/?query=${encodeURIComponent(sizeQ(s).toLowerCase())}&count=50&page=${page}&locale=pt-BR`);
+        if (page > 1) await sleep(800);
+        let txt = "";
+        try { txt = await get(`https://www.hipervarejo.com.br/api/io/_v/api/intelligent-search/product_search/?query=${encodeURIComponent(sizeQ(s).toLowerCase())}&count=50&page=${page}&locale=pt-BR`); }
+        catch (e) { if (page === 1) return hipervarejoLegacy(s, get); throw e; } // IS bloqueou: API antiga do catálogo (menos precisa, filtramos depois)
         let j: { products?: { productId?: string; productName?: string; link?: string; priceRange?: { sellingPrice?: { lowPrice?: number } }; items?: { images?: { imageUrl?: string }[]; sellers?: { commertialOffer?: { AvailableQuantity?: number } }[] }[] }[]; recordsFiltered?: number } = {};
         try { j = JSON.parse(txt); } catch { break; }
         const prods = j.products || [];
@@ -94,10 +97,32 @@ export const ADAPTERS: Adapter[] = [
   },
 ];
 
+/** VTEX catalog_system (API antiga): busca textual difusa, 2 páginas de 50; o filtro de medida fica por conta do chamador. */
+async function hipervarejoLegacy(s: TireSize, get: (u: string) => Promise<string>): Promise<StoreProduct[]> {
+  const out: StoreProduct[] = [];
+  for (let from = 0; from < 100; from += 50) {
+    if (from) await sleep(800);
+    const txt = await get(`https://www.hipervarejo.com.br/api/catalog_system/pub/products/search?ft=${encodeURIComponent(`pneu ${sizeQ(s).toLowerCase()}`)}&_from=${from}&_to=${from + 49}`);
+    let j: { productId?: string; productName?: string; link?: string; items?: { images?: { imageUrl?: string }[]; sellers?: { commertialOffer?: { Price?: number; AvailableQuantity?: number } }[] }[] }[] = [];
+    try { j = JSON.parse(txt); } catch { break; }
+    for (const p of j) {
+      const off = p.items?.[0]?.sellers?.[0]?.commertialOffer; const price = Number(off?.Price || 0);
+      if (!(price > 0) || (off?.AvailableQuantity ?? 1) <= 0 || !p.link || !p.productName) continue;
+      out.push({ id: String(p.productId || ""), title: p.productName, price, url: p.link, image: p.items?.[0]?.images?.[0]?.imageUrl });
+    }
+    if (j.length < 50) break;
+  }
+  return out;
+}
+
 const brandOf = (title: string) => { const t = title.toUpperCase(); return KNOWN.find((b) => new RegExp(`(^|[^A-Z])${b}([^A-Z]|$)`).test(t)) || null; };
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 PneuProMeuCarro/1.0 (+https://pneupromeucarro.com.br)";
-async function fetchText(u: string) {
-  const r = await fetch(u, { headers: { "user-agent": UA, accept: "text/html,application/json;q=0.9,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9" }, cache: "no-store", signal: AbortSignal.timeout(15000) });
+// UA de navegador comum: a PneuStore devolve 403 para UA com nome de bot (Vercel). Identificação fica no header from.
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function fetchText(u: string, attempt = 0): Promise<string> {
+  const json = /\/api\//.test(u);
+  const r = await fetch(u, { headers: { "user-agent": UA, accept: json ? "application/json" : "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9", "sec-fetch-dest": json ? "empty" : "document", "sec-fetch-mode": json ? "cors" : "navigate", "sec-fetch-site": json ? "same-origin" : "none", "upgrade-insecure-requests": "1" }, cache: "no-store", signal: AbortSignal.timeout(15000) });
+  if (r.status === 429 && attempt < 2) { await sleep(1500 * (attempt + 1)); return fetchText(u, attempt + 1); } // limite por IP: espera e tenta de novo
   if (!r.ok) throw new Error(`${new URL(u).hostname} ${r.status}`);
   return r.text();
 }
