@@ -229,7 +229,10 @@ main .inner > * { min-width: 0; }
 .hist { padding: 12px 14px 4px; }
 .hist h3 { font-size: 14px; margin-bottom: 6px; }
 .chart { margin: 0; display: grid; gap: 4px; }
-.chart svg { width: 100%; height: 120px; display: block; }
+.chart-scroll { position: relative; overflow-x: auto; }
+.chart svg { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
+.chart-tip { position: absolute; top: 2px; transform: translateX(-50%); background: var(--fg); color: var(--bg); border-radius: 8px; padding: 4px 8px; font-size: 12px; line-height: 1.2; display: grid; text-align: center; pointer-events: none; white-space: nowrap; }
+.chart-tip b { font-size: 13px; } .chart-tip span { opacity: .8; }
 .chart figcaption { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; font-size: 12px; color: var(--muted); align-items: start; }
 .chart figcaption span:nth-child(2) { text-align: center; min-width: 0; }
 
