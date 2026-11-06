@@ -34,6 +34,7 @@ export default async function Painel() {
         <div><b>{brands.length}</b><span>marcas (2+ medidas)</span></div>
         <div><b>{Object.keys(linked).length}</b><span>links meli.la</span></div>
         <div><b>{ck.d7}</b><span><Link href="/admin/cliques">cliques nas ofertas</Link> em 7 dias · {ck.today} hoje</span></div>
+        <div><b>→</b><span><Link href="/admin/vendas">vendas e comissões</Link> (ML e Lomadee)</span></div>
         <div><b>{al.confirmed}</b><span><Link href="/admin/email">alertas de preço</Link> confirmados{al.pending ? ` · ${al.pending} aguardando confirmação` : ""}{al.week ? ` · ${al.week} esta semana` : ""}</span></div>
       </div>
 

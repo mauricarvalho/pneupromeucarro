@@ -214,3 +214,27 @@ export async function attachPanelLinksBulk(links: { name: string; url: string }[
   const unmatched = [...byName.keys()].filter((k) => !matchedKeys.has(k));
   return { feed: seen.size, pages, received: links.length, saved: rows.length, sizes: new Set(rows.map((r) => r.size)).size, unmatchedCount: unmatched.length, unmatched: unmatched.slice(0, 8) };
 }
+
+/** Pedidos/comissões do Lomadee (GET /affiliate/orders, escopo orders:read). `from`/`to` em YYYY-MM-DD. Pagina até 10 páginas de 100.
+ *  A API não traz o nome da loja, só organizationId; resolvemos pelo cache de marcas aprovadas. */
+export type LmOrder = { id: string; orderId?: string; status: string; value: number; createdAt: string; commission: number; commissionStatus?: string; organizationId?: string; mdasc?: string; items?: { id?: string; name?: string; quantity?: number; price?: number }[] };
+export async function lomadeeOrders(c: LomadeeConfig, from: string, to: string): Promise<{ orders: LmOrder[]; total: number; byStatus: Record<string, { n: number; value: number; commission: number }>; stores: Record<string, string>; error?: string }> {
+  const empty = { orders: [] as LmOrder[], total: 0, byStatus: {} as Record<string, { n: number; value: number; commission: number }>, stores: {} as Record<string, string> };
+  if (!c.key) return { ...empty, error: "sem API key" };
+  const orders: LmOrder[] = []; let total = 0;
+  try {
+    for (let page = 1; page <= 10; page++) {
+      const j = await get<{ data?: LmOrder[]; meta?: { total?: number; totalPages?: number } }>(c, "/affiliate/orders", { from, to, page: String(page), limit: "100" });
+      orders.push(...(j.data || [])); total = j.meta?.total ?? orders.length;
+      if (!j.data?.length || page >= (j.meta?.totalPages || 1)) break;
+    }
+  } catch (e) {
+    const m = String((e as Error).message);
+    return { ...empty, error: /403/.test(m) ? "a API key não tem o escopo orders:read — crie uma chave nova no painel Lomadee com esse escopo" : m };
+  }
+  const byStatus: Record<string, { n: number; value: number; commission: number }> = {};
+  for (const o of orders) { const k = (o.commissionStatus || o.status || "?").toLowerCase(); const s = byStatus[k] ||= { n: 0, value: 0, commission: 0 }; s.n++; s.value += Number(o.value) || 0; s.commission += Number(o.commission) || 0; }
+  const stores: Record<string, string> = {};
+  try { const brands = await listBrands(c, "", 20); for (const b of brands) stores[b.id] = b.name; } catch { /* nome fica como id */ }
+  return { orders: orders.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")), total, byStatus, stores };
+}

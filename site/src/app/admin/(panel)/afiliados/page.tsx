@@ -28,7 +28,7 @@ export default async function Afiliados() {
         <div className="seo-fields" key="lomadee">
           <p className="muted" style={{ margin: 0 }}>PneuStore, Magalu, Americanas e outras lojas</p>
         <SettingsForm values={v} fields={[
-          { key: "aff_lomadee_apikey", label: "API key (x-api-key)", type: "password", hint: "Painel Lomadee → Configurações → API keys → Criar, com os escopos products:read e shortener:write. Com a chave, o crawl diário busca cada medida em /affiliate/products e grava todas as lojas em que você está aprovado, com link já atribuído." },
+          { key: "aff_lomadee_apikey", label: "API key (x-api-key)", type: "password", hint: "Painel Lomadee → Configurações → API keys → Criar, com os escopos products:read, shortener:write e orders:read (este último mostra vendas e comissões em Vendas e comissões). Com a chave, o crawl diário busca cada medida em /affiliate/products e grava todas as lojas em que você está aprovado, com link já atribuído." },
           { key: "aff_lomadee_orgs", label: "Limitar a marcas/lojas (organizationIds, separados por vírgula; opcional)", placeholder: "cb279f6a-4d1d-4a09-837e-51628915e74e", hint: "Vazio = tudo em que você está aprovado. O ID aparece no export de produtos do painel (coluna organizationId)." },
           { key: "aff_lomadee_mdasc", label: "mdasc (identificador de rastreio; opcional)", hint: "Acrescentado como ?mdasc= nos links encurtados; útil para separar o site de outros canais nos relatórios." },
         ]} />
