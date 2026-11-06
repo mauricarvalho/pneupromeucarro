@@ -123,10 +123,10 @@ const brandOf = (t: string) => resolveBrand(t);
 // UA de navegador comum: a PneuStore devolve 403 para UA com nome de bot (Vercel). Identificação fica no header from.
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function fetchText(u: string, attempt = 0): Promise<string> {
+async function fetchText(u: string, attempt = 0, timeoutMs = 15000): Promise<string> {
   const json = /\/api\//.test(u);
-  const r = await fetch(u, { headers: { "user-agent": UA, accept: json ? "application/json" : "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9", "sec-fetch-dest": json ? "empty" : "document", "sec-fetch-mode": json ? "cors" : "navigate", "sec-fetch-site": json ? "same-origin" : "none", "upgrade-insecure-requests": "1" }, cache: "no-store", signal: AbortSignal.timeout(15000) });
-  if (r.status === 429 && attempt < 1) { await sleep(2000); return fetchText(u, attempt + 1); } // uma segunda chance; mais que isso estoura o tempo da função // limite por IP: espera e tenta de novo
+  const r = await fetch(u, { headers: { "user-agent": UA, accept: json ? "application/json" : "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9", "sec-fetch-dest": json ? "empty" : "document", "sec-fetch-mode": json ? "cors" : "navigate", "sec-fetch-site": json ? "same-origin" : "none", "upgrade-insecure-requests": "1" }, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  if (r.status === 429 && attempt < 1 && timeoutMs > 5000) { await sleep(2000); return fetchText(u, attempt + 1, timeoutMs - 2000); } // uma segunda chance; mais que isso estoura o tempo da função // limite por IP: espera e tenta de novo
   if (!r.ok) throw new Error(`${new URL(u).hostname} ${r.status}`);
   return r.text();
 }
@@ -149,7 +149,7 @@ export async function orgsByHost(c: LomadeeConfig): Promise<Record<string, strin
 export type StoreCrawlResult = { store: string; diag?: string[]; found: number; matched: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
 
 /** Varre as lojas aprovadas para uma medida: busca, filtra pela medida exata, encurta o link (reaproveitando os já gerados) e grava. */
-export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { shortenBudget?: number; only?: string[] } = {}): Promise<{ results: StoreCrawlResult[]; items: number; shortened: number }> {
+export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { shortenBudget?: number; only?: string[]; deadline?: number } = {}): Promise<{ results: StoreCrawlResult[]; items: number; shortened: number }> {
   const c = cfg || (await getLomadeeConfig());
   if (!c.key) return { results: [{ store: "-", found: 0, matched: 0, items: 0, shortened: 0, reused: 0, failed: 0, error: "sem API key do Lomadee" }], items: 0, shortened: 0 };
   const byHost = await orgsByHost(c);
@@ -159,12 +159,15 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
   const rows: Parameters<typeof upsertMlItems>[0] = []; const links: { itemId: string; url: string }[] = [];
   const ads = ADAPTERS.filter((a) => !opts.only || opts.only.includes(a.host));
   // As buscas nos sites vão em paralelo (cada loja tem seu próprio limite); o encurtador fica em série por causa dos 60 req/min.
+  const deadline = opts.deadline ?? Date.now() + 25000;
+  // Prazo por loja: a função da Vercel tem 60 s no total; uma loja lenta (429 + espera) não pode segurar as outras.
+  const getWithin = async (u: string) => { const left = deadline - Date.now(); if (left < 1500) throw new Error(`${new URL(u).hostname} sem tempo`); return fetchText(u, 0, Math.min(15000, left)); };
   const fetched = await Promise.all(ads.map(async (ad) => {
     const res: StoreCrawlResult = { store: ad.name, found: 0, matched: 0, items: 0, shortened: 0, reused: 0, failed: 0 };
     const org = byHost[ad.host];
     if (!org) { res.error = "loja não aprovada no Lomadee"; return { ad, org, res, prods: [] as StoreProduct[] }; }
     let prods: StoreProduct[] = [];
-    try { prods = await ad.search(size, fetchText); } catch (e) { res.error = String((e as Error).message); }
+    try { prods = await ad.search(size, getWithin); } catch (e) { res.error = String((e as Error).message); }
     if (diag[ad.host]) { res.diag = diag[ad.host]; delete diag[ad.host]; }
     res.found = prods.length; res.sample = prods.slice(0, 2).map((p) => ({ title: p.title, price: p.price, url: p.url }));
     return { ad, org, res, prods };
@@ -180,7 +183,7 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
       let link = existing[itemId] || "";
       if (link) res.reused++;
       else {
-        if (budget <= 0) { res.failed++; continue; }
+        if (budget <= 0 || Date.now() > deadline) { res.failed++; continue; }
         const sh = await shorten(c, org!, p.url, [], ["Custom"]); budget--;
         if (!sh) { res.failed++; res.shortenError = lastShortenErrorText(); if (/approval/i.test(res.shortenError)) break; continue; }
         link = sh; res.shortened++;

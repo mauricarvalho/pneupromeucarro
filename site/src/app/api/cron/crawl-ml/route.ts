@@ -30,7 +30,9 @@ export async function GET(req: Request) {
   const sizes = onlyNew ? fresh : [...fresh, ...rot];
   const results: Record<string, CrawlStats | string> = {};
   let done = 0;
-  const budgetMs = (Number(process.env.CRAWL_BUDGET_SEC) || 40) * 1000;
+  const lmCfg = await getLomadeeConfig();
+  // Com lojas parceiras configuradas, o ML fica com 30 s e as lojas com o resto até ~50 s (função de 60 s).
+  const budgetMs = (Number(process.env.CRAWL_BUDGET_SEC) || (lmCfg.key ? 30 : 40)) * 1000;
   for (let i = 0; i < sizes.length && Date.now() - startedAt.getTime() < budgetMs; i += 5) {
     await Promise.all(sizes.slice(i, i + 5).map(async (s) => {
       try { results[s.canonical] = await crawlML(s); } catch (e) { results[s.canonical] = String(e); }
@@ -41,9 +43,9 @@ export async function GET(req: Request) {
   // Lojas do Lomadee (PneuStore, PneuBest, Pneunet, Hipervarejo): crawl direto nos sites + link de afiliado por produto.
   // Só quando há API key; erros não derrubam o crawl do ML. Orçamento do encurtador por medida por causa do limite de 60 req/min.
   const lm: Record<string, unknown> = {};
-  const lmCfg = await getLomadeeConfig();
-  if (lmCfg.key) for (let i = 0; i < done && Date.now() - startedAt.getTime() < budgetMs + 15000; i += 2) {
-    await Promise.all(sizes.slice(i, Math.min(done, i + 2)).map(async (s) => { try { const r = await crawlStores(s, lmCfg, { shortenBudget: 25 }); lm[s.canonical] = { items: r.items, shortened: r.shortened, stores: r.results.map((x) => `${x.store}:${x.items}${x.error ? ` (${x.error})` : ""}`) }; } catch (e) { lm[s.canonical] = String(e); } }));
+  const hardStop = startedAt.getTime() + 50000;
+  if (lmCfg.key) for (let i = 0; i < done && Date.now() < hardStop - 8000; i += 2) {
+    await Promise.all(sizes.slice(i, Math.min(done, i + 2)).map(async (s) => { try { const r = await crawlStores(s, lmCfg, { shortenBudget: 25, deadline: Math.min(hardStop, Date.now() + 20000) }); lm[s.canonical] = { items: r.items, shortened: r.shortened, stores: r.results.map((x) => `${x.store}:${x.items}${x.error ? ` (${x.error})` : ""}`) }; } catch (e) { lm[s.canonical] = String(e); } }));
   }
   const purged = await purgeStaleItems().catch(() => 0);
   // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.
