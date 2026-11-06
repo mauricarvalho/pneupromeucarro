@@ -1,11 +1,17 @@
-import { crawlLomadee } from "@/lib/lomadee";
+import { crawlLomadee, getLomadeeConfig, probeProducts } from "@/lib/lomadee";
 import { sizeFromSlug } from "@/lib/tireSize";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-/** POST {slug?} → busca uma medida no Lomadee e devolve o diagnóstico (contagens, lojas, amostra bruta). */
+/** POST {slug?, orgs?, search?} → busca uma medida no Lomadee e devolve o diagnóstico (contagens, lojas, amostra bruta).
+ *  Com `search` (sem slug) faz só uma sondagem: quantos produtos cada org devolve para o termo. */
 export async function POST(req: Request) {
-  const { slug } = (await req.json().catch(() => ({}))) as { slug?: string };
-  const s = sizeFromSlug(slug || "185-65-r15");
-  if (!s) return new Response("medida inválida", { status: 400 });
-  try { return Response.json(await crawlLomadee(s)); } catch (e) { return Response.json({ error: String((e as Error).message) }, { status: 502 }); }
+  const { slug, orgs, search } = (await req.json().catch(() => ({}))) as { slug?: string; orgs?: string; search?: string };
+  const cfg = await getLomadeeConfig();
+  if (orgs !== undefined) cfg.orgs = orgs.split(",").map((x) => x.trim()).filter(Boolean);
+  try {
+    if (search) return Response.json(await probeProducts(cfg, search));
+    const s = sizeFromSlug(slug || "185-65-r15");
+    if (!s) return new Response("medida inválida", { status: 400 });
+    return Response.json(await crawlLomadee(s, cfg));
+  } catch (e) { return Response.json({ error: String((e as Error).message) }, { status: 502 }); }
 }

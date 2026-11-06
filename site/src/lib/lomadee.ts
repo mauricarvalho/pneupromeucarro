@@ -118,3 +118,20 @@ export async function listBrands(c: LomadeeConfig, search = "", maxPages = 10): 
   }
   return out;
 }
+
+/** Sondagem: para um termo, quantos produtos vêm no total e por org (1 página de 100), com um exemplo por org. Diagnóstico do admin. */
+export async function probeProducts(c: LomadeeConfig, search: string) {
+  const perOrg: Record<string, { n: number; host: string; example: string }> = {};
+  const run = async (orgIds: string) => {
+    const j = await get<{ data?: LmProduct[]; count?: number; total?: number; pagination?: unknown }>(c, "/affiliate/products", { search, page: "1", limit: "100", organizationIds: orgIds, isAvailable: "true" });
+    for (const p of j.data || []) {
+      const o = String(p.organizationId || "?"); let host = ""; try { host = new URL(String(p.url)).hostname.replace(/^www\./, ""); } catch { /* sem url */ }
+      const e = perOrg[o] || { n: 0, host, example: String(p.name || "") }; e.n++; perOrg[o] = e;
+    }
+    return { got: (j.data || []).length, count: j.count ?? j.total ?? null, pagination: j.pagination ?? null };
+  };
+  const all = await run("");
+  const byOrg: Record<string, unknown> = {};
+  for (const o of c.orgs) byOrg[o] = await run(o).catch((e) => ({ error: String((e as Error).message) }));
+  return { search, all, byOrg, perOrg };
+}
