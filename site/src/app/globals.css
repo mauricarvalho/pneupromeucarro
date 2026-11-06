@@ -420,6 +420,8 @@ footer a { text-decoration: none; color: var(--on-top); }
 .cbars .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; } .cbars .bar i { display: block; height: 100%; background: var(--accent); }
 .cday { display: flex; align-items: flex-end; gap: 4px; height: 120px; } .cday span { flex: 1; display: grid; grid-template-rows: 1fr auto; align-items: end; height: 100%; min-width: 0; } .cday i { display: block; background: var(--accent); border-radius: 3px 3px 0 0; } .cday small { font-size: 10px; color: var(--muted); text-align: center; overflow: hidden; }
 .mono { font-family: var(--mono); font-size: 12px; }
+.h1row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .h1row h1 { margin: 0; }
+.refresh { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
 .adm-op.main { border-color: var(--accent); border-width: 2px; }
 /* Fluxo visual da página Operações: caixas = dados, pílulas numeradas = passos (os botões). Vertical: lê igual em qualquer largura. */
 .flow { display: grid; justify-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Refresh from "./Refresh";
 import { inventoryStats, lastCrawlRuns, getSetting, getAffiliateLinks, pendingMlItems, alertStats, clickStats } from "@/lib/db";
 import { getAffiliateConfig } from "@/lib/affiliate";
 import { brandSummaries } from "@/lib/brands";
@@ -23,7 +24,7 @@ export default async function Painel() {
   for (const p of pending) bySize.set(p.size, (bySize.get(p.size) || 0) + 1);
   return (
     <>
-      <h1>Painel</h1>
+      <div className="h1row"><h1>Painel</h1><Refresh at={new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })} /></div>
       <div className="adm-cards">
         <div><b>{inv.priced}</b><span>anúncios no site (com link)</span></div>
         <div><b>{inv.items - inv.priced}</b><span>na fila, sem link</span></div>
@@ -48,16 +49,19 @@ export default async function Painel() {
 
       <section className="adm-sec">
         <h2>Google, últimos 28 dias</h2>
+        <p className="muted" style={{ marginTop: -4 }}>Dados do Google chegam com atraso: Search Console 2–3 dias, Analytics até 24 h. Para ver cliques em tempo real use <Link href="/admin/cliques">Cliques nas ofertas</Link>.</p>
         {!g.sa ? <p className="muted">Configure a conta de serviço em <Link href="/admin/google">Google</Link> para ver Search Console e GA4 aqui.</p> : null}
         {gsc && "error" in gsc ? <p className="muted">Search Console: {gsc.error}</p> : gsc ? (
           <>
+            <h3 style={{ margin: "8px 0 4px", fontSize: 14 }}>Search Console — busca orgânica do Google</h3>
             <div className="adm-cards"><div><b>{gsc.totals.clicks}</b><span>cliques na busca</span></div><div><b>{gsc.totals.impressions}</b><span>impressões</span></div><div><b>{(gsc.totals.ctr * 100).toFixed(1)}%</b><span>CTR</span></div><div><b>{gsc.totals.position.toFixed(1)}</b><span>posição média</span></div></div>
-            <div className="tablewrap"><table><thead><tr><th>Consulta</th><th>Cliques</th><th>Impressões</th><th>Posição</th></tr></thead><tbody>{gsc.queries.map((q) => <tr key={q.keys[0]}><td>{q.keys[0]}</td><td>{q.clicks}</td><td>{q.impressions}</td><td>{q.position.toFixed(1)}</td></tr>)}</tbody></table></div>
+            {gsc.queries.length ? <div className="tablewrap"><table><thead><tr><th>Consulta</th><th>Cliques</th><th>Impressões</th><th>Posição</th></tr></thead><tbody>{gsc.queries.map((q) => <tr key={q.keys[0]}><td>{q.keys[0]}</td><td>{q.clicks}</td><td>{q.impressions}</td><td>{q.position.toFixed(1)}</td></tr>)}</tbody></table></div> : <p className="muted">Ainda sem impressões na busca: o site é recente e o Google leva semanas para começar a exibi-lo. Isso não é erro.</p>}
           </>
         ) : null}
         {ga && "error" in ga ? <p className="muted">GA4: {ga.error}</p> : ga ? (
           <>
-            <div className="adm-cards"><div><b>{ga.rows.reduce((a, r) => a + r.sessions, 0)}</b><span>sessões</span></div><div><b>{ga.rows.reduce((a, r) => a + r.users, 0)}</b><span>usuários</span></div><div><b>{ga.offerClicks}</b><span>cliques em oferta</span></div></div>
+            <h3 style={{ margin: "14px 0 4px", fontSize: 14 }}>Google Analytics — visitas ao site</h3>
+            <div className="adm-cards"><div><b>{ga.rows.reduce((a, r) => a + r.sessions, 0)}</b><span>sessões</span></div><div><b>{ga.rows.reduce((a, r) => a + r.users, 0)}</b><span>usuários</span></div><div><b>{ga.offerClicks}</b><span>cliques em oferta (medidos pelo GA; bloqueadores escondem parte)</span></div></div>
             <p className="muted">Por canal: {ga.rows.map((r) => `${r.channel} ${r.sessions}`).join(", ")}</p>
           </>
         ) : null}
