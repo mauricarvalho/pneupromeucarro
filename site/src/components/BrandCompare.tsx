@@ -15,7 +15,9 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
   const [sel, setSel] = useState<string[]>([]);
   const sp = useSearchParams();
   useEffect(() => { const q = (sp.get("sel") || "").split(",").filter((x) => brands.some((b) => b.slug === x)).slice(0, 3); if (q.length) setSel(q); }, [sp, brands]);
-  const [sort, setSort] = useState<"name" | "items" | "index" | "min">("name");
+  const [sort, setSort] = useState<"name" | "items" | "sizes" | "index" | "min">("name");
+  const [sizeF, setSizeF] = useState(""); const [minItems, setMinItems] = useState(0);
+  const allSizes = useMemo(() => [...new Set(brands.flatMap((b) => b.perSize.map((p) => p.size)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [brands]);
   const picked = brands.filter((b) => sel.includes(b.slug));
   const commonSizes = useMemo(() => {
     if (!picked.length) return [];
@@ -24,7 +26,8 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
     return union.filter((s) => sets.filter((st) => st.has(s)).length >= Math.min(2, picked.length)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }, [picked]);
   // Padrão: as marcas conhecidas (premium) primeiro, depois intermediárias, depois entrada; dentro de cada faixa, por nome.
-  const rows = [...brands].sort((a, b) => sort === "index" ? (a.index ?? 9) - (b.index ?? 9) : sort === "min" ? a.min - b.min : sort === "items" ? b.items - a.items : brandOrder(a, b));
+  const rows = brands.filter((b) => b.items >= minItems && (!sizeF || b.perSize.some((p) => p.size === sizeF)))
+    .sort((a, b) => sort === "index" ? (a.index ?? 9) - (b.index ?? 9) : sort === "min" ? (sizeF ? (a.perSize.find((p) => p.size === sizeF)?.min ?? 1e9) - (b.perSize.find((p) => p.size === sizeF)?.min ?? 1e9) : a.min - b.min) : sort === "items" ? b.items - a.items : sort === "sizes" ? b.sizes - a.sizes : brandOrder(a, b));
 
   return (
     <div className="bcmp">
@@ -54,10 +57,26 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
           <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
             <option value="name">conhecidas primeiro, A–Z</option>
             <option value="items">mais anúncios</option>
+            <option value="sizes">mais medidas</option>
             <option value="index">mais barata vs. mercado</option>
-            <option value="min">menor preço inicial</option>
+            <option value="min">menor preço{sizeF ? ` em ${sizeF}` : " inicial"}</option>
           </select>
         </label>
+        <label><span>Medida</span>
+          <select value={sizeF} onChange={(e) => setSizeF(e.target.value)}>
+            <option value="">todas</option>
+            {allSizes.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
+        <label><span>Anúncios</span>
+          <select value={minItems} onChange={(e) => setMinItems(Number(e.target.value))}>
+            <option value={0}>qualquer</option>
+            <option value={5}>5 ou mais</option>
+            <option value={20}>20 ou mais</option>
+            <option value={50}>50 ou mais</option>
+          </select>
+        </label>
+        <span className="muted" style={{ fontSize: 13 }}>{rows.length} de {brands.length} marcas</span>
       </div>
       <div className="olist groups">
         {rows.map((b) => (
@@ -66,10 +85,10 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
             {b.thumb ? <img src={b.thumb} alt="" loading="lazy" width={56} height={56} style={{ objectFit: "contain", background: "#fff" }} /> : <span className="noimg" />}
             <Link className="what" href={`/marca/${b.slug}`}>
               <span className="brand">{b.label}{(() => { const f = brandFlag(b.brand); return f ? <span className="flag" title={f.country}>{f.flag}</span> : null; })()}</span>
-              <span className="title">{b.models} modelos em {b.sizes} medidas, {b.items} anúncios</span>
+              <span className="title"><b>{b.items}</b> anúncios · <b>{b.sizes}</b> medidas · {b.models} modelos</span>
               <span className="meta">{b.freePct}% com frete grátis</span>
             </Link>
-            <span className="price"><span className="kit">desde <b style={{ color: "var(--fg)" }}>{brl(b.min)}</b></span><span className={`idx ${b.index != null && b.index < 0.97 ? "up" : b.index != null && b.index > 1.03 ? "down" : ""}`} style={{ marginTop: 4 }}>{pct(b.index)}</span></span>
+            <span className="price"><span className="kit">{sizeF ? <>em {sizeF} <b style={{ color: "var(--fg)" }}>{brl(b.perSize.find((p) => p.size === sizeF)?.min ?? b.min)}</b></> : <>desde <b style={{ color: "var(--fg)" }}>{brl(b.min)}</b></>}</span><span className={`idx ${b.index != null && b.index < 0.97 ? "up" : b.index != null && b.index > 1.03 ? "down" : ""}`} style={{ marginTop: 4 }}>{pct(b.index)}</span></span>
           </div>
         ))}
       </div>
