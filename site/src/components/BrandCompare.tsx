@@ -1,5 +1,6 @@
 "use client";
 import { brandFlag } from "@/lib/brandInfo";
+import { brandOrder } from "@/lib/brandTier";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -14,7 +15,7 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
   const [sel, setSel] = useState<string[]>([]);
   const sp = useSearchParams();
   useEffect(() => { const q = (sp.get("sel") || "").split(",").filter((x) => brands.some((b) => b.slug === x)).slice(0, 3); if (q.length) setSel(q); }, [sp, brands]);
-  const [sort, setSort] = useState<"items" | "index" | "min">("items");
+  const [sort, setSort] = useState<"name" | "items" | "index" | "min">("name");
   const picked = brands.filter((b) => sel.includes(b.slug));
   const commonSizes = useMemo(() => {
     if (!picked.length) return [];
@@ -22,7 +23,8 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
     const union = [...new Set(picked.flatMap((b) => b.perSize.map((p) => p.size)))];
     return union.filter((s) => sets.filter((st) => st.has(s)).length >= Math.min(2, picked.length)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }, [picked]);
-  const rows = [...brands].sort((a, b) => sort === "index" ? (a.index ?? 9) - (b.index ?? 9) : sort === "min" ? a.min - b.min : b.items - a.items);
+  // Padrão: as marcas conhecidas (premium) primeiro, depois intermediárias, depois entrada; dentro de cada faixa, por nome.
+  const rows = [...brands].sort((a, b) => sort === "index" ? (a.index ?? 9) - (b.index ?? 9) : sort === "min" ? a.min - b.min : sort === "items" ? b.items - a.items : brandOrder(a, b));
 
   return (
     <div className="bcmp">
@@ -50,6 +52,7 @@ export default function BrandCompare({ brands }: { brands: BrandSummary[] }) {
       <div className="filters" style={{ alignItems: "center" }}>
         <label><span>Ordenar</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+            <option value="name">conhecidas primeiro, A–Z</option>
             <option value="items">mais anúncios</option>
             <option value="index">mais barata vs. mercado</option>
             <option value="min">menor preço inicial</option>

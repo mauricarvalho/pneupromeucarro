@@ -22,3 +22,12 @@ export function sellerName(s: string | null | undefined): string {
   }
   return s;
 }
+
+/** Ordem de exibição das marcas: as famosas (premium) primeiro, da mais anunciada para a menos; depois intermediárias e de
+ *  entrada em ordem alfabética — quem não conhece a marca procura pelo nome, não pela quantidade de anúncios. */
+export function brandOrder(a: { brand: string; items?: number; label?: string }, b: { brand: string; items?: number; label?: string }): number {
+  const rank = { premium: 0, intermediaria: 1, entrada: 2 } as const;
+  const ta = brandTier(a.brand), tb = brandTier(b.brand);
+  if (ta !== tb) return rank[ta] - rank[tb];
+  return (a.label || a.brand).localeCompare(b.label || b.brand, "pt-BR");
+}

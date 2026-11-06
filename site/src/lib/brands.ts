@@ -1,4 +1,5 @@
 import { getSettings } from "./db";
+import { brandOrder } from "./brandTier";
 import { brandSizeStats, sizeMedians, brandThumbs, type BrandSizeRow } from "./db";
 
 export const brandSlug = (b: string) => b.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -39,5 +40,6 @@ export async function brandSummaries(opts: { includeHidden?: boolean } = {}): Pr
       perSize,
     });
   }
-  return out.filter((b) => (opts.includeHidden || b.sizes >= 2) && !hidden.has(b.slug)).sort((a, b) => b.items - a.items);
+  return out.filter((b) => (opts.includeHidden || b.sizes >= 2) && !hidden.has(b.slug)).sort(brandOrder);
 }
+

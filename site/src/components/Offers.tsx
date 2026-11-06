@@ -5,7 +5,7 @@ import type { Offer } from "@/lib/ml";
 import PriceChart from "@/components/PriceChart";
 import Price from "@/components/Price";
 import ReportLink from "@/components/ReportLink";
-import { brandTier, TIER_LABEL, sellerName } from "@/lib/brandTier";
+import { brandTier, TIER_LABEL, sellerName, brandOrder } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -51,7 +51,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
   useEffect(() => { const m = (sp.get("marca") || "").toUpperCase().replace(/-/g, " "); if (m && offers.some((o) => o.brand === m)) setBrand(m); }, [sp, offers]);
 
   const fmt = (unit: number) => brl(perSet ? unit * 4 : unit);
-  const brands = useMemo(() => { const c = new Map<string, number>(); for (const o of offers) if (o.brand) c.set(o.brand, (c.get(o.brand) || 0) + 1); return [...c.entries()].sort((a, b) => b[1] - a[1]); }, [offers]);
+  const brands = useMemo(() => { const c = new Map<string, number>(); for (const o of offers) if (o.brand) c.set(o.brand, (c.get(o.brand) || 0) + 1); return [...c.entries()].sort((x, y) => brandOrder({ brand: x[0], items: x[1] }, { brand: y[0], items: y[1] })); }, [offers]);
   const rows = useMemo(() => offers.filter((o) => (!brand || o.brand === brand) && (!freeOnly || o.freeShipping) && (!newOnly || !isRemold(o))), [offers, brand, freeOnly, newOnly]);
 
   const groups: Group[] = useMemo(() => {
