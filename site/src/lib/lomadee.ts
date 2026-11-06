@@ -65,13 +65,17 @@ export async function shorten(c: LomadeeConfig, organizationId: string, url: str
 export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { shortenBudget?: number } = {}) {
   const c = cfg || (await getLomadeeConfig());
   if (!c.key) return { found: 0, items: 0, note: "sem API key (Admin → Afiliados → Lomadee)" };
+  // Sem lista manual de lojas, usa só as lojas de pneu já aprovadas para o canal: evita gastar páginas e encurtador com
+  // anunciantes que recusam link (ex.: Magazine Mateus, que nem aparece em /affiliate/brands).
+  const tireOrgs = c.orgs.length ? c.orgs : await approvedTireOrgs(c);
+  if (!tireOrgs.length) return { found: 0, items: 0, note: "nenhuma loja de pneu aprovada no Lomadee (Admin → Afiliados → Lomadee → Marcas)" };
   // A busca é por texto no nome/descrição: "185/65R15" e "185/65 R15" cobrem os dois jeitos de escrever.
   const terms = [`${size.width}/${size.aspect}R${size.rim}`, `${size.width}/${size.aspect} R${size.rim}`];
   const seen = new Map<string, LmProduct>();
   let found = 0, pages = 0;
   for (const search of terms) {
     for (let page = 1; page <= 3; page++) {
-      const j = await get<{ data?: LmProduct[]; count?: number }>(c, "/affiliate/products", { search, page: String(page), limit: "100", organizationIds: c.orgs.join(","), isAvailable: "true" });
+      const j = await get<{ data?: LmProduct[]; count?: number }>(c, "/affiliate/products", { search, page: String(page), limit: "100", organizationIds: tireOrgs.join(","), isAvailable: "true" });
       const data = j.data || []; found += data.length; pages++;
       for (const p of data) { const id = String(p.id || p._id || p.url || p.name || ""); if (id && !seen.has(id)) seen.set(id, p); }
       if (data.length < 100) break;
@@ -104,7 +108,7 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
   await upsertAffiliateLinks("lomadee", rows.map((x) => ({ itemId: x.item_id, url: x.permalink })));
   const hosts: Record<string, number> = {};
   for (const p of seen.values()) { try { const h = new URL(String(p.url || "")).hostname.replace(/^www\./, ""); hosts[h] = (hosts[h] || 0) + 1; } catch { /* sem url */ } }
-  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, shortenTypes: { ...shortenTypesTried }, hosts, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ id: p.id, _id: p._id, keys: Object.keys(p).join(","), name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
+  return { orgs: tireOrgs, found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, shortenTypes: { ...shortenTypesTried }, hosts, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ id: p.id, _id: p._id, keys: Object.keys(p).join(","), name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
 }
 
 export type LmBrand = { id: string; name: string; slug?: string; site?: string; segment?: string; logo?: string; commission?: { value?: number; transfer?: number }; network?: { active?: boolean; isPublic?: boolean }; channels?: { id?: string; name?: string; availableChannel?: boolean; shortUrls?: string[]; message?: string }[] };
@@ -134,4 +138,18 @@ export async function probeProducts(c: LomadeeConfig, search: string) {
   const byOrg: Record<string, unknown> = {};
   for (const o of c.orgs) byOrg[o] = await run(o).catch((e) => ({ error: String((e as Error).message) }));
   return { search, all, byOrg, perOrg };
+}
+
+let tireOrgsCache: { at: number; ids: string[] } | null = null;
+/** Lojas aprovadas (sem `message` de aprovação) que vendem pneu: segmento "pneu" ou nome/site com "pneu". Cache de 1 h por instância. */
+export async function approvedTireOrgs(c: LomadeeConfig): Promise<string[]> {
+  if (tireOrgsCache && Date.now() - tireOrgsCache.at < 3600_000) return tireOrgsCache.ids;
+  const brands = await listBrands(c, "", 10);
+  const ids = brands.filter((b) => {
+    const ch = b.channels || []; const ok = ch.length > 0 && !ch.some((x) => x.message); // mesmo critério de "aprovada" do admin
+    const txt = `${b.name || ""} ${b.site || ""} ${b.segment || ""}`;
+    return ok && /pneu|tire|hipervarejo/i.test(txt);
+  }).map((b) => b.id);
+  tireOrgsCache = { at: Date.now(), ids };
+  return ids;
 }
