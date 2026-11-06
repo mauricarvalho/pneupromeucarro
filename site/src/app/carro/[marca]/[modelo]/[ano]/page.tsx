@@ -54,7 +54,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
   const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title)).sort((a, b) => a.price / a.quantity - b.price / b.quantity);
   const best = fresh[0] || offers.filter((o) => o.price > 0).sort((a, b) => a.price / a.quantity - b.price / b.quantity)[0];
   const min = best ? best.price / best.quantity : 0;
-  const diff = avg30 && avg30.days >= 3 && min > 0 ? min - avg30.avg : null;
+  const diff = avg30 && avg30.days >= 2 && min > 0 ? min - avg30.avg : null;
   // 3 marcas mais baratas além da melhor
   const byBrand = new Map<string, number>();
   for (const o of fresh) if (o.brand && o.brand !== best?.brand) { const u = o.price / o.quantity; if (!byBrand.has(o.brand) || u < byBrand.get(o.brand)!) byBrand.set(o.brand, u); }
@@ -84,7 +84,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
       <main><div className="inner">
         {best ? (
           <>
-            <p className="muted" style={{ margin: 0 }}>Para {main.canonical} achamos <b style={{ color: "var(--fg)" }}>{offers.length} ofertas</b> de {new Set(fresh.map((o) => o.brand).filter(Boolean)).size} marcas, comparadas pelo preço por pneu.{avg30 && avg30.days >= 3 ? ` Média dos últimos ${avg30.days} dias: ${brl(avg30.avg)}.` : ""}</p>
+            <p className="muted" style={{ margin: 0 }}>Para {main.canonical} achamos <b style={{ color: "var(--fg)" }}>{offers.length} ofertas</b> de {new Set(fresh.map((o) => o.brand).filter(Boolean)).size} marcas, comparadas pelo preço por pneu.{avg30 && avg30.days >= 2 ? ` Média dos últimos ${avg30.days} dias: ${brl(avg30.avg)}.` : ""}</p>
             <div className="bestcard">
               <div className="bh"><span className="lbl">Melhor oferta hoje</span></div>
               <div className="row">
@@ -94,7 +94,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
                   <Price v={min} size="xl" />
                   <span>por pneu · jogo <b>{brl(min * 4)}</b></span>
                   {diff != null ? (Math.abs(diff) < 2 ? <span className="ctx-avg muted">na média dos últimos {avg30!.days} dias</span> : diff < 0 ? <span className="ctx-avg good">{brl(-diff)} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl(diff)} acima da média do mês</span>) : null}
-                  {daily.length >= 7 ? <PriceChart series={daily.map((d) => ({ d: d.d, p: d.med }))} small label={`Mediana de ${main.canonical} nos últimos ${daily.length} dias`} /> : null}
+                  {daily.length >= 2 ? <PriceChart series={daily.map((d) => ({ d: d.d, p: d.med }))} small label={`Mediana de ${main.canonical} nos últimos ${daily.length} dias`} /> : null}
                 </div>
               </div>
               <Link className="go with-price" href={`/pneu/${main.slug}`}>Ver as {offers.length} ofertas <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{main.canonical} →</span></Link>

@@ -84,7 +84,10 @@ async function fromWikidata(name: string, language = "en"): Promise<Candidate[]>
     const u = new URL("https://www.wikidata.org/w/api.php");
     u.search = new URLSearchParams({ action: "wbsearchentities", search: name, language, type: "item", limit: "6", format: "json" }).toString();
     const j = (await (await get(u.toString())).json()) as { search?: { id: string; label?: string; description?: string }[] };
+    // Só itens que a descrição liga a pneu/borracha/automotivo: "Magnum" também é sorvete, "Atlas" é tudo.
+    const TIRE = /\b(tire|tyre|tires|tyres|pneu|pneus|neum[aá]tic|rubber|automotive|wheel|motor vehicle|borracha)/i;
     for (const e of (j.search || []).slice(0, 6)) {
+      if (!TIRE.test(e.description || "")) continue;
       const c = new URL("https://www.wikidata.org/w/api.php");
       c.search = new URLSearchParams({ action: "wbgetclaims", entity: e.id, property: "P154", format: "json" }).toString();
       const k = (await (await get(c.toString())).json()) as { claims?: { P154?: { mainsnak?: { datavalue?: { value?: string } } }[] } };

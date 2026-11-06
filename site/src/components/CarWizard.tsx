@@ -80,8 +80,8 @@ export default function CarWizard({ index, siteUrl = "", embed = false }: { inde
                       <span className="price ctx">
                         <Price v={best.cheapest.price} size="xl" />
                         <span>por pneu · jogo <b>{brl(best.cheapest.price * 4)}</b></span>
-                        {best.avg && best.avg.days >= 3 ? (Math.abs(best.cheapest.price - best.avg.avg) < 2 ? <span className="ctx-avg muted">na média dos últimos {best.avg.days} dias</span> : best.cheapest.price < best.avg.avg ? <span className="ctx-avg good">{brl(best.avg.avg - best.cheapest.price)} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl(best.cheapest.price - best.avg.avg)} acima da média do mês</span>) : null}
-                        {best.series && best.series.length >= 7 ? <PriceChart series={best.series} small label={`Mediana de ${best.canonical} nos últimos ${best.series.length} dias`} /> : null}
+                        {best.avg && best.avg.days >= 2 ? (Math.abs(best.cheapest.price - best.avg.avg) < 2 ? <span className="ctx-avg muted">na média dos últimos {best.avg.days} dias</span> : best.cheapest.price < best.avg.avg ? <span className="ctx-avg good">{brl(best.avg.avg - best.cheapest.price)} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl(best.cheapest.price - best.avg.avg)} acima da média do mês</span>) : null}
+                        {best.series && best.series.length >= 2 ? <PriceChart series={best.series} small label={`Mediana de ${best.canonical} nos últimos ${best.series.length} dias`} /> : null}
                       </span>
                     </div>
                     <a className="go" href={carHref}>Ver as ofertas do {marca} {modeloNome} {ano} →</a>

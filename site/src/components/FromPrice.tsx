@@ -10,6 +10,6 @@ export default function FromPrice({ min, byBrand, avg, days, n, brands }: { min:
   const bm = b && byBrand[b];
   if (bm) return <p className="from"><small>{cap(b)} a partir de</small><strong>{brl(bm)}</strong><small className="sub">todas as marcas: {brl(min)}</small></p>;
   // Sem filtro, o cartão já mostra o menor preço; aqui vai a média de 30 dias (outro número, outra função) ou a contagem.
-  if (avg && days && days >= 3) return <p className="from"><small>média dos últimos {days} dias</small><strong className="plain">{brl(avg)}</strong></p>;
+  if (avg && days && days >= 2) return <p className="from"><small>média dos últimos {days} dias</small><strong className="plain">{brl(avg)}</strong></p>;
   return <p className="from"><small>{n} ofertas · {brands} marcas</small><strong className="plain" style={{ fontSize: 16 }}>atualizado hoje</strong></p>;
 }

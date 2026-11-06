@@ -115,8 +115,8 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
             <div className="price ctx">
               <Price v={perSet ? best.min * 4 : best.min} size="xl" />
               <span>{perSet ? <>jogo de 4 · por pneu <b>{brl(best.min)}</b></> : <>por pneu · jogo <b>{brl(best.min * 4)}</b></>}</span>
-              {avg30 && avg30.days >= 3 ? (Math.abs(best.min - avg30.avg) < 2 ? <span className="ctx-avg muted">na média dos últimos {avg30.days} dias</span> : best.min < avg30.avg ? <span className="ctx-avg good">{brl((avg30.avg - best.min) * (perSet ? 4 : 1))} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl((best.min - avg30.avg) * (perSet ? 4 : 1))} acima da média do mês</span>) : null}
-              {best.series.length >= 7 ? <PriceChart series={best.series} small label={`Preço do ${cap(best.brand)} nos últimos ${best.series.length} dias`} /> : null}
+              {avg30 && avg30.days >= 2 ? (Math.abs(best.min - avg30.avg) < 2 ? <span className="ctx-avg muted">na média dos últimos {avg30.days} dias</span> : best.min < avg30.avg ? <span className="ctx-avg good">{brl((avg30.avg - best.min) * (perSet ? 4 : 1))} abaixo da média do mês</span> : <span className="ctx-avg bad">{brl((best.min - avg30.avg) * (perSet ? 4 : 1))} acima da média do mês</span>) : null}
+              {best.series.length >= 2 ? <PriceChart series={best.series} small label={`Preço do ${cap(best.brand)} nos últimos ${best.series.length} dias`} /> : null}
             </div>
           </div>
           <a href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
@@ -169,11 +169,11 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
   );
 }
 
-/** Histórico só quando diz algo: ≥ 7 dias e alguma variação. Antes disso, uma linha de texto em vez de um gráfico reto. */
+/** Histórico só quando diz algo: ≥ 2 dias e alguma variação. Antes disso, uma linha de texto em vez de um gráfico reto. */
 function Hist({ g }: { g: Group }) {
   if (!g.series.length) return null;
   const ps = g.series.map((x) => x.p), lo = Math.min(...ps), hi = Math.max(...ps);
-  if (g.series.length >= 7 && hi - lo >= 1) return <div className="hist"><h3>Menor preço por dia</h3><PriceChart series={g.series} label={`Histórico do ${cap(g.brand)} ${g.model}`} /></div>;
+  if (g.series.length >= 2 && hi - lo >= 1) return <div className="hist"><h3>Menor preço por dia</h3><PriceChart series={g.series} label={`Histórico do ${cap(g.brand)} ${g.model}`} /></div>;
   const since = new Date(g.series[0].d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   return <p className="hist-note">{g.series.length === 1 ? `Começamos a acompanhar hoje (${brl(lo)}).` : hi - lo < 1 ? `Preço estável em ${brl(lo)} desde ${since}.` : `Entre ${brl(lo)} e ${brl(hi)} desde ${since}.`} {g.series.length < 7 ? "O gráfico de tendência aparece após 7 dias." : ""}</p>;
 }

@@ -57,7 +57,7 @@ export default async function SizePage({ params }: { params: Promise<{ medida: s
   const byModel = new Map<string, typeof cars>();
   for (const c of cars) { const k = `${c.marcaSlug}/${c.modeloSlug}`; byModel.set(k, [...(byModel.get(k) || []), c]); }
   const models = [...byModel.entries()];
-  const diff = avg30 && avg30.days >= 3 && min > 0 ? min - avg30.avg : null;
+  const diff = avg30 && avg30.days >= 2 && min > 0 ? min - avg30.avg : null;
   const alerts = !!process.env.RESEND_API_KEY;
 
   const jsonLd = [
