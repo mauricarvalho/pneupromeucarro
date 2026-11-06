@@ -1038,4 +1038,3 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 }
 
 /* lojas parceiras */
-.pstores.compact { margin-top: 12px; } .pstores.compact ul { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } .pstores.compact a { padding: 8px 12px; }
