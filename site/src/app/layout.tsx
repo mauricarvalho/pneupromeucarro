@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 
+import { partnerStores } from "@/lib/stores";
 import { getSite, SITE_DEFAULT } from "@/lib/site";
 import Script from "next/script";
 import Track from "@/components/Track";
@@ -36,6 +37,7 @@ function Logo() {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const site = await getSite();
   const g = await getGoogleConfig().catch(() => null);
+  const stores = await partnerStores().catch(() => []);
   return (
     <html lang="pt-BR">
       <head>
@@ -73,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/dados">Dados</Link>
             <Link href="/precos">Painel de preços</Link>
             <Link href="/incorporar">Incorporar</Link>
+            {stores.map((st) => <a key={st.url} href={st.url} target="_blank" rel="sponsored nofollow noopener">{st.name}</a>)}
             <Link href="/como-ganhamos-dinheiro">Como ganhamos dinheiro</Link>
             <Link href="/privacidade">Privacidade</Link>
             <span>As medidas listadas são referência; confirme no manual do seu veículo ou na lateral do pneu atual.</span>

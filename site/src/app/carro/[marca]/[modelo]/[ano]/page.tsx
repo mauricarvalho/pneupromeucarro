@@ -9,6 +9,8 @@ import { allVehiclePages, distinctSizes, versionsFor, yearsOf } from "@/lib/vehi
 import { searchML } from "@/lib/ml";
 import { sizeAvg30, logoVersions } from "@/lib/db";
 import { sizeDaily } from "@/lib/series";
+import { partnerStores } from "@/lib/stores";
+import PartnerStores from "@/components/PartnerStores";
 import PriceChart from "@/components/PriceChart";
 import { sellerName } from "@/lib/brandTier";
 import { canonicalModel, modelLabel } from "@/lib/models";
@@ -50,7 +52,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
   const years = yearsOf(marca, modelo);
   const v0 = rows[0];
   const main = sizes[0];
-  const [offers, avg30, daily, logoV] = await Promise.all([searchML(main), sizeAvg30(main.canonical).catch(() => null), sizeDaily(main.canonical, 30).catch(() => []), logoVersions().catch(() => ({} as Record<string, number>))]);
+  const [offers, avg30, daily, logoV, stores] = await Promise.all([searchML(main), sizeAvg30(main.canonical).catch(() => null), sizeDaily(main.canonical, 30).catch(() => []), logoVersions().catch(() => ({} as Record<string, number>)), partnerStores()]);
   const fresh = offers.filter((o) => o.price > 0 && !isRemold(o.title)).sort((a, b) => a.price / a.quantity - b.price / b.quantity);
   const best = fresh[0] || offers.filter((o) => o.price > 0).sort((a, b) => a.price / a.quantity - b.price / b.quantity)[0];
   const min = best ? best.price / best.quantity : 0;
@@ -99,6 +101,7 @@ export default async function CarPage({ params }: { params: Promise<P> }) {
               </div>
               <Link className="go with-price" href={`/pneu/${main.slug}`}>Ver as {offers.length} ofertas <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{main.canonical} →</span></Link>
             </div>
+            <PartnerStores stores={stores} size={main.canonical} compact />
             {minis.length ? <div className="minis">{minis.map(([b, u]) => <Link key={b} href={`/pneu/${main.slug}?marca=${b.toLowerCase().replace(/\s+/g, "-")}`}><small>{cap(b)}</small><Price v={u} size="sm" /></Link>)}</div> : null}
           </>
         ) : (
