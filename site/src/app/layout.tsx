@@ -75,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/incorporar">Incorporar</Link>
             <Link href="/como-ganhamos-dinheiro">Como ganhamos dinheiro</Link>
             <Link href="/privacidade">Privacidade</Link>
+            <a href="mailto:contato@pneupromeucarro.com.br">contato@pneupromeucarro.com.br</a>
             <span>As medidas listadas são referência; confirme no manual do seu veículo ou na lateral do pneu atual.</span>
           </div>
         </footer>
