@@ -47,7 +47,8 @@ export function dealHtml(site: string, size: string, min: number, slug: string, 
 <h1 style="margin:0 0 14px;font-size:22px">Pneu ${size} por <span style="white-space:nowrap">${brl2(min)}</span></h1>
 <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;background:#f3f3ef;border-radius:10px;margin:0 0 18px"><tr>
 <td style="padding:16px 18px;font-size:15px;line-height:1.5">
-<div style="font-size:30px;font-weight:900;color:#111">${brl2(min)} <span style="font-size:13px;font-weight:600;color:#666">por pneu · jogo de 4: ${brl2(min * 4)}</span></div>
+<div style="font-size:30px;font-weight:900;color:#111;line-height:1.1">${brl2(min)} <span style="font-size:13px;font-weight:600;color:#666;white-space:nowrap">por pneu</span></div>
+<div style="margin-top:2px;color:#666;font-size:13px">jogo de 4: <b style="color:#111">${brl2(min * 4)}</b></div>
 ${what ? `<div style="margin-top:6px"><b>${what}</b>${x.seller ? ` · ${x.seller}` : ""}</div>` : ""}
 ${diff > 1 ? `<div style="margin-top:4px;color:#1a7f37;font-weight:700">${brl2(diff)} abaixo da média dos últimos 30 dias</div>` : ""}
 ${x.n ? `<div style="margin-top:4px;color:#666;font-size:13px">${x.n} anúncios comparados nesta medida</div>` : ""}
