@@ -37,16 +37,25 @@ async function get<T>(c: LomadeeConfig, path: string, params: Record<string, str
 }
 
 /** Encurta uma URL de produto com atribuição (só quando a API devolve a URL crua da loja). Devolve o primeiro short link ou null. */
-export async function shorten(c: LomadeeConfig, organizationId: string, url: string): Promise<string | null> {
-  const body: Record<string, string> = { organizationId, type: "Custom", url }; if (c.mdasc) body.mdasc = c.mdasc;
-  const r = await fetch(new URL("/affiliate/shortener/url", API), { method: "POST", headers: { ...headers(c), "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(15000) });
-  const text = await r.text();
-  if (!r.ok) { lastShortenError = `${r.status}: ${text.slice(0, 160)}`; return null; }
-  let j: unknown = []; try { j = JSON.parse(text); } catch { lastShortenError = `resposta não é JSON: ${text.slice(0, 80)}`; return null; }
-  const arr = (Array.isArray(j) ? j : (j as { data?: unknown[] })?.data || []) as { shortUrls?: string[]; message?: string }[];
-  const short = arr.flatMap((ch) => ch.shortUrls || [])[0] || null;
-  if (!short) lastShortenError = arr.map((ch) => ch.message).filter(Boolean).join("; ") || `sem shortUrls em ${text.slice(0, 120)}`;
-  return short;
+/** Tipos que o encurtador aceita. O painel manda "Product" para link de produto (visto na mutation BatchShortenUrl do
+ *  link-generator); "Custom" exige aprovação da loja para URL livre, por isso é só o plano B. */
+const SHORTEN_TYPES = ["Product", "Custom"] as const;
+export const shortenTypesTried: Record<string, string> = {}; // org → tipo que funcionou (diagnóstico no admin)
+export async function shorten(c: LomadeeConfig, organizationId: string, url: string, types: readonly string[] = SHORTEN_TYPES): Promise<string | null> {
+  const errs: string[] = [];
+  for (const type of types) {
+    const body: Record<string, string> = { organizationId, type, url }; if (c.mdasc) body.mdasc = c.mdasc;
+    const r = await fetch(new URL("/affiliate/shortener/url", API), { method: "POST", headers: { ...headers(c), "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(15000) });
+    const text = await r.text();
+    if (!r.ok) { errs.push(`${type} ${r.status}: ${text.slice(0, 160)}`); if (r.status === 429) break; continue; }
+    let j: unknown = []; try { j = JSON.parse(text); } catch { errs.push(`${type}: resposta não é JSON: ${text.slice(0, 80)}`); continue; }
+    const arr = (Array.isArray(j) ? j : (j as { data?: unknown[] })?.data || []) as { shortUrls?: string[]; shortUrl?: string; message?: string }[];
+    const short = arr.flatMap((ch) => ch.shortUrls || (ch.shortUrl ? [ch.shortUrl] : []))[0] || null;
+    if (short) { shortenTypesTried[organizationId] = type; return short; }
+    errs.push(`${type}: ${arr.map((ch) => ch.message).filter(Boolean).join("; ") || `sem shortUrls em ${text.slice(0, 120)}`}`);
+  }
+  lastShortenError = errs.join(" | ");
+  return null;
 }
 
 /** Busca os produtos da medida (até 3 páginas de 100), filtra pela medida exata e grava. Devolve diagnóstico para o admin. */
@@ -92,7 +101,7 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
   await upsertAffiliateLinks("lomadee", rows.map((x) => ({ itemId: x.item_id, url: x.permalink })));
   const hosts: Record<string, number> = {};
   for (const p of seen.values()) { try { const h = new URL(String(p.url || "")).hostname.replace(/^www\./, ""); hosts[h] = (hosts[h] || 0) + 1; } catch { /* sem url */ } }
-  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, hosts, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
+  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, shortenTypes: { ...shortenTypesTried }, hosts, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
 }
 
 export type LmBrand = { id: string; name: string; slug?: string; site?: string; segment?: string; logo?: string; commission?: { value?: number; transfer?: number }; network?: { active?: boolean; isPublic?: boolean }; channels?: { id?: string; name?: string; availableChannel?: boolean; shortUrls?: string[]; message?: string }[] };
