@@ -90,7 +90,9 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", rows.map((x) => ({ itemId: x.item_id, url: x.permalink })));
-  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
+  const hosts: Record<string, number> = {};
+  for (const p of seen.values()) { try { const h = new URL(String(p.url || "")).hostname.replace(/^www\./, ""); hosts[h] = (hosts[h] || 0) + 1; } catch { /* sem url */ } }
+  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, hosts, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
 }
 
 export type LmBrand = { id: string; name: string; slug?: string; site?: string; segment?: string; logo?: string; commission?: { value?: number; transfer?: number }; network?: { active?: boolean; isPublic?: boolean }; channels?: { id?: string; name?: string; availableChannel?: boolean; shortUrls?: string[]; message?: string }[] };
