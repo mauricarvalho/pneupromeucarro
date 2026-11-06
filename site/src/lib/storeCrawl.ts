@@ -13,6 +13,8 @@ type Adapter = { host: string; name: string; search: (s: TireSize, fetchText: (u
 const brl = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
 const dec = (s: string) => s.replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const sizeQ = (s: TireSize) => `${s.width}/${s.aspect}R${s.rim}`;
+const diag: Record<string, string[]> = {}; // por loja: o que cada página devolveu (vai no resultado do admin)
+const note = (store: string, msg: string) => { (diag[store] ||= []).push(msg); };
 
 /** Cada loja: como buscar a medida e extrair id, título, preço (à vista/PIX quando a loja mostra), URL e imagem. */
 export const ADAPTERS: Adapter[] = [
@@ -25,6 +27,7 @@ export const ADAPTERS: Adapter[] = [
         if (page > 1) await sleep(500);
         const html = await get(`https://www.pneustore.com.br/todos?title=${encodeURIComponent(sizeQ(s))}&page=${page}&pageSize=30&sortBy=Relevance`);
         const parts = html.split(/<a\s+[^>]*href="(?=\/pneu-)/).slice(1);
+        note("pneustore.com.br", `p${page}: html=${html.length} anchors=${parts.length} ids=${(html.match(/ID: <!-- -->\d+/g) || []).length} total=${html.match(/Total (\d+) itens/)?.[1] || "?"}`);
         for (const p of parts) {
           const m = p.match(/^(\/pneu-[^"]*?-(\d+))"/); if (!m) continue;
           const chunk = p.slice(0, p.indexOf("Comprar") > 0 ? p.indexOf("Comprar") : 6000);
@@ -143,7 +146,7 @@ export async function orgsByHost(c: LomadeeConfig): Promise<Record<string, strin
   return byHost;
 }
 
-export type StoreCrawlResult = { store: string; found: number; matched: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
+export type StoreCrawlResult = { store: string; diag?: string[]; found: number; matched: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
 
 /** Varre as lojas aprovadas para uma medida: busca, filtra pela medida exata, encurta o link (reaproveitando os já gerados) e grava. */
 export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { shortenBudget?: number; only?: string[] } = {}): Promise<{ results: StoreCrawlResult[]; items: number; shortened: number }> {
@@ -181,6 +184,7 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
       res.items++;
     }
     res.sample = prods.slice(0, 2).map((p) => ({ title: p.title, price: p.price, url: p.url }));
+    if (diag[ad.host]) { res.diag = diag[ad.host]; delete diag[ad.host]; }
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", links);
