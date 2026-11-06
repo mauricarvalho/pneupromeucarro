@@ -530,3 +530,18 @@ export async function openReportsCount(): Promise<number> {
   const [{ n }] = (await db`SELECT COUNT(DISTINCT item_id)::int AS n FROM item_reports WHERE resolved_at IS NULL`) as { n: number }[];
   return n;
 }
+
+/** Reclassifica a marca de todos os anúncios ativos pelo título (mesma regra para ML e lojas). Devolve quantos mudaram. */
+export async function rebrandItems(brandOf: (title: string) => string | null): Promise<{ scanned: number; changed: number; examples: string[] }> {
+  const db = sql();
+  if (!db) return { scanned: 0, changed: 0, examples: [] };
+  await ensureSchema();
+  const rows = (await db`SELECT item_id, title, brand FROM ml_items WHERE seen_at > now() - interval '30 days'`) as { item_id: string; title: string; brand: string | null }[];
+  let changed = 0; const examples: string[] = [];
+  for (const r of rows) {
+    const b = brandOf(r.title); if (!b || b === r.brand) continue;
+    await db`UPDATE ml_items SET brand = ${b} WHERE item_id = ${r.item_id}`;
+    changed++; if (examples.length < 8) examples.push(`${r.brand || "—"} → ${b}: ${r.title.slice(0, 50)}`);
+  }
+  return { scanned: rows.length, changed, examples };
+}
