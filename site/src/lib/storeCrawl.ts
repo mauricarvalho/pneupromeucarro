@@ -21,8 +21,9 @@ export const ADAPTERS: Adapter[] = [
     // HTML server-side: cada card é <a href="/pneu-…-<id>"> … <h3>título</h3> … R$ lista … R$ à vista … "Frete grátis".
     async search(s, get) {
       const out: StoreProduct[] = [];
-      for (let page = 1; page <= 2; page++) {
-        const html = await get(`https://www.pneustore.com.br/todos?title=${encodeURIComponent(sizeQ(s))}&page=${page}&pageSize=60&sortBy=Relevance`);
+      for (let page = 1; page <= 3; page++) { // a loja devolve no máximo 30 por página; 185/65 R15 tem ~86
+        if (page > 1) await sleep(500);
+        const html = await get(`https://www.pneustore.com.br/todos?title=${encodeURIComponent(sizeQ(s))}&page=${page}&pageSize=30&sortBy=Relevance`);
         const parts = html.split(/<a\s+[^>]*href="(?=\/pneu-)/).slice(1);
         for (const p of parts) {
           const m = p.match(/^(\/pneu-[^"]*?-(\d+))"/); if (!m) continue;
@@ -34,7 +35,7 @@ export const ADAPTERS: Adapter[] = [
           if (!title || !(price > 0)) continue;
           out.push({ id: m[2], title, price, url: `https://www.pneustore.com.br${m[1]}`, image: chunk.match(/<img[^>]+src="([^"]+)"/)?.[1]?.replace(/&amp;/g, "&"), free: /Frete grátis/i.test(chunk) });
         }
-        if (parts.length < 60) break;
+        if (parts.length < 30) break;
       }
       return out;
     },
@@ -122,7 +123,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function fetchText(u: string, attempt = 0): Promise<string> {
   const json = /\/api\//.test(u);
   const r = await fetch(u, { headers: { "user-agent": UA, accept: json ? "application/json" : "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9", "sec-fetch-dest": json ? "empty" : "document", "sec-fetch-mode": json ? "cors" : "navigate", "sec-fetch-site": json ? "same-origin" : "none", "upgrade-insecure-requests": "1" }, cache: "no-store", signal: AbortSignal.timeout(15000) });
-  if (r.status === 429 && attempt < 2) { await sleep(1500 * (attempt + 1)); return fetchText(u, attempt + 1); } // limite por IP: espera e tenta de novo
+  if (r.status === 429 && attempt < 3) { await sleep(2500 * (attempt + 1)); return fetchText(u, attempt + 1); } // limite por IP: espera e tenta de novo
   if (!r.ok) throw new Error(`${new URL(u).hostname} ${r.status}`);
   return r.text();
 }
