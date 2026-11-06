@@ -12,7 +12,7 @@ export const TIER_LABEL: Record<Tier, string> = { premium: "marca premium", inte
 export const KNOWN = [...PREMIUM, ...MID];
 
 /** Apelido do vendedor do ML ("CESARIPNEUSLTDA") em algo legível; lojistas conhecidos pelo nome certo. */
-const SELLERS: Record<string, string> = { PNEUSTORE: "PneuStore", PNEUSMAIS: "Pneus Mais", "PNEUS MAIS": "Pneus Mais", MAGAZINELUIZA: "Magazine Luiza", CARREFOUR: "Carrefour", DPASCHOAL: "DPaschoal", "GBG PNEUS": "GBG Pneus" };
+const SELLERS: Record<string, string> = { PNEUSTORE: "PneuStore", PNEUBEST: "PneuBest", PNEUNET: "Pneunet", HIPERVAREJO: "Hipervarejo", PNEUSMAIS: "Pneus Mais", "PNEUS MAIS": "Pneus Mais", MAGAZINELUIZA: "Magazine Luiza", CARREFOUR: "Carrefour", DPASCHOAL: "DPaschoal", "GBG PNEUS": "GBG Pneus" };
 export function sellerName(s: string | null | undefined): string {
   if (!s) return "Mercado Livre";
   const up = s.toUpperCase().trim().replace(/[_.-]+/g, " ");

@@ -1,0 +1,162 @@
+// Crawl direto nos sites das lojas de pneu aprovadas no Lomadee. O feed /affiliate/products do Lomadee não tem o catálogo
+// delas, então buscamos a medida no site de cada loja (HTML ou API pública), filtramos pela medida exata e geramos o link de
+// afiliado de produto pelo encurtador (type Custom, permitido nessas lojas). Os itens entram em ml_items com prefixo "LS-"
+// e o link em affiliate_links('lomadee'); o resto do site não muda.
+import { getAffiliateLinks, upsertAffiliateLinks, upsertMlItems } from "./db";
+import { kitQuantity, parseTireSize, type TireSize } from "./tireSize";
+import { KNOWN } from "./brandTier";
+import { getLomadeeConfig, lastShortenErrorText, listBrands, shorten, type LomadeeConfig } from "./lomadee";
+
+export type StoreProduct = { id: string; title: string; price: number; url: string; image?: string; free?: boolean };
+type Adapter = { host: string; name: string; search: (s: TireSize, fetchText: (u: string) => Promise<string>) => Promise<StoreProduct[]> };
+
+const brl = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
+const dec = (s: string) => s.replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const sizeQ = (s: TireSize) => `${s.width}/${s.aspect}R${s.rim}`;
+
+/** Cada loja: como buscar a medida e extrair id, título, preço (à vista/PIX quando a loja mostra), URL e imagem. */
+export const ADAPTERS: Adapter[] = [
+  {
+    host: "pneustore.com.br", name: "PneuStore",
+    // HTML server-side: cada card é <a href="/pneu-…-<id>"> … <h3>título</h3> … R$ lista … R$ à vista … "Frete grátis".
+    async search(s, get) {
+      const out: StoreProduct[] = [];
+      for (let page = 1; page <= 2; page++) {
+        const html = await get(`https://www.pneustore.com.br/todos?title=${encodeURIComponent(sizeQ(s))}&page=${page}&pageSize=60&sortBy=Relevance`);
+        const parts = html.split(/<a\s+[^>]*href="(?=\/pneu-)/).slice(1);
+        for (const p of parts) {
+          const m = p.match(/^(\/pneu-[^"]*?-(\d+))"/); if (!m) continue;
+          const chunk = p.slice(0, p.indexOf("Comprar") > 0 ? p.indexOf("Comprar") : 6000);
+          const title = dec(chunk.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] || "");
+          const prices = [...chunk.matchAll(/R\$\s?([\d.]+,\d\d)/g)].map((x) => brl(x[1])).filter((v) => v > 50);
+          const avista = chunk.match(/R\$\s?([\d.]+,\d\d)\s*<\/span>\s*<span[^>]*>à vista/)?.[1];
+          const price = avista ? brl(avista) : prices.length ? Math.min(...prices) : 0;
+          if (!title || !(price > 0)) continue;
+          out.push({ id: m[2], title, price, url: `https://www.pneustore.com.br${m[1]}`, image: chunk.match(/<img[^>]+src="([^"]+)"/)?.[1]?.replace(/&amp;/g, "&"), free: /Frete grátis/i.test(chunk) });
+        }
+        if (parts.length < 60) break;
+      }
+      return out;
+    },
+  },
+  {
+    host: "pneubest.com.br", name: "PneuBest",
+    // Página de categoria por medida; cards em <article>, "Produto esgotado" marca sem estoque.
+    async search(s, get) {
+      const html = await get(`https://www.pneubest.com.br/categoria/pneu-${s.width}-${s.aspect}-r${s.rim}`);
+      const out: StoreProduct[] = [];
+      for (const m of html.matchAll(/<article[\s\S]*?<\/article>/g)) {
+        const a = m[0]; if (/esgotado/i.test(a)) continue;
+        const url = a.match(/href="(https?:\/\/[^"]*\/produto\/[^"]+)"/)?.[1]; const title = dec(a.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] || "");
+        const price = brl(a.match(/R\$\s?([\d.]+,\d\d)/)?.[1] || "0");
+        if (!url || !title || !(price > 0)) continue;
+        out.push({ id: url.split("/produto/")[1].replace(/[^a-z0-9-]/gi, "").slice(0, 50), title, price, url, image: a.match(/<img[^>]+src="(https?:[^"]+)"/)?.[1] });
+      }
+      return out;
+    },
+  },
+  {
+    host: "pneunet.com.br", name: "Pneunet",
+    // A busca traz um JSON-LD ItemList com Product {url, name, image, offers.price}.
+    async search(s, get) {
+      const out: StoreProduct[] = [];
+      for (let page = 1; page <= 2; page++) {
+        const html = await get(`https://www.pneunet.com.br/busca?busca=${encodeURIComponent(sizeQ(s))}${page > 1 ? `&pagina=${page}` : ""}`);
+        let n = 0;
+        for (const m of html.matchAll(/\{"@type":"Product","image":"([^"]*)","url":"([^"]+)","name":"([^"]+)","offers":\{"@type":"Offer","price":"([\d.]+)"/g)) {
+          n++; const price = Number(m[4]); if (!(price > 0)) continue;
+          out.push({ id: m[2].split("/").pop()!.replace(/[^a-z0-9-]/gi, "").slice(0, 60), title: dec(m[3]), price, url: m[2], image: m[1] || undefined });
+        }
+        if (n < 20) break;
+      }
+      return out;
+    },
+  },
+  {
+    host: "hipervarejo.com.br", name: "Hipervarejo",
+    // VTEX Intelligent Search (JSON público): preciso na medida; inclui kits de 2/4 (kitQuantity divide).
+    async search(s, get) {
+      const out: StoreProduct[] = [];
+      for (let page = 1; page <= 3; page++) {
+        const txt = await get(`https://www.hipervarejo.com.br/api/io/_v/api/intelligent-search/product_search/?query=${encodeURIComponent(sizeQ(s).toLowerCase())}&count=50&page=${page}&locale=pt-BR`);
+        let j: { products?: { productId?: string; productName?: string; link?: string; priceRange?: { sellingPrice?: { lowPrice?: number } }; items?: { images?: { imageUrl?: string }[]; sellers?: { commertialOffer?: { AvailableQuantity?: number } }[] }[] }[]; recordsFiltered?: number } = {};
+        try { j = JSON.parse(txt); } catch { break; }
+        const prods = j.products || [];
+        for (const p of prods) {
+          const price = Number(p.priceRange?.sellingPrice?.lowPrice || 0); const qty = p.items?.[0]?.sellers?.[0]?.commertialOffer?.AvailableQuantity ?? 1;
+          if (!(price > 0) || qty <= 0 || !p.link || !p.productName) continue;
+          out.push({ id: String(p.productId || p.link.split("/").filter(Boolean).slice(-2)[0]), title: p.productName, price, url: p.link, image: p.items?.[0]?.images?.[0]?.imageUrl });
+        }
+        if (prods.length < 50 || out.length >= (j.recordsFiltered || 0)) break;
+      }
+      return out;
+    },
+  },
+];
+
+const brandOf = (title: string) => { const t = title.toUpperCase(); return KNOWN.find((b) => new RegExp(`(^|[^A-Z])${b}([^A-Z]|$)`).test(t)) || null; };
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 PneuProMeuCarro/1.0 (+https://pneupromeucarro.com.br)";
+async function fetchText(u: string) {
+  const r = await fetch(u, { headers: { "user-agent": UA, accept: "text/html,application/json;q=0.9,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9" }, cache: "no-store", signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`${new URL(u).hostname} ${r.status}`);
+  return r.text();
+}
+
+let orgCache: { at: number; byHost: Record<string, string> } | null = null;
+/** organizationId do Lomadee por domínio da loja (de /affiliate/brands, só as aprovadas). Cache de 1 h por instância. */
+export async function orgsByHost(c: LomadeeConfig): Promise<Record<string, string>> {
+  if (orgCache && Date.now() - orgCache.at < 3600_000) return orgCache.byHost;
+  const byHost: Record<string, string> = {};
+  for (const b of await listBrands(c, "", 10)) {
+    const ch = b.channels || []; if (!ch.length || ch.some((x) => x.message)) continue;
+    try { byHost[new URL(/^https?:/.test(b.site || "") ? b.site! : `https://${b.site}`).hostname.replace(/^www\./, "")] = b.id; } catch { /* sem site */ }
+  }
+  // Hipervarejo cadastra ".com" no Lomadee mas a loja vive em ".com.br"
+  if (byHost["hipervarejo.com"] && !byHost["hipervarejo.com.br"]) byHost["hipervarejo.com.br"] = byHost["hipervarejo.com"];
+  orgCache = { at: Date.now(), byHost };
+  return byHost;
+}
+
+export type StoreCrawlResult = { store: string; found: number; matched: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
+
+/** Varre as lojas aprovadas para uma medida: busca, filtra pela medida exata, encurta o link (reaproveitando os já gerados) e grava. */
+export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { shortenBudget?: number; only?: string[] } = {}): Promise<{ results: StoreCrawlResult[]; items: number; shortened: number }> {
+  const c = cfg || (await getLomadeeConfig());
+  if (!c.key) return { results: [{ store: "-", found: 0, matched: 0, items: 0, shortened: 0, reused: 0, failed: 0, error: "sem API key do Lomadee" }], items: 0, shortened: 0 };
+  const byHost = await orgsByHost(c);
+  const existing = await getAffiliateLinks("lomadee").catch(() => ({} as Record<string, string>));
+  let budget = opts.shortenBudget ?? 40;
+  const results: StoreCrawlResult[] = [];
+  const rows: Parameters<typeof upsertMlItems>[0] = []; const links: { itemId: string; url: string }[] = [];
+  for (const ad of ADAPTERS.filter((a) => !opts.only || opts.only.includes(a.host))) {
+    const org = byHost[ad.host];
+    const res: StoreCrawlResult = { store: ad.name, found: 0, matched: 0, items: 0, shortened: 0, reused: 0, failed: 0 };
+    results.push(res);
+    if (!org) { res.error = "loja não aprovada no Lomadee"; continue; }
+    let prods: StoreProduct[] = [];
+    try { prods = await ad.search(size, fetchText); } catch (e) { res.error = String((e as Error).message); continue; }
+    res.found = prods.length;
+    const seen = new Set<string>();
+    for (const p of prods) {
+      const s = parseTireSize(p.title); if (!s || s.canonical !== size.canonical) continue;
+      res.matched++;
+      const itemId = `LS-${ad.host.split(".")[0]}-${p.id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60);
+      if (seen.has(itemId)) continue; seen.add(itemId);
+      let link = existing[itemId] || "";
+      if (link) res.reused++;
+      else {
+        if (budget <= 0) { res.failed++; continue; }
+        const sh = await shorten(c, org, p.url, [], ["Custom"]); budget--;
+        if (!sh) { res.failed++; res.shortenError = lastShortenErrorText(); if (/approval/i.test(res.shortenError)) break; continue; }
+        link = sh; res.shortened++;
+      }
+      rows.push({ item_id: itemId, size: s.canonical, title: p.title, brand: brandOf(p.title), price: p.price.toFixed(2), quantity: kitQuantity(p.title), free_shipping: !!p.free, permalink: p.url, thumbnail: p.image || null, seller: ad.name, sold: null });
+      links.push({ itemId, url: link });
+      res.items++;
+    }
+    res.sample = prods.slice(0, 2).map((p) => ({ title: p.title, price: p.price, url: p.url }));
+  }
+  await upsertMlItems(rows);
+  await upsertAffiliateLinks("lomadee", links);
+  return { results, items: rows.length, shortened: results.reduce((a, r) => a + r.shortened, 0) };
+}

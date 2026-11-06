@@ -1,5 +1,6 @@
 import { crawlML, type CrawlStats } from "@/lib/ml";
-import { crawlLomadee, getLomadeeConfig } from "@/lib/lomadee";
+import { getLomadeeConfig } from "@/lib/lomadee";
+import { crawlStores } from "@/lib/storeCrawl";
 import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
 import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings, minPriceBySize } from "@/lib/db";
@@ -37,11 +38,12 @@ export async function GET(req: Request) {
     done = Math.min(sizes.length, i + 5);
   }
   if (!onlyNew) await setSettings({ site_crawl_cursor: String((cursor + Math.max(0, done - fresh.length)) % allS.length) }).catch(() => {});
-  // Lomadee (PneuStore e outras lojas): só quando configurado; erros não derrubam o crawl do ML.
+  // Lojas do Lomadee (PneuStore, PneuBest, Pneunet, Hipervarejo): crawl direto nos sites + link de afiliado por produto.
+  // Só quando há API key; erros não derrubam o crawl do ML. Orçamento do encurtador por medida por causa do limite de 60 req/min.
   const lm: Record<string, unknown> = {};
   const lmCfg = await getLomadeeConfig();
   if (lmCfg.key) for (let i = 0; i < done && Date.now() - startedAt.getTime() < budgetMs + 15000; i += 2) {
-    await Promise.all(sizes.slice(i, Math.min(done, i + 2)).map(async (s) => { try { lm[s.canonical] = await crawlLomadee(s, lmCfg); } catch (e) { lm[s.canonical] = String(e); } }));
+    await Promise.all(sizes.slice(i, Math.min(done, i + 2)).map(async (s) => { try { const r = await crawlStores(s, lmCfg, { shortenBudget: 25 }); lm[s.canonical] = { items: r.items, shortened: r.shortened, stores: r.results.map((x) => `${x.store}:${x.items}${x.error ? ` (${x.error})` : ""}`) }; } catch (e) { lm[s.canonical] = String(e); } }));
   }
   const purged = await purgeStaleItems().catch(() => 0);
   // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.
