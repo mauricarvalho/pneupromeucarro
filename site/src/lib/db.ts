@@ -545,3 +545,12 @@ export async function rebrandItems(brandOf: (title: string) => string | null): P
   }
   return { scanned: rows.length, changed, examples };
 }
+
+/** Auditoria de marcas: contagem por marca (anúncios ativos) e amostras de título para cada uma; títulos sem marca à parte. */
+export async function brandAudit(): Promise<{ brands: { brand: string | null; n: number; titles: string[] }[] }> {
+  const db = sql();
+  if (!db) return { brands: [] };
+  await ensureSchema();
+  const rows = (await db`SELECT brand, count(*)::int AS n, (array_agg(title ORDER BY seen_at DESC))[1:4] AS titles FROM ml_items WHERE seen_at > now() - interval '30 days' GROUP BY brand ORDER BY n DESC`) as { brand: string | null; n: number; titles: string[] }[];
+  return { brands: rows };
+}
