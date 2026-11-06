@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: site.title, template: `%s | ${site.name}` },
     description: site.description,
     alternates: { canonical: "./" }, // canonical relativo: cada página aponta para si mesma no domínio canônico
-    verification: site.gsc ? { google: site.gsc } : undefined,
+    verification: { ...(site.gsc ? { google: site.gsc } : {}), other: { lomadee: ["2324685"] } }, // metatag de verificação do canal no Lomadee
     openGraph: { siteName: site.name, type: "website", locale: "pt_BR", images: [{ url: site.ogImage, width: 1200, height: 630, alt: site.name }] },
     twitter: { card: "summary_large_image", images: [site.ogImage], ...(site.twitter ? { site: `@${site.twitter}` } : {}) },
   };
