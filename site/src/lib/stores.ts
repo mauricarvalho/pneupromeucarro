@@ -10,5 +10,5 @@ export async function partnerStores(): Promise<PartnerStore[]> {
 }
 export function parseStores(text: string): PartnerStore[] {
   return text.split(/\r?\n/).map((l) => l.split("|").map((x) => x.trim())).filter((p) => p.length >= 2 && p[0] && /^https:\/\//.test(p[1]))
-    .map(([name, url, note]) => ({ name: name.slice(0, 40), url: url.slice(0, 300), note: note?.slice(0, 80) }));
+    .map(([name, url, note]) => ({ name: name.slice(0, 40), url: url.slice(0, 300), note: note && !/comiss[ãa]o/i.test(note) ? note.slice(0, 80) : undefined })); // "comissão X%" é anotação interna, não sai no site
 }
