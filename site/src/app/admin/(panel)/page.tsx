@@ -8,7 +8,19 @@ import { getGoogleConfig, gscReport, ga4Report } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
 
-const ENV = ["DATABASE_URL", "ADMIN_TOKEN", "ADMIN_PASSWORD", "MELI_APP_ID", "MELI_SECRET", "SITE_URL", "CRON_SECRET", "RESEND_API_KEY", "EMAIL_FROM", "REDIRECT_TO_SITE_URL"];
+/** Variáveis da Vercel e para que servem (aparece no hover da pílula). `opt` = o site funciona sem ela. */
+const ENV: { k: string; why: string; opt?: boolean }[] = [
+  { k: "DATABASE_URL", why: "Neon Postgres: anúncios, histórico, alertas, cliques." },
+  { k: "ADMIN_TOKEN", why: "Token do admin (?token=) e das chamadas internas." },
+  { k: "ADMIN_PASSWORD", why: "Senha do login do admin." },
+  { k: "MELI_APP_ID", why: "App do Mercado Livre (busca de anúncios)." },
+  { k: "MELI_SECRET", why: "Segredo do app do Mercado Livre." },
+  { k: "SITE_URL", why: "URL canônica usada em e-mails, sitemap e redirect." },
+  { k: "CRON_SECRET", why: "Sem ela o cron da Vercel (06:00/18:00) chega sem autenticação e recebe 401: o crawl automático NÃO roda. Qualquer string aleatória de 32+ caracteres." },
+  { k: "RESEND_API_KEY", why: "Envio dos alertas de preço." },
+  { k: "EMAIL_FROM", why: "Remetente dos alertas." },
+  { k: "REDIRECT_TO_SITE_URL", why: "=1 redireciona *.vercel.app para o domínio (evita conteúdo duplicado no Google). Opcional.", opt: true },
+];
 
 export default async function Painel() {
   const [inv, runs, cfg, brands, linked, pending] = await Promise.all([inventoryStats(), lastCrawlRuns(5), getAffiliateConfig(), brandSummaries().catch(() => []), getAffiliateLinks("mercadolivre"), pendingMlItems(2000)]);
@@ -43,7 +55,8 @@ export default async function Painel() {
           <li><span>Mercado Livre</span><b>{mlUser ? `autorizado (usuário ${mlUser})${Date.now() < mlExpires ? "" : ", token a renovar"}` : "não autorizado"}</b></li>
           <li><span>Link de afiliado</span><b>{Object.keys(linked).length} anúncios com link meli.la; <span className={pending.length ? "pill no" : "pill ok"}>{pending.length} sem link (não geram comissão)</span> <Link href="/admin/links">gerar</Link></b></li>
           <li><span>Último crawl</span><b>{last ? `${new Date(last.started_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}: ${last.items} anúncios, ${last.priced} com preço, ${last.purged} limpos, ${last.errors} erros` : "nenhum registrado ainda"}</b></li>
-          <li><span>Variáveis</span><b>{ENV.map((k) => <span key={k} className={`pill ${process.env[k] ? "ok" : "no"}`}>{k}</span>)}</b></li>
+          <li><span>Variáveis</span><b>{ENV.map(({ k, why, opt }) => <span key={k} title={why} className={`pill ${process.env[k] ? "ok" : opt ? "" : "no"}`}>{k}</span>)}<span className="muted" style={{ display: "block", fontWeight: 400, marginTop: 4 }}>Passe o mouse para ver o que cada uma faz; cinza = opcional.</span></b></li>
+          {!process.env.CRON_SECRET ? <li><span>⚠ Cron</span><b>CRON_SECRET não definida: o crawl agendado das 06:00/18:00 é recusado (401) e os preços só atualizam quando você clica em Atualizar tudo. Defina na Vercel (Settings → Environment Variables) e faça redeploy.</b></li> : null}
         </ul>
       </section>
 
