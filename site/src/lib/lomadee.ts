@@ -20,7 +20,11 @@ export async function getLomadeeConfig() {
 }
 export type LomadeeConfig = Awaited<ReturnType<typeof getLomadeeConfig>>;
 
+/** Nome da loja a partir do domínio quando a API não traz seller: magazinemateus.com.br → "Magazine Mateus". */
+const STORE_NAMES: Record<string, string> = { pneustore: "PneuStore", magazineluiza: "Magazine Luiza", magazinemateus: "Magazine Mateus", americanas: "Americanas", casasbahia: "Casas Bahia", pontofrio: "Ponto", extra: "Extra", carrefour: "Carrefour", shoptime: "Shoptime", submarino: "Submarino", pneusonline: "Pneus Online", kabum: "KaBuM!", amazon: "Amazon", leroymerlin: "Leroy Merlin" };
+function sellerFromUrl(u: string) { try { const h = new URL(u).hostname.replace(/^www\./, ""); const key = h.split(".")[0].toLowerCase(); return STORE_NAMES[key] || key.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); } catch { return ""; } }
 const brandOf = (title: string) => { const t = title.toUpperCase(); return KNOWN.find((b) => new RegExp(`(^|[^A-Z])${b}([^A-Z]|$)`).test(t)) || null; };
+let lastShortenError = "";
 const headers = (c: LomadeeConfig) => ({ "x-api-key": c.key, accept: "application/json" });
 
 async function get<T>(c: LomadeeConfig, path: string, params: Record<string, string>): Promise<T> {
@@ -36,9 +40,13 @@ async function get<T>(c: LomadeeConfig, path: string, params: Record<string, str
 export async function shorten(c: LomadeeConfig, organizationId: string, url: string): Promise<string | null> {
   const body: Record<string, string> = { organizationId, type: "Custom", url }; if (c.mdasc) body.mdasc = c.mdasc;
   const r = await fetch(new URL("/affiliate/shortener/url", API), { method: "POST", headers: { ...headers(c), "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(15000) });
-  if (!r.ok) return null;
-  const j = (await r.json().catch(() => [])) as { shortUrls?: string[] }[];
-  return (Array.isArray(j) ? j : []).flatMap((ch) => ch.shortUrls || [])[0] || null;
+  const text = await r.text();
+  if (!r.ok) { lastShortenError = `${r.status}: ${text.slice(0, 160)}`; return null; }
+  let j: unknown = []; try { j = JSON.parse(text); } catch { lastShortenError = `resposta não é JSON: ${text.slice(0, 80)}`; return null; }
+  const arr = (Array.isArray(j) ? j : (j as { data?: unknown[] })?.data || []) as { shortUrls?: string[]; message?: string }[];
+  const short = arr.flatMap((ch) => ch.shortUrls || [])[0] || null;
+  if (!short) lastShortenError = arr.map((ch) => ch.message).filter(Boolean).join("; ") || `sem shortUrls em ${text.slice(0, 120)}`;
+  return short;
 }
 
 /** Busca os produtos da medida (até 3 páginas de 100), filtra pela medida exata e grava. Devolve diagnóstico para o admin. */
@@ -57,25 +65,27 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
       if (data.length < 100) break;
     }
   }
-  let budget = opts.shortenBudget ?? 40, shortened = 0, rawLinks = 0;
+  let budget = opts.shortenBudget ?? 40, shortened = 0, rawLinks = 0, matched = 0; lastShortenError = "";
   const rows: { item_id: string; size: string; title: string; brand: string | null; price: string; quantity: number; free_shipping: boolean; permalink: string; thumbnail: string | null; seller: string; sold: null }[] = [];
   for (const [id, p] of seen) {
     const title = String(p.name || "");
     const s = parseTireSize(title);
     if (!s || s.canonical !== size.canonical) continue; // só o que é da medida pedida
+    matched++;
     const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0)) || (p.options || [])[0];
-    const cents = opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0;
-    if (!(cents > 0)) continue;
+    const raw = Number(opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0);
+    const price = Number.isInteger(raw) && raw >= 2000 ? raw / 100 : raw; // a doc fala em centavos; na prática vem em reais com decimais
+    if (!(price > 0)) continue;
     let link = String(p.url || "");
     if (!/lmdee\.link|lomadee/i.test(link)) {
       // URL crua da loja: precisa passar pelo encurtador para ter atribuição. Orçamento por execução por causa do limite de 60/min.
       if (!link.startsWith("https://") || !p.organizationId || budget <= 0) { rawLinks++; continue; }
       const sh = await shorten(c, p.organizationId, link); budget--; if (!sh) { rawLinks++; continue; } link = sh; shortened++;
     }
-    const seller = opt?.seller || (opt?.brands || [])[0] || "Loja parceira";
-    rows.push({ item_id: `LM-${id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: (cents / 100).toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: link, thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller, sold: null });
+    const seller = opt?.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira";
+    rows.push({ item_id: `LM-${id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: link, thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller, sold: null });
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", rows.map((x) => ({ itemId: x.item_id, url: x.permalink })));
-  return { found, pages, items: rows.length, shortened, rawLinks, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
+  return { found, pages, matched, items: rows.length, shortened, rawLinks, shortenError: lastShortenError || undefined, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
 }
