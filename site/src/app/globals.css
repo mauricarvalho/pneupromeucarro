@@ -407,6 +407,9 @@ footer a { text-decoration: none; color: var(--on-top); }
 .adm-ops { display: grid; gap: 12px; }
 .adm-op { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
 .adm-op h2 { font-size: 18px; margin: 0 0 4px; }
+.adm-op.main { border-color: var(--accent); border-width: 2px; }
+.adm-op h3 { font-size: 15px; margin: 0 0 2px; }
+.adm-adv { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 14px; } .adm-adv summary { cursor: pointer; font-weight: 600; } .adm-adv .adm-op { margin-top: 10px; padding: 12px 14px; }
 .adm-op > .muted:last-child { grid-column: 1 / -1; font-size: 12px; word-break: break-all; }
 .adm .lnk { font-size: 13px; }
 .adm-menu-btn { display: none; }

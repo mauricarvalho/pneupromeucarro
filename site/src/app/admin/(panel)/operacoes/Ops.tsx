@@ -1,20 +1,55 @@
 "use client";
 import { useState } from "react";
 
+type Step = { key: string; label: string; url: string; method?: string };
+/** O que "Atualizar tudo" roda, nesta ordem. Cada passo também existe sozinho em "Avançado". */
+const STEPS: Step[] = [
+  { key: "crawl", label: "Buscar anúncios (Mercado Livre + lojas parceiras)", url: "/api/cron/crawl-ml", method: "GET" },
+  { key: "rebrand", label: "Unificar marcas pelo título", url: "/api/admin/rebrand" },
+  { key: "reval", label: "Regenerar as páginas do site", url: "/api/admin/revalidate" },
+];
+
 export default function Ops() {
   const [msg, setMsg] = useState<Record<string, string>>({});
-  async function run(key: string, url: string, method = "POST") {
-    setMsg((m) => ({ ...m, [key]: "executando…" }));
-    const r = await fetch(url, { method });
+  const [busy, setBusy] = useState(false);
+  async function run(s: Step) {
+    setMsg((m) => ({ ...m, [s.key]: "executando…" }));
+    const r = await fetch(s.url, { method: s.method || "POST" });
     const j = await r.json().catch(() => ({}));
-    setMsg((m) => ({ ...m, [key]: r.ok ? JSON.stringify(j.totals || j).slice(0, 300) : `Erro ${r.status}` }));
+    const out = r.ok ? summarize(s.key, j) : `Erro ${r.status}`;
+    setMsg((m) => ({ ...m, [s.key]: out }));
+    return r.ok;
   }
+  async function all() { setBusy(true); for (const s of STEPS) { if (!(await run(s))) break; } setBusy(false); }
   return (
     <div className="adm-ops">
-      <div className="adm-op"><div><h2>Buscar anúncios agora</h2><p className="muted">Varre as medidas da base no Mercado Livre em rodízio (até ~40 s por execução; medidas sem anúncio vão primeiro), grava preços e histórico, limpa anúncios velhos e dispara alertas. Roda sozinho às 06:00 e às 18:00.</p></div><button className="go" onClick={() => run("crawl", "/api/cron/crawl-ml", "GET")}>Executar</button><span className="muted">{msg.crawl}</span></div>
-      <div className="adm-op"><div><h2>Só medidas novas</h2><p className="muted">Busca anúncios apenas das medidas que ainda não têm nenhum (ex.: carros recém-adicionados). Execute algumas vezes até zerar.</p></div><button className="go dark" onClick={() => run("crawlNew", "/api/cron/crawl-ml?only=new", "GET")}>Executar</button><span className="muted">{msg.crawlNew}</span></div>
-      <div className="adm-op"><div><h2>Unificar marcas</h2><p className="muted">Reclassifica a marca de todos os anúncios (Mercado Livre e lojas) pela mesma regra: a marca que aparece primeiro no título. Use quando aparecer marca repetida ou "Pneu" como marca; depois regenera as páginas sozinho.</p></div><button className="go dark" onClick={() => run("rebrand", "/api/admin/rebrand")}>Unificar</button><span className="muted">{msg.rebrand}</span></div>
-      <div className="adm-op"><div><h2>Regenerar páginas</h2><p className="muted">Reconstrói home, medidas, carros e marcas com os dados atuais, sem redeploy. Use depois de um crawl ou de mudar configurações.</p></div><button className="go" onClick={() => run("reval", "/api/admin/revalidate")}>Regenerar</button><span className="muted">{msg.reval}</span></div>
+      <div className="adm-op main">
+        <div>
+          <h2>Atualizar tudo</h2>
+          <p className="muted">Faz os três passos na ordem: busca anúncios novos (ML e lojas), unifica as marcas e regenera as páginas. É o que o cron faz sozinho às 06:00 e às 18:00; clique só quando não quiser esperar. Leva ~1 min.</p>
+          <ol className="plain" style={{ margin: "6px 0 0", fontSize: 13 }}>
+            {STEPS.map((s, i) => <li key={s.key}><b>{i + 1}.</b> {s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key]}</span></li>)}
+          </ol>
+        </div>
+        <button className="go" onClick={all} disabled={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>
+      </div>
+
+      <details className="adm-adv">
+        <summary>Avançado: rodar um passo só</summary>
+        <div className="adm-op"><div><h3>Buscar anúncios</h3><p className="muted"><b>Quando:</b> você quer preços novos agora. Varre as medidas em rodízio (~40 s por execução; o resto fica para a próxima), Mercado Livre e lojas parceiras.</p></div><button className="go dark small" onClick={() => run(STEPS[0])}>Executar</button></div>
+        <div className="adm-op"><div><h3>Só medidas novas</h3><p className="muted"><b>Quando:</b> acabou de adicionar carros/medidas e elas ainda estão sem anúncio. Ignora o rodízio e busca só essas; repita até zerar.</p></div><button className="go dark small" onClick={() => run({ key: "crawlNew", label: "", url: "/api/cron/crawl-ml?only=new", method: "GET" })}>Executar</button><span className="muted">{msg.crawlNew}</span></div>
+        <div className="adm-op"><div><h3>Unificar marcas</h3><p className="muted"><b>Quando:</b> apareceu marca repetida ou &quot;Pneu&quot; como marca na lista. Reclassifica todos os anúncios pela mesma regra (a marca que aparece primeiro no título).</p></div><button className="go dark small" onClick={() => run(STEPS[1])}>Executar</button></div>
+        <div className="adm-op"><div><h3>Regenerar páginas</h3><p className="muted"><b>Quando:</b> mudou uma configuração (links, SEO, logos) e quer ver no site sem esperar o cache de 24 h. Não busca nada novo.</p></div><button className="go dark small" onClick={() => run(STEPS[2])}>Executar</button></div>
+      </details>
     </div>
   );
+}
+
+/** Resumo legível em vez do JSON cru. */
+function summarize(key: string, j: Record<string, unknown>): string {
+  if (key === "crawl") { const t = (j.totals || {}) as { items?: number; priced?: number }; const lm = j.lomadee as Record<string, { items?: number }> | undefined; const lmItems = lm ? Object.values(lm).reduce((a, x) => a + (x?.items || 0), 0) : 0; return `✓ ${t.items ?? "?"} anúncios do ML (${t.priced ?? "?"} com preço)${lm ? `, ${lmItems} das lojas` : ""}`; }
+  if (key === "rebrand") return `✓ ${j.changed ?? 0} marca(s) corrigida(s) em ${j.scanned ?? 0} anúncios`;
+  if (key === "reval") return "✓ páginas regeneradas";
+  if (key === "crawlNew") { const t = (j.totals || {}) as { items?: number }; return `✓ ${t.items ?? 0} anúncios`; }
+  return JSON.stringify(j).slice(0, 200);
 }
