@@ -4,7 +4,7 @@
 // e o link em affiliate_links('lomadee'); o resto do site não muda.
 import { getAffiliateLinks, upsertAffiliateLinks, upsertMlItems } from "./db";
 import { kitQuantity, parseTireSize, type TireSize } from "./tireSize";
-import { KNOWN } from "./brandTier";
+import { brandFromTitle } from "./brandTier";
 import { getLomadeeConfig, lastShortenErrorText, listBrands, shorten, type LomadeeConfig } from "./lomadee";
 
 export type StoreProduct = { id: string; title: string; price: number; url: string; image?: string; free?: boolean };
@@ -119,7 +119,7 @@ async function hipervarejoLegacy(s: TireSize, get: (u: string) => Promise<string
   return out;
 }
 
-const brandOf = (title: string) => { const t = title.toUpperCase(); return KNOWN.find((b) => new RegExp(`(^|[^A-Z])${b}([^A-Z]|$)`).test(t)) || null; };
+const brandOf = brandFromTitle;
 // UA de navegador comum: a PneuStore devolve 403 para UA com nome de bot (Vercel). Identificação fica no header from.
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -5,6 +5,7 @@ import { mlItemsBySize, upsertMlItems, priceHistoryBySize, type MlItemRow } from
 import { getAccessToken } from "./mlAuth";
 import { countTiresInPhoto } from "./photoCount";
 import { getAffiliateConfig, mlAffiliateUrl } from "./affiliate";
+import { brandFromTitle } from "./brandTier";
 
 export type Offer = {
   id: string;
@@ -22,7 +23,6 @@ export type Offer = {
 };
 
 const PREMIUM = ["GOODYEAR", "BRIDGESTONE", "MICHELIN", "PIRELLI", "CONTINENTAL", "DUNLOP", "FIRESTONE", "HANKOOK", "YOKOHAMA"];
-const BRANDS = ["PIRELLI","GOODYEAR","BRIDGESTONE","FIRESTONE","CONTINENTAL","MICHELIN","DUNLOP","HANKOOK","KUMHO","YOKOHAMA","TOYO","NEXEN","MAXXIS","GENERAL","BFGOODRICH","COOPER","FALKEN","WESTLAKE","LINGLONG","TRIANGLE","SUNFULL","APLUS","DURABLE","XBRI","ITARO","ROADSTONE","SAILUN","GITI","LANDSAIL","DOUBLESTAR","GOODRIDE","HIFLY","KENDA","NANKANG","FORMULA","SEIBERLING","BARUM","SPEEDMAX","CACHLAND","JOYROAD","ROYAL BLACK","ANSU","HAIDA","AUSTONE","DELINTE","ATLAS","MINNELL","IRIS","WANLI","ROADX","GREMAX"];
 
 /** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
  *  /sites/MLB/search está restrito a apps homologadas; /products/search continua aberto e devolve
@@ -62,7 +62,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
     if (page.length < limit) break;
   }
   // A busca genérica é dominada por marcas de entrada; as premium ficam fora das 3 páginas. Busca dirigida por marca quando faltou.
-  const seenBrands = new Set(candidates.map((c) => BRANDS.find((b) => String(c.name).toUpperCase().includes(b))).filter(Boolean));
+  const seenBrands = new Set(candidates.map((c) => brandFromTitle(String(c.name))).filter(Boolean));
   for (const b of PREMIUM.filter((x) => !seenBrands.has(x))) {
     try {
       const r = await fetch(`https://api.mercadolibre.com/products/search?status=active&site_id=MLB&q=${encodeURIComponent(`pneu ${b.toLowerCase()} ${size.width}/${size.aspect} r${size.rim}`)}&limit=10`, { headers, cache: "no-store" });
@@ -81,7 +81,7 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
         const up = String(c.name).toUpperCase();
         // Marca: atributo BRAND do catálogo é mais confiável que o título (que às vezes nem cita a marca).
         const attrBrand = String((d?.attributes || []).find((a: { id?: string }) => a.id === "BRAND")?.value_name || "").toUpperCase();
-        const brand = BRANDS.find((b) => up.includes(b)) || (attrBrand && !/GEN[EÉ]RIC|SEM MARCA|RENAULT|CHEVROLET|FIAT|VOLKSWAGEN|HYUNDAI|TOYOTA|HONDA/.test(attrBrand) ? attrBrand : null);
+        const brand = brandFromTitle(up) || (attrBrand && !/GEN[EÉ]RIC|SEM MARCA|RENAULT|CHEVROLET|FIAT|VOLKSWAGEN|HYUNDAI|TOYOTA|HONDA/.test(attrBrand) ? attrBrand : null);
         const thumb = (d?.pictures?.[0]?.url || c.pictures?.[0]?.url || "").replace("http://", "https://") || null;
 
         // Anúncios (vendedores) do produto de catálogo. O programa de afiliados só gera link para ANÚNCIO, não para a página /p/.

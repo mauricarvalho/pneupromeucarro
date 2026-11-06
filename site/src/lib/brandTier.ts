@@ -12,6 +12,13 @@ export const TIER_LABEL: Record<Tier, string> = { premium: "marca premium", inte
 // Marcas de entrada vendidas pelas lojas parceiras: reconhecidas no título (senão o anúncio sai como marca "PNEU").
 const ENTRY = ["ROADWING","SUNNY","TORNEL","ONYX","SUZUKA","EASYMAX","GRIPMASTER","IRIS","COTECHOO","BLACKARROW","AUTOGREEN","APTANY","MIRAGE","DURABLE","WANLI","ROADCRUZA","COMFORSER","HABILEAD","LEAO","MINNELL","ZEETEX","LANVIGATOR","GOALSTAR","INVOVIC","ARIVO","FIREMAX","ROADMARCH","ILINK","HAIDA","SPORTRAK","THREE-A","RAPID","HORIZON","TRACMAX","ROTALLA","DAVANTI","EVERGREEN","DOUBLE COIN","AOSEN","OVATION","WINDFORCE","ANTARES","FULLRUN","CHENGSHAN","TORQUE","GREMAX","SONAR","RYDANZ","ZMAX","PACE","BOTO","GRENLANDER","HILO","JINYU","FARROAD","SUNWIDE","TRAZANO","ARMSTRONG","KAPSEN","WESTLAKE PRO","MATADOR","SEMPERIT","UNIROYAL","FORTUNE","FEDERAL","ACHILLES","DEESTONE","MAXTREK","POWERTRAC","ACCELERA","MASSIMO","SUPERIA","HEADWAY","GOODTRIP","SAFERICH","LANDSPIDER","TRIANGLE PRO"];
 export const KNOWN = [...PREMIUM, ...MID, ...ENTRY];
+/** Marca pelo título: a que aparece PRIMEIRO no texto ("Barum by Continental" é Barum), não a primeira da lista. */
+export function brandFromTitle(title: string | null | undefined): string | null {
+  const t = String(title || "").toUpperCase();
+  let best: { b: string; i: number } | null = null;
+  for (const b of KNOWN) { const m = new RegExp(`(^|[^A-Z])${b}(?=[^A-Z]|$)`).exec(t); if (m && (!best || m.index < best.i)) best = { b, i: m.index }; }
+  return best?.b || null;
+}
 
 /** Apelido do vendedor do ML ("CESARIPNEUSLTDA") em algo legível; lojistas conhecidos pelo nome certo. */
 const SELLERS: Record<string, string> = { PNEUSTORE: "PneuStore", PNEUBEST: "PneuBest", PNEUNET: "Pneunet", HIPERVAREJO: "Hipervarejo", PNEUSMAIS: "Pneus Mais", "PNEUS MAIS": "Pneus Mais", MAGAZINELUIZA: "Magazine Luiza", CARREFOUR: "Carrefour", DPASCHOAL: "DPaschoal", "GBG PNEUS": "GBG Pneus" };
