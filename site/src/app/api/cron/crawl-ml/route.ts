@@ -3,7 +3,9 @@ import { getLomadeeConfig } from "@/lib/lomadee";
 import { after } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
-import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings, minPriceBySize } from "@/lib/db";
+import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings, minPriceBySize, cheapestBySize, sizeAvg30 } from "@/lib/db";
+import { canonicalModel } from "@/lib/models";
+import { sellerName } from "@/lib/brandTier";
 import { sendEmail, dealHtml } from "@/lib/email";
 
 const SITE = process.env.SITE_URL || "https://pneupromeucarro.com.br";
@@ -54,9 +56,12 @@ export async function GET(req: Request) {
   try {
     const due = await dueAlerts();
     const sent: number[] = [];
+    const cheap = due.length ? await cheapestBySize().catch(() => ({} as Awaited<ReturnType<typeof cheapestBySize>>)) : {};
     for (const a of due) {
       const slug = a.size.toLowerCase().replace(/[/ ]+/g, "-");
-      if (await sendEmail(a.email, `Pneu ${a.size} abaixo de R$ ${Number(a.target).toFixed(0)}`, dealHtml(SITE, a.size, a.min, slug, a.token))) sent.push(a.id);
+      const c = cheap[a.size]; const m = c ? canonicalModel(c.brand, c.title) : null; const avg = await sizeAvg30(a.size).catch(() => null);
+      const extra = { brand: c?.brand ? c.brand.charAt(0) + c.brand.slice(1).toLowerCase() : null, model: m?.model || null, seller: c ? sellerName(c.seller) : null, avg: avg?.avg || null, n: c?.n || null };
+      if (await sendEmail(a.email, `Pneu ${a.size} baixou: ${Number(a.min).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} por pneu`, dealHtml(SITE, a.size, a.min, slug, a.token, extra))) sent.push(a.id);
     }
     await markNotified(sent);
     alerts = sent.length;
