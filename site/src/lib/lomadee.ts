@@ -66,6 +66,7 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
     }
   }
   let budget = opts.shortenBudget ?? 40, shortened = 0, rawLinks = 0, matched = 0; lastShortenError = "";
+  const blockedOrgs = new Set<string>(); // lojas sem aprovação: não gastar orçamento do encurtador com elas nesta execução
   const rows: { item_id: string; size: string; title: string; brand: string | null; price: string; quantity: number; free_shipping: boolean; permalink: string; thumbnail: string | null; seller: string; sold: null }[] = [];
   for (const [id, p] of seen) {
     const title = String(p.name || "");
@@ -79,13 +80,27 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
     let link = String(p.url || "");
     if (!/lmdee\.link|lomadee/i.test(link)) {
       // URL crua da loja: precisa passar pelo encurtador para ter atribuição. Orçamento por execução por causa do limite de 60/min.
-      if (!link.startsWith("https://") || !p.organizationId || budget <= 0) { rawLinks++; continue; }
-      const sh = await shorten(c, p.organizationId, link); budget--; if (!sh) { rawLinks++; continue; } link = sh; shortened++;
+      if (!link.startsWith("https://") || !p.organizationId || budget <= 0 || blockedOrgs.has(p.organizationId)) { rawLinks++; continue; }
+      const sh = await shorten(c, p.organizationId, link); budget--;
+      if (!sh) { rawLinks++; if (/approval/i.test(lastShortenError)) blockedOrgs.add(p.organizationId); continue; }
+      link = sh; shortened++;
     }
     const seller = opt?.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira";
     rows.push({ item_id: `LM-${id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: link, thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller, sold: null });
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", rows.map((x) => ({ itemId: x.item_id, url: x.permalink })));
-  return { found, pages, matched, items: rows.length, shortened, rawLinks, shortenError: lastShortenError || undefined, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
+  return { found, pages, matched, items: rows.length, shortened, rawLinks, blockedOrgs: [...blockedOrgs], shortenError: lastShortenError || undefined, stores: [...new Set(rows.map((x) => x.seller))], sample: [...seen.values()].slice(0, 2).map((p) => ({ name: p.name, url: p.url, price: p.options?.[0]?.pricing?.[0]?.price, seller: p.options?.[0]?.seller })) };
+}
+
+export type LmBrand = { id: string; name: string; slug?: string; site?: string; segment?: string; logo?: string; commission?: { value?: number; transfer?: number }; network?: { active?: boolean; isPublic?: boolean }; channels?: { id?: string; name?: string; availableChannel?: boolean; shortUrls?: string[]; message?: string }[] };
+/** Lista marcas/lojas do Lomadee (paginado de 20) com o estado do canal: se há `message` de aprovação, ainda não estamos afiliados. */
+export async function listBrands(c: LomadeeConfig, search = "", maxPages = 10): Promise<LmBrand[]> {
+  const out: LmBrand[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const j = await get<{ data?: LmBrand[]; pagination?: { totalPages?: number } }>(c, "/affiliate/brands", { search, page: String(page), limit: "20" });
+    out.push(...(j.data || []));
+    if (!j.data?.length || page >= (j.pagination?.totalPages || 1)) break;
+  }
+  return out;
 }

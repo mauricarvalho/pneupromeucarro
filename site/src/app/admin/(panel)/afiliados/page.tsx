@@ -3,6 +3,7 @@ import { authorizeUrl } from "@/lib/mlAuth";
 import SettingsForm from "../SettingsForm";
 import AdminTabs from "../AdminTabs";
 import LomadeeTest from "./LomadeeTest";
+import LomadeeBrands from "./LomadeeBrands";
 
 export const dynamic = "force-dynamic";
 
