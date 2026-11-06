@@ -183,3 +183,34 @@ export async function attachPanelLinks(size: TireSize, links: { name: string; ur
   await upsertAffiliateLinks("lomadee", rows.map((r) => ({ itemId: r.item_id, url: byName.get(key(r.title))! })));
   return { feed: seen.size, received: links.length, saved: rows.length, unmatched: unmatched.slice(0, 10), unmatchedCount: unmatched.length };
 }
+
+/** Versão em lote de attachPanelLinks: puxa o feed uma vez ("pneu", até 8 páginas de 100) e casa todos os links pelo nome. */
+export async function attachPanelLinksBulk(links: { name: string; url: string }[], cfg?: LomadeeConfig) {
+  const c = cfg || (await getLomadeeConfig());
+  if (!c.key) return { error: "sem API key" };
+  const key = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+  const byName = new Map(links.filter((l) => /^https:\/\/(lmdee\.link|compre\.vc|acesse\.vc)\//.test(l.url)).map((l) => [key(l.name), l.url]));
+  const seen = new Map<string, LmProduct>(); let pages = 0;
+  for (const search of ["pneu aro", "pneu"]) {
+    for (let page = 1; page <= 8; page++) {
+      const j = await get<{ data?: LmProduct[] }>(c, "/affiliate/products", { search, page: String(page), limit: "100", isAvailable: "true" }); pages++;
+      for (const p of j.data || []) { const id = String(p.id || p._id || ""); if (id && !seen.has(id)) seen.set(id, p); }
+      if ((j.data || []).length < 100) break;
+    }
+    if ([...seen.values()].filter((p) => byName.has(key(String(p.name || "")))).length >= byName.size * 0.9) break; // já casou quase tudo
+  }
+  const rows: Parameters<typeof upsertMlItems>[0] = []; const matchedKeys = new Set<string>();
+  for (const p of seen.values()) {
+    const title = String(p.name || ""); const k = key(title); const link = byName.get(k); if (!link) continue;
+    const s = parseTireSize(title); if (!s || isNotNewTire(title)) continue;
+    const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0)) || (p.options || [])[0];
+    const raw = Number(opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0); const price = Number.isInteger(raw) && raw >= 2000 ? raw / 100 : raw;
+    if (!(price > 0)) continue;
+    matchedKeys.add(k);
+    rows.push({ item_id: `LM-${p.id || p._id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: String(p.url || ""), thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller: opt?.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira", sold: null });
+  }
+  await upsertMlItems(rows);
+  await upsertAffiliateLinks("lomadee", rows.map((r) => ({ itemId: r.item_id, url: byName.get(key(r.title))! })));
+  const unmatched = [...byName.keys()].filter((k) => !matchedKeys.has(k));
+  return { feed: seen.size, pages, received: links.length, saved: rows.length, sizes: new Set(rows.map((r) => r.size)).size, unmatchedCount: unmatched.length, unmatched: unmatched.slice(0, 8) };
+}
