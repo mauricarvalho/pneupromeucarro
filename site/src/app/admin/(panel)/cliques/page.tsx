@@ -32,7 +32,7 @@ export default async function Cliques({ searchParams }: { searchParams: Promise<
       </div>
       <div className="filters" style={{ position: "static", border: 0, padding: 0, marginBottom: 12 }}><span className="muted">Período dos quadros:</span>{[7, 30, 90].map((d) => <a key={d} className="chip" aria-current={d === days ? "page" : undefined} href={`/admin/cliques?dias=${d}`} style={d === days ? {} : { background: "var(--panel)", color: "var(--fg)" }}>{d} dias</a>)}</div>
       <section className="adm-sec"><h2>Por dia</h2>
-        <div className="cday">{series.map((d, i) => <span key={d.d} title={`${d.d.slice(8)}/${d.d.slice(5, 7)}: ${d.n}`}><b>{d.n || ""}</b><i style={{ height: `${d.n ? Math.max(3, (d.n / max) * 100) : 0}%` }} /><small>{i % labelEvery === 0 || i === days - 1 ? `${d.d.slice(8)}/${d.d.slice(5, 7)}` : ""}</small></span>)}</div>
+        <div className="cday">{series.map((d, i) => <span key={d.d} title={`${d.d.slice(8)}/${d.d.slice(5, 7)}: ${d.n}`}><b>{d.n || ""}</b><i style={{ height: `${d.n ? Math.max(3, (d.n / max) * 100) : 0}%` }} /><small>{(days - 1 - i) % labelEvery === 0 ? `${d.d.slice(8)}/${d.d.slice(5, 7)}` : ""}</small></span>)}</div>
         {!c.byDay.length ? <p className="muted">sem cliques no período</p> : null}
       </section>
       <div className="adm-grid2">
