@@ -8,7 +8,7 @@ import LomadeeBrands from "./LomadeeBrands";
 export const dynamic = "force-dynamic";
 
 export default async function Afiliados() {
-  const v = await getSettings(["aff_ml_tool", "aff_ml_word", "aff_pneustore_link", "aff_lomadee_apikey", "aff_lomadee_orgs", "aff_lomadee_mdasc", "aff_store_links", "aff_awin_id", "aff_awin_token", "aff_amazon_tag"]);
+  const v = await getSettings(["aff_ml_tool", "aff_ml_word", "aff_pneustore_link", "aff_lomadee_apikey", "aff_lomadee_orgs", "aff_lomadee_mdasc", "aff_awin_id", "aff_awin_token", "aff_amazon_tag"]);
   const mlUser = await getSetting("ml_user_id");
   const mlAuthUrl = process.env.MELI_APP_ID ? authorizeUrl(`${process.env.SITE_URL || "https://pneupromeucarro.vercel.app"}/api/ml/callback`) : null;
   return (
@@ -31,7 +31,6 @@ export default async function Afiliados() {
           { key: "aff_lomadee_apikey", label: "API key (x-api-key)", type: "password", hint: "Painel Lomadee → Configurações → API keys → Criar, com os escopos products:read e shortener:write. Com a chave, o crawl diário busca cada medida em /affiliate/products e grava todas as lojas em que você está aprovado, com link já atribuído." },
           { key: "aff_lomadee_orgs", label: "Limitar a marcas/lojas (organizationIds, separados por vírgula; opcional)", placeholder: "cb279f6a-4d1d-4a09-837e-51628915e74e", hint: "Vazio = tudo em que você está aprovado. O ID aparece no export de produtos do painel (coluna organizationId)." },
           { key: "aff_lomadee_mdasc", label: "mdasc (identificador de rastreio; opcional)", hint: "Acrescentado como ?mdasc= nos links encurtados; útil para separar o site de outros canais nos relatórios." },
-          { key: "aff_store_links", label: "Lojas parceiras (links de loja)", type: "textarea", placeholder: "PneuStore | https://lmdee.link/xxxx | frete grátis acima de R$ 299\nPneus Online | https://lmdee.link/yyyy", hint: "Uma por linha: Nome | link (lmdee.link ou deeplink) | observação opcional. Aparecem em 'Procure também em' nas páginas de medida e de carro e no rodapé, com rel=sponsored." },
         ]} />
         <LomadeeTest />
         </div>
