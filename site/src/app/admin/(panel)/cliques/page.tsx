@@ -1,0 +1,51 @@
+import { clickStats } from "@/lib/db";
+export const dynamic = "force-dynamic";
+const dt = (s: string) => new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Cliques em "Ver na loja": registro próprio (não depende do GA). Loja de destino, anúncio, página de origem, cidade, aparelho. */
+export default async function Cliques({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
+  const { dias } = await searchParams;
+  const days = [7, 30, 90].includes(Number(dias)) ? Number(dias) : 30;
+  const c = await clickStats(days);
+  const max = Math.max(1, ...c.byDay.map((d) => d.n));
+  const Bars = ({ title, rows, mono }: { title: string; rows: { k: string; n: number }[]; mono?: boolean }) => {
+    const top = Math.max(1, ...rows.map((r) => r.n));
+    return (
+      <section className="adm-sec"><h2>{title}</h2>
+        {rows.length ? <ol className="cbars">{rows.map((r) => <li key={r.k}><span className={mono ? "k mono" : "k"} title={r.k}>{r.k}</span><span className="bar"><i style={{ width: `${(r.n / top) * 100}%` }} /></span><b>{r.n}</b></li>)}</ol> : <p className="muted">sem cliques no período</p>}
+      </section>
+    );
+  };
+  return (
+    <>
+      <h1>Cliques nas ofertas</h1>
+      <p className="muted">Cada clique em "Ver na loja" registra loja de destino, anúncio, página de origem, cidade (geolocalização da Vercel) e aparelho. Sem cookie; IP guardado só como hash diário; seus cliques (opt-out do admin) não entram. Retenção: 180 dias.</p>
+      <div className="adm-cards">
+        <div><b>{c.today}</b><span>hoje</span></div>
+        <div><b>{c.d7}</b><span>últimos 7 dias</span></div>
+        <div><b>{c.d30}</b><span>últimos 30 dias</span></div>
+        <div><b>{c.total}</b><span>desde o início</span></div>
+      </div>
+      <div className="filters" style={{ position: "static", border: 0, padding: 0, marginBottom: 12 }}><span className="muted">Período dos quadros:</span>{[7, 30, 90].map((d) => <a key={d} className="chip" aria-current={d === days ? "page" : undefined} href={`/admin/cliques?dias=${d}`} style={d === days ? {} : { background: "var(--panel)", color: "var(--fg)" }}>{d} dias</a>)}</div>
+      <section className="adm-sec"><h2>Por dia</h2>
+        {c.byDay.length ? <div className="cday">{c.byDay.map((d) => <span key={d.d} title={`${d.d}: ${d.n}`}><i style={{ height: `${Math.max(4, (d.n / max) * 100)}%` }} /><small>{d.d.slice(8)}/{d.d.slice(5, 7)}</small></span>)}</div> : <p className="muted">sem cliques no período</p>}
+      </section>
+      <div className="adm-grid2">
+        <Bars title="Loja de destino" rows={c.byStore} />
+        <Bars title="Cidade" rows={c.byCity} />
+        <Bars title="Página de origem" rows={c.byPage} mono />
+        <Bars title="Medida" rows={c.bySize} />
+        <Bars title="Anúncio clicado" rows={c.byTitle} />
+        <Bars title="Aparelho" rows={c.byDevice} />
+      </div>
+      <section className="adm-sec"><h2>Últimos 100 cliques</h2>
+        {c.recent.length ? (
+          <div className="tablewrap"><table className="adm-table">
+            <thead><tr><th>Quando</th><th>Cidade</th><th>Loja</th><th>Anúncio</th><th>Página</th><th>Aparelho</th></tr></thead>
+            <tbody>{c.recent.map((r) => <tr key={r.id}><td>{dt(r.created_at)}</td><td>{[r.city, r.region].filter(Boolean).join(" – ") || "—"}</td><td>{r.store || "—"}</td><td title={r.title || ""}>{(r.title || r.item_id || "—").slice(0, 48)}</td><td className="mono">{r.page || "—"}</td><td>{r.device || "—"}</td></tr>)}</tbody>
+          </table></div>
+        ) : <p className="muted">Nenhum clique registrado ainda.</p>}
+      </section>
+    </>
+  );
+}

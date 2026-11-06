@@ -82,7 +82,7 @@ export default async function Home() {
             <div className="sec-head"><h2>{drops.length ? "Caíram de preço hoje" : "Mais baratos de hoje"}</h2><Link href="/pneu">ver todas</Link></div>
             <ul className="drops">
               {showcase.map((d) => (
-                <li key={d.id}><a href={d.url} rel="sponsored nofollow noopener" target="_blank">
+                <li key={d.id}><a href={d.url} data-id={d.id} rel="sponsored nofollow noopener" target="_blank">
                   <img src={d.thumb} alt="" loading="lazy" />
                   <span className="w">{d.size} · {cap(d.brand || "") || "Pneu"}</span>
                   <Price v={d.unit} size="md" />

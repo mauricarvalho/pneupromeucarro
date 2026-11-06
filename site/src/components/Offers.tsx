@@ -119,7 +119,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
               {best.series.length >= 2 ? <PriceChart series={best.series} small label={`Preço do ${cap(best.brand)} nos últimos ${best.series.length} dias`} /> : null}
             </div>
           </div>
-          <a href={best.items[0].url} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
+          <a href={best.items[0].url} data-id={best.items[0].id} data-seller={sellerName(best.items[0].seller)} rel={best.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank" className="go with-price">Ver na loja <span style={{ fontWeight: 600, fontSize: 14, opacity: .9 }}>{sellerName(best.items[0].seller)} →</span></a>
           <div className="best-foot">{alerts ? <a className="alert-cta" href="#alerta">🔔 Avisar quando {size} baixar</a> : null}<ReportLink itemId={best.items[0].id} size={size} /></div>
           {best.items.length > 1 ? <details className="more"><summary>Outros {best.items.length - 1} {best.items.length - 1 === 1 ? "anúncio" : "anúncios"} deste pneu{best.sellers > 1 ? ` (${best.sellers} vendedores)` : ""}</summary><ol className="olist sellers">{best.items.slice(1).map((o) => <SellerRow key={o.id} o={o} fmt={fmt} size={size} />)}</ol></details> : null}
         </div>
@@ -162,7 +162,7 @@ export default function Offers({ offers, size, alerts, logoV = {}, avg30 = null 
       <div className={`actionbar${picked.length >= 2 ? " has-compare" : ""}`}>
         {picked.length >= 2 ? <a className="go dark" href="#ofertas" onClick={(e) => { e.preventDefault(); document.querySelector(".compare")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Comparar {picked.map((g) => cap(g.brand)).join(" × ")}</a>
           : picked.length === 1 ? <span className="go ghost" style={{ flex: 1 }}>Marque mais um para comparar</span>
-          : <a className="go dark" href={best?.items[0].url || "#"} rel="sponsored nofollow noopener" target="_blank">Ver a melhor oferta</a>}
+          : <a className="go dark" href={best?.items[0].url || "#"} data-id={best?.items[0].id} data-seller={best ? sellerName(best.items[0].seller) : undefined} rel="sponsored nofollow noopener" target="_blank">Ver a melhor oferta</a>}
         {alerts ? <a className="ico" href="#alerta" aria-label="Avisar quando baixar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21a2 2 0 004 0" /></svg></a> : null}
       </div>
     </section>
@@ -184,7 +184,7 @@ function SellerRow({ o, size }: { o: Offer; fmt?: (u: number) => string; size: s
   const rel = o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener";
   return (
     <li>
-      <a href={o.url} rel={rel} target="_blank">
+      <a href={o.url} data-id={o.id} data-seller={sellerName(o.seller)} rel={rel} target="_blank">
         <span className="what"><span className="brand">{sellerLabel(o.seller, o.id)}</span><span className="meta">{o.quantity > 1 ? `anúncio de ${o.quantity} pneus` : "anúncio unitário"} · {o.freeShipping ? <b className="ship">frete grátis</b> : "frete à parte"}{o.sold ? ` · ${o.sold.toLocaleString("pt-BR")} vendidos` : ""}</span></span>
         <span className="price">{unit > 0 ? <Price v={unit} size="sm" /> : <span className="per">ver preço</span>}</span>
         <span className="go small">Ver na loja →</span>
@@ -219,7 +219,7 @@ function ComparePanel({ groups, perSet, onRemove, onClear }: { groups: Group[]; 
           <thead><tr><th><button type="button" className="lnk" onClick={onClear}>limpar</button></th>{groups.map((g) => <th key={g.key}><div className="col">{g.items[0]?.thumbnail ? <img src={g.items[0].thumbnail} alt="" width={44} height={44} /> : null}<span className="brand">{cap(g.brand) || "Pneu"}</span><span className="model">{g.model}</span><button type="button" className="lnk" onClick={() => onRemove(g.key)}>tirar</button></div></th>)}</tr></thead>
           <tbody>
             {rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{groups.map((g) => <td key={g.key}>{r.cell(g)}</td>)}</tr>)}
-            <tr><th scope="row"></th>{groups.map((g) => <td key={g.key}>{g.items[0] ? <a className={`go small${g === base ? "" : " dark"}`} href={g.items[0].url} rel={g.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">Ver oferta</a> : null}</td>)}</tr>
+            <tr><th scope="row"></th>{groups.map((g) => <td key={g.key}>{g.items[0] ? <a className={`go small${g === base ? "" : " dark"}`} href={g.items[0].url} data-id={g.items[0].id} data-seller={sellerName(g.items[0].seller)} rel={g.items[0].affiliate ? "sponsored nofollow noopener" : "nofollow noopener"} target="_blank">Ver oferta</a> : null}</td>)}</tr>
           </tbody>
         </table>
       </div>

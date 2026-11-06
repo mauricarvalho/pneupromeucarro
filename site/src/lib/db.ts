@@ -53,6 +53,9 @@ export function ensureSchema() {
       )`;
       // Reportes de visitantes sobre um anúncio (preço diferente, kit/unidade errado, fora do ar…). Curadoria em /admin/anomalias.
       await db`CREATE TABLE IF NOT EXISTS item_reports (id SERIAL PRIMARY KEY, item_id TEXT NOT NULL, size TEXT, reason TEXT NOT NULL, note TEXT, ip TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), resolved_at TIMESTAMPTZ)`;
+      // Cliques em "Ver na loja" (primeira parte, sem cookie): loja, anúncio, página de origem, cidade (geo da Vercel), aparelho, IP com hash.
+      await db`CREATE TABLE IF NOT EXISTS offer_clicks (id SERIAL PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), item_id TEXT, store TEXT, title TEXT, size TEXT, page TEXT, city TEXT, region TEXT, country TEXT, device TEXT, ref TEXT, ip TEXT)`;
+      await db`CREATE INDEX IF NOT EXISTS offer_clicks_created ON offer_clicks (created_at DESC)`;
     })();
   }
   return ready;
@@ -579,3 +582,45 @@ export async function alertStats(): Promise<{ total: number; confirmed: number; 
   const bySize = (await db`SELECT size, count(*)::int AS n FROM price_alerts WHERE confirmed_at IS NOT NULL GROUP BY size ORDER BY n DESC LIMIT 10`) as { size: string; n: number }[];
   return { ...t, recent, bySize };
 }
+
+// ---- Cliques em ofertas (analytics próprio) ----
+export type ClickRow = { item_id: string | null; store: string | null; title: string | null; size: string | null; page: string | null; city: string | null; region: string | null; country: string | null; device: string | null; ref: string | null; ip: string | null };
+export async function addClick(c: ClickRow): Promise<boolean> {
+  const db = sql();
+  if (!db) return false;
+  await ensureSchema();
+  // 60 cliques/hora por IP: o suficiente para uma pessoa comparando; barra script.
+  if (c.ip) { const [{ n }] = (await db`SELECT COUNT(*)::int AS n FROM offer_clicks WHERE ip = ${c.ip} AND created_at > now() - interval '1 hour'`) as { n: number }[]; if (n >= 60) return false; }
+  await db`INSERT INTO offer_clicks (item_id, store, title, size, page, city, region, country, device, ref, ip) VALUES (${c.item_id}, ${c.store}, ${c.title}, ${c.size}, ${c.page}, ${c.city}, ${c.region}, ${c.country}, ${c.device}, ${c.ref}, ${c.ip})`;
+  return true;
+}
+export async function itemBrief(itemId: string): Promise<{ seller: string | null; title: string; size: string } | null> {
+  const db = sql();
+  if (!db) return null;
+  const r = (await db`SELECT seller, title, size FROM ml_items WHERE item_id = ${itemId} LIMIT 1`) as { seller: string | null; title: string; size: string }[];
+  return r[0] || null;
+}
+type Agg = { k: string; n: number }[];
+export async function clickStats(days = 30): Promise<{ today: number; d7: number; d30: number; total: number; byDay: { d: string; n: number }[]; byStore: Agg; byCity: Agg; byPage: Agg; bySize: Agg; byTitle: Agg; byDevice: Agg; recent: (ClickRow & { id: number; created_at: string })[] }> {
+  const db = sql();
+  const empty = { today: 0, d7: 0, d30: 0, total: 0, byDay: [], byStore: [], byCity: [], byPage: [], bySize: [], byTitle: [], byDevice: [], recent: [] };
+  if (!db) return empty;
+  await ensureSchema();
+  const iv = `${days} days`;
+  const [t] = (await db`SELECT count(*) FILTER (WHERE created_at > date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')::int AS today,
+                              count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS d7, count(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS d30, count(*)::int AS total FROM offer_clicks`) as { today: number; d7: number; d30: number; total: number }[];
+  // Uma query por coluna (o driver não aceita nome de coluna como parâmetro).
+  const Q: Record<string, () => Promise<Agg>> = {
+    store: async () => (await db`SELECT COALESCE(store, '—') AS k, count(*)::int AS n FROM offer_clicks WHERE created_at > now() - ${iv}::interval GROUP BY 1 ORDER BY n DESC LIMIT 15`) as Agg,
+    city: async () => (await db`SELECT COALESCE(NULLIF(city, '') || COALESCE(' – ' || region, ''), '—') AS k, count(*)::int AS n FROM offer_clicks WHERE created_at > now() - ${iv}::interval GROUP BY 1 ORDER BY n DESC LIMIT 15`) as Agg,
+    page: async () => (await db`SELECT COALESCE(page, '—') AS k, count(*)::int AS n FROM offer_clicks WHERE created_at > now() - ${iv}::interval GROUP BY 1 ORDER BY n DESC LIMIT 15`) as Agg,
+    size: async () => (await db`SELECT COALESCE(size, '—') AS k, count(*)::int AS n FROM offer_clicks WHERE created_at > now() - ${iv}::interval GROUP BY 1 ORDER BY n DESC LIMIT 15`) as Agg,
+    title: async () => (await db`SELECT COALESCE(title, '—') AS k, count(*)::int AS n FROM offer_clicks WHERE created_at > now() - ${iv}::interval GROUP BY 1 ORDER BY n DESC LIMIT 15`) as Agg,
+    device: async () => (await db`SELECT COALESCE(device, '—') AS k, count(*)::int AS n FROM offer_clicks WHERE created_at > now() - ${iv}::interval GROUP BY 1 ORDER BY n DESC LIMIT 15`) as Agg,
+  };
+  const agg = (col: string) => Q[col]();
+  const byDay = (await db`SELECT to_char(created_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS d, count(*)::int AS n FROM offer_clicks WHERE created_at > now() - ${iv}::interval GROUP BY 1 ORDER BY 1`) as { d: string; n: number }[];
+  const recent = (await db`SELECT * FROM offer_clicks ORDER BY created_at DESC LIMIT 100`) as (ClickRow & { id: number; created_at: string })[];
+  return { ...t, byDay, byStore: await agg("store"), byCity: await agg("city"), byPage: await agg("page"), bySize: await agg("size"), byTitle: await agg("title"), byDevice: await agg("device"), recent };
+}
+export async function purgeOldClicks(): Promise<void> { const db = sql(); if (!db) return; await db`DELETE FROM offer_clicks WHERE created_at < now() - interval '180 days'`; }

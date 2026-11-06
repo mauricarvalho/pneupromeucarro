@@ -3,7 +3,7 @@ import { getLomadeeConfig } from "@/lib/lomadee";
 import { after } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
-import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings, minPriceBySize, cheapestBySize, sizeAvg30 } from "@/lib/db";
+import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings, minPriceBySize, cheapestBySize, sizeAvg30, purgeOldClicks } from "@/lib/db";
 import { canonicalModel } from "@/lib/models";
 import { sellerName } from "@/lib/brandTier";
 import { sendEmail, dealHtml } from "@/lib/email";
@@ -51,6 +51,7 @@ export async function GET(req: Request) {
     lm.stores = "cadeia iniciada em /api/cron/crawl-stores";
   }
   const purged = await purgeStaleItems().catch(() => 0);
+  await purgeOldClicks().catch(() => {});
   // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.
   let alerts = 0;
   try {

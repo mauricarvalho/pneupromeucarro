@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { inventoryStats, lastCrawlRuns, getSetting, getAffiliateLinks, pendingMlItems, alertStats } from "@/lib/db";
+import { inventoryStats, lastCrawlRuns, getSetting, getAffiliateLinks, pendingMlItems, alertStats, clickStats } from "@/lib/db";
 import { getAffiliateConfig } from "@/lib/affiliate";
 import { brandSummaries } from "@/lib/brands";
 import { allSizes } from "@/lib/vehicles";
@@ -11,6 +11,7 @@ const ENV = ["DATABASE_URL", "ADMIN_TOKEN", "ADMIN_PASSWORD", "MELI_APP_ID", "ME
 
 export default async function Painel() {
   const [inv, runs, cfg, brands, linked, pending] = await Promise.all([inventoryStats(), lastCrawlRuns(5), getAffiliateConfig(), brandSummaries().catch(() => []), getAffiliateLinks("mercadolivre"), pendingMlItems(2000)]);
+  const ck = await clickStats(7).catch(() => ({ today: 0, d7: 0, d30: 0, total: 0 }));
   const al = await alertStats().catch(() => ({ total: 0, confirmed: 0, pending: 0, notified: 0, week: 0, recent: [], bySize: [] }));
   const mlUser = await getSetting("ml_user_id");
   const mlExpires = Number((await getSetting("ml_expires_at")) || 0);
@@ -31,6 +32,7 @@ export default async function Painel() {
         <div><b>{inv.sizes}/{sizes.length}</b><span>medidas com oferta</span></div>
         <div><b>{brands.length}</b><span>marcas (2+ medidas)</span></div>
         <div><b>{Object.keys(linked).length}</b><span>links meli.la</span></div>
+        <div><b>{ck.d7}</b><span><Link href="/admin/cliques">cliques nas ofertas</Link> em 7 dias · {ck.today} hoje</span></div>
         <div><b>{al.confirmed}</b><span><Link href="/admin/email">alertas de preço</Link> confirmados{al.pending ? ` · ${al.pending} aguardando confirmação` : ""}{al.week ? ` · ${al.week} esta semana` : ""}</span></div>
       </div>
 
