@@ -1,3 +1,4 @@
+import { BY_BRAND } from "./brandDict";
 // Dicionário de modelos por marca. Cada entrada: nome canônico + apelidos como aparecem nos títulos (maiúsculas, sem acento).
 // Casa o apelido mais longo primeiro. Quem não casa recebe um nome limpo do título e `known: false` (fila para cadastro no admin).
 const M: Record<string, [string, ...string[]][]> = {
@@ -69,6 +70,10 @@ export function canonicalModel(brand: string | null | undefined, title: string, 
   // Ordem do dicionário: o específico vem antes do genérico ("Ecopia EP150" antes de "Ecopia"); qualquer apelido casa.
   for (const [name, ...aliases] of list) {
     if (aliases.some((a) => new RegExp(`(?:^|[^A-Z0-9])${esc(a)}(?=$|[^A-Z0-9])`).test(t))) return { brand: b, model: name, spec, extra: flags, known: true };
+  }
+  // Modelos do dicionário de marcas (src/data/brands.json), quando o dicionário de apelidos acima não cobre.
+  for (const name of [...(BY_BRAND[b]?.models || [])].sort((x, y) => y.length - x.length)) {
+    if (new RegExp(`(?:^|[^A-Z0-9])${esc(norm(name))}(?=$|[^A-Z0-9])`).test(t)) return { brand: b, model: name, spec, extra: flags, known: true };
   }
   // fallback: tira medida, "pneu", kit, aro, marca, índice e carros; capitaliza o que sobrar
   let rest = t

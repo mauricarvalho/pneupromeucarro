@@ -4,7 +4,7 @@
 // e o link em affiliate_links('lomadee'); o resto do site não muda.
 import { getAffiliateLinks, upsertAffiliateLinks, upsertMlItems } from "./db";
 import { kitQuantity, parseTireSize, type TireSize } from "./tireSize";
-import { brandFromTitle } from "./brandTier";
+import { resolveBrand, isNotNewTire } from "./brandDict";
 import { getLomadeeConfig, lastShortenErrorText, listBrands, shorten, type LomadeeConfig } from "./lomadee";
 
 export type StoreProduct = { id: string; title: string; price: number; url: string; image?: string; free?: boolean };
@@ -119,7 +119,7 @@ async function hipervarejoLegacy(s: TireSize, get: (u: string) => Promise<string
   return out;
 }
 
-const brandOf = brandFromTitle;
+const brandOf = (t: string) => resolveBrand(t);
 // UA de navegador comum: a PneuStore devolve 403 para UA com nome de bot (Vercel). Identificação fica no header from.
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -173,7 +173,7 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
     results.push(res);
     const seen = new Set<string>();
     for (const p of prods) {
-      const s = parseTireSize(p.title); if (!s || s.canonical !== size.canonical) continue;
+      const s = parseTireSize(p.title); if (!s || s.canonical !== size.canonical || isNotNewTire(p.title)) continue;
       res.matched++;
       const itemId = `LS-${ad.host.split(".")[0]}-${p.id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60);
       if (seen.has(itemId)) continue; seen.add(itemId);

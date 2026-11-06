@@ -5,7 +5,7 @@
 // (store 'lomadee'); o resto do site não muda. A API antiga (api.lomadee.com/v3 com appToken+sourceId) foi desligada.
 import { getSettings, upsertMlItems, upsertAffiliateLinks } from "./db";
 import { parseTireSize, kitQuantity, type TireSize } from "./tireSize";
-import { brandFromTitle } from "./brandTier";
+import { resolveBrand, isNotNewTire } from "./brandDict";
 
 const API = process.env.LOMADEE_API || "https://api.lomadee.com.br";
 
@@ -23,7 +23,7 @@ export type LomadeeConfig = Awaited<ReturnType<typeof getLomadeeConfig>>;
 /** Nome da loja a partir do domínio quando a API não traz seller: magazinemateus.com.br → "Magazine Mateus". */
 const STORE_NAMES: Record<string, string> = { pneustore: "PneuStore", magazineluiza: "Magazine Luiza", magazinemateus: "Magazine Mateus", americanas: "Americanas", casasbahia: "Casas Bahia", pontofrio: "Ponto", extra: "Extra", carrefour: "Carrefour", shoptime: "Shoptime", submarino: "Submarino", pneusonline: "Pneus Online", kabum: "KaBuM!", amazon: "Amazon", leroymerlin: "Leroy Merlin" };
 function sellerFromUrl(u: string) { try { const h = new URL(u).hostname.replace(/^www\./, ""); const key = h.split(".")[0].toLowerCase(); return STORE_NAMES[key] || key.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); } catch { return ""; } }
-const brandOf = brandFromTitle;
+const brandOf = (t: string) => resolveBrand(t);
 let lastShortenError = "";
 export const lastShortenErrorText = () => lastShortenError;
 const headers = (c: LomadeeConfig) => ({ "x-api-key": c.key, accept: "application/json" });
@@ -88,7 +88,7 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
   for (const [id, p] of seen) {
     const title = String(p.name || "");
     const s = parseTireSize(title);
-    if (!s || s.canonical !== size.canonical) continue; // só o que é da medida pedida
+    if (!s || s.canonical !== size.canonical || isNotNewTire(title)) continue; // só pneu novo da medida pedida
     matched++;
     const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0)) || (p.options || [])[0];
     const raw = Number(opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0);

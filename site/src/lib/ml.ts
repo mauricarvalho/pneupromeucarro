@@ -5,7 +5,8 @@ import { mlItemsBySize, upsertMlItems, priceHistoryBySize, type MlItemRow } from
 import { getAccessToken } from "./mlAuth";
 import { countTiresInPhoto } from "./photoCount";
 import { getAffiliateConfig, mlAffiliateUrl } from "./affiliate";
-import { brandFromTitle } from "./brandTier";
+import { brandFromTitle, PREMIUM } from "./brandTier";
+import { resolveBrand, isNotNewTire } from "./brandDict";
 
 export type Offer = {
   id: string;
@@ -22,7 +23,6 @@ export type Offer = {
   history: { d: string; p: number }[]; // preço unitário por dia
 };
 
-const PREMIUM = ["GOODYEAR", "BRIDGESTONE", "MICHELIN", "PIRELLI", "CONTINENTAL", "DUNLOP", "FIRESTONE", "HANKOOK", "YOKOHAMA"];
 
 /** Consulta o catálogo de produtos do ML por medida e grava no banco (fila para gerar links).
  *  /sites/MLB/search está restrito a apps homologadas; /products/search continua aberto e devolve
@@ -81,7 +81,8 @@ export async function crawlML(size: TireSize, limit = 50): Promise<CrawlStats> {
         const up = String(c.name).toUpperCase();
         // Marca: atributo BRAND do catálogo é mais confiável que o título (que às vezes nem cita a marca).
         const attrBrand = String((d?.attributes || []).find((a: { id?: string }) => a.id === "BRAND")?.value_name || "").toUpperCase();
-        const brand = brandFromTitle(up) || (attrBrand && !/GEN[EÉ]RIC|SEM MARCA|RENAULT|CHEVROLET|FIAT|VOLKSWAGEN|HYUNDAI|TOYOTA|HONDA/.test(attrBrand) ? attrBrand : null);
+        const brand = resolveBrand(up, attrBrand); // título → modelo → atributo (só se for marca do dicionário)
+        if (isNotNewTire(up)) return; // remold, câmara de ar etc. não entram (afiliado do ML veda promover reformado)
         const thumb = (d?.pictures?.[0]?.url || c.pictures?.[0]?.url || "").replace("http://", "https://") || null;
 
         // Anúncios (vendedores) do produto de catálogo. O programa de afiliados só gera link para ANÚNCIO, não para a página /p/.

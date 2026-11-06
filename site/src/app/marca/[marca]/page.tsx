@@ -7,7 +7,7 @@ import { mlItemsByBrand, logoSlugs, logoVersions } from "@/lib/db";
 import { sizeFromSlug } from "@/lib/tireSize";
 import { canonicalModel } from "@/lib/models";
 import BrandReview from "@/components/BrandReview";
-import { brandFlag } from "@/lib/brandInfo";
+import { brandFlag, brandInfo } from "@/lib/brandInfo";
 import { mediaFor } from "@/lib/media";
 
 export const revalidate = 86400;
@@ -59,7 +59,7 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
     <>
       <section className="hero"><div className="inner">
         <p className="crumbs"><Link href="/">Início</Link> › <Link href="/marcas">Marcas</Link></p>
-        <div className="bhead">{hasLogo ? <img src={`/logos/${b.slug}?v=${logoVer}`} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" /> : <span className="noimg" />}<div><h1>Pneus {b.label}{(() => { const f = brandFlag(b.brand); return f ? <span className="flag" title={f.country}>{f.flag}</span> : null; })()}</h1><span className="muted">{b.models} modelos · {b.sizes} medidas · {b.items} anúncios{(() => { const f = brandFlag(b.brand); return f ? <> · {f.country}</> : null; })()}</span></div></div>
+        <div className="bhead">{hasLogo ? <img src={`/logos/${b.slug}?v=${logoVer}`} alt={b.label} /> : b.thumb ? <img src={b.thumb} alt="" /> : <span className="noimg" />}<div><h1>Pneus {b.label}{(() => { const f = brandFlag(b.brand); return f ? <span className="flag" title={f.country}>{f.flag}</span> : null; })()}</h1><span className="muted">{b.models} modelos · {b.sizes} medidas · {b.items} anúncios{(() => { const f = brandFlag(b.brand); return f ? <> · {f.country}</> : null; })()}</span>{(() => { const i = brandInfo(b.brand); const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`pneu ${b.label} teste review`)}`; return <span className="blinks">{i?.group ? <span className="muted">grupo {i.group}</span> : null}{i?.site ? <a href={`https://${i.site.replace(/^https?:\/\//, "")}`} target="_blank" rel="nofollow noopener">site oficial ↗</a> : null}<a href={yt} target="_blank" rel="nofollow noopener">vídeos e testes ↗</a></span>; })()}</div></div>
         <div className="stats3">
           <div><small>Preço vs. mercado</small><strong className={ix ? `rel ${ix.c}` : ""}>{ix ? ix.t : "—"}</strong></div>
           <div><small>A partir de</small><strong>{brl(b.min)}</strong></div>
