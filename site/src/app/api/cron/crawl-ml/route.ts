@@ -1,6 +1,6 @@
 import { crawlML, type CrawlStats } from "@/lib/ml";
 import { getLomadeeConfig } from "@/lib/lomadee";
-import { crawlStores } from "@/lib/storeCrawl";
+import { after } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { allSizes } from "@/lib/vehicles";
 import { dueAlerts, markNotified, purgeStaleItems, recordCrawlRun, getSettings, setSettings, minPriceBySize } from "@/lib/db";
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   let done = 0;
   const lmCfg = await getLomadeeConfig();
   // Com lojas parceiras configuradas, o ML fica com 30 s e as lojas com o resto até ~50 s (função de 60 s).
-  const budgetMs = (Number(process.env.CRAWL_BUDGET_SEC) || (lmCfg.key ? 30 : 40)) * 1000;
+  const budgetMs = (Number(process.env.CRAWL_BUDGET_SEC) || 40) * 1000;
   for (let i = 0; i < sizes.length && Date.now() - startedAt.getTime() < budgetMs; i += 5) {
     await Promise.all(sizes.slice(i, i + 5).map(async (s) => {
       try { results[s.canonical] = await crawlML(s); } catch (e) { results[s.canonical] = String(e); }
@@ -40,12 +40,13 @@ export async function GET(req: Request) {
     done = Math.min(sizes.length, i + 5);
   }
   if (!onlyNew) await setSettings({ site_crawl_cursor: String((cursor + Math.max(0, done - fresh.length)) % allS.length) }).catch(() => {});
-  // Lojas do Lomadee (PneuStore, PneuBest, Pneunet, Hipervarejo): crawl direto nos sites + link de afiliado por produto.
-  // Só quando há API key; erros não derrubam o crawl do ML. Orçamento do encurtador por medida por causa do limite de 60 req/min.
+  // Lojas parceiras (PneuStore, Pneunet, PneuBest, Hipervarejo) rodam em /api/cron/crawl-stores, com rodízio próprio e
+  // execuções encadeadas; aqui só disparamos a cadeia depois de responder (a função tem 60 s e o ML já usa ~40).
   const lm: Record<string, unknown> = {};
-  const hardStop = startedAt.getTime() + 50000;
-  if (lmCfg.key) for (let i = 0; i < done && Date.now() < hardStop - 8000; i += 2) {
-    await Promise.all(sizes.slice(i, Math.min(done, i + 2)).map(async (s) => { try { const r = await crawlStores(s, lmCfg, { shortenBudget: 25, deadline: Math.min(hardStop, Date.now() + 20000) }); lm[s.canonical] = { items: r.items, shortened: r.shortened, stores: r.results.map((x) => `${x.store}:${x.items}${x.error ? ` (${x.error})` : ""}`) }; } catch (e) { lm[s.canonical] = String(e); } }));
+  if (lmCfg.key && !onlyNew) {
+    const headers: Record<string, string> = process.env.CRON_SECRET ? { authorization: `Bearer ${process.env.CRON_SECRET}` } : { authorization: `Bearer ${process.env.ADMIN_TOKEN || ""}` };
+    after(async () => { try { await fetch(`${SITE}/api/cron/crawl-stores?step=1`, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) }); } catch { /* cadeia já iniciada */ } });
+    lm.stores = "cadeia iniciada em /api/cron/crawl-stores";
   }
   const purged = await purgeStaleItems().catch(() => 0);
   // Alertas de preço: avisa quem pediu e cuja medida ficou abaixo do alvo.
