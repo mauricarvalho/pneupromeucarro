@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 type P = { id: number; url: string; source: string; title: string; size: string | null; posted_at: string | null; found_at: string; status: string; reply: string };
 const dt = (s: string) => new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const LABEL: Record<string, string> = { new: "novo", replied: "respondido", ignored: "ignorado" };
@@ -8,8 +9,16 @@ export default function Posts({ posts }: { posts: P[] }) {
   const [st, setSt] = useState<Record<number, string>>(Object.fromEntries(posts.map((p) => [p.id, p.status])));
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("new");
+  const [note, setNote] = useState("");
+  const router = useRouter();
   async function mark(id: number, status: string) { setSt((s) => ({ ...s, [id]: status })); await fetch("/api/admin/comunidade", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, status }) }); }
-  async function scan() { setBusy(true); const r = await fetch("/api/cron/comunidade?noemail"); const j = await r.json().catch(() => ({})); setBusy(false); alert(r.ok ? `${j.added ?? 0} tópico(s) novo(s). Recarregue a página.` : `Erro ${r.status}`); }
+  async function scan() {
+    setBusy(true); setNote("varrendo as fontes (até 1 min)…");
+    const r = await fetch("/api/cron/comunidade?noemail"); const j = (await r.json().catch(() => ({}))) as { added?: number; sources?: { name: string; found: number; added: number; error?: string }[] };
+    setBusy(false);
+    setNote(r.ok ? `${j.added ?? 0} novo(s). ${(j.sources || []).map((x) => `${x.name}: ${x.error ? "erro " + x.error : `${x.found} cand., ${x.added} novos`}`).join(" · ")}` : `Erro ${r.status}`);
+    router.refresh();
+  }
   const shown = posts.filter((p) => filter === "all" || st[p.id] === filter);
   return (
     <>
@@ -17,6 +26,7 @@ export default function Posts({ posts }: { posts: P[] }) {
         {(["new", "replied", "ignored", "all"] as const).map((f) => <button key={f} type="button" className="chip" aria-current={filter === f ? "page" : undefined} onClick={() => setFilter(f)} style={filter === f ? {} : { background: "var(--panel)", color: "var(--fg)" }}>{f === "all" ? "todos" : LABEL[f]}</button>)}
         <button type="button" className="go dark small" onClick={scan} disabled={busy} style={{ marginLeft: "auto" }}>{busy ? "varrendo…" : "Varrer agora"}</button>
       </div>
+      {note ? <p className="muted" style={{ fontSize: 13 }}>{note}</p> : null}
       {!shown.length ? <p className="muted">Nada aqui.</p> : null}
       {shown.map((p) => (
         <article key={p.id} className="cpost">
