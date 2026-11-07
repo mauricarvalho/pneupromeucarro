@@ -197,6 +197,53 @@ const M_REAL: Record<string, [string, ...string[]][]> = {
   "GT RADIAL": [["Champiro SX-R", "CHAMPIRO SX-R", "SX-R", "SXR"], ["Champiro FE2", "FE2"]],
 };
 mergeDict(M_REAL);
+
+/** Segunda leva da auditoria (letras I–Y, 07/11/2026). */
+const M_REAL2: Record<string, [string, ...string[]][]> = {
+  ITARO: [["MH01", "MH01"], ["Comformax", "COMFORMAX"], ["Sendai", "SENDAI"], ["DL01", "DL01"], ["IT-203", "IT-203", "IT203"]],
+  "JK TYRE": [["UX Royale", "UX ROYALE", "ROYALE"], ["Star Trak", "STAR TRAK"], ["Ultima Neo", "ULTIMA NEO"], ["Vectra", "VECTRA"], ["Ranger A/T", "RANGER"]],
+  KUMHO: [["Ecowing ES31", "ES31"], ["Ecowing ES01", "ES01"], ["Ecsta PA31", "PA31"], ["Ecsta PS91", "PS91"], ["Solus HS61", "HS61"], ["Crugen HP71", "HP71"]],
+  LANDSPIDER: [["Citytraxx G/P", "CITYTRAXX GP", "CITYTRAXX G/P", "CITYTRAXX"], ["Citytraxx H/P", "CITYTRAXX HP"], ["Wildtraxx A/T", "WILDTRAXX"]],
+  LANVIGATOR: [["Comfort II", "COMFORT 2", "COMFORT II"], ["Comfort", "COMFORT"], ["Performax", "PERFORMAX"], ["Fastone", "FASTONE"], ["Catchpower Plus", "CATCHPOWER PLUS"]],
+  LINGLONG: [["EV", "LINGLONG EV"], ["Comfort Master", "CONFORT MASTER"], ["R666", "R666"], ["Crosswind A/T R666", "R666"]],
+  MAGNUM: [["Campione M3", "CAMPIONE M3", "CAMPIONE"]],
+  MAMMUT: [["Tusk Eco", "TUSK ECO"], ["Tusk", "TUSK"]],
+  MAXXIS: [["AT-980 All Terrain", "AT 980", "AT-980", "AT980"]],
+  MAXZEZ: [["Grepower", "GREPOWER"], ["Turbomax", "TURBOMAX", "TURBO MAX"], ["Peakgrip HT", "PEAKGRIP HT", "PEAKGRIP"], ["Maxzes Turbomax", "MAXZES TURBOMAX"]],
+  MAZZINI: [["Falconer F1", "FALCONER F1", "FALCONER"], ["Eco607", "ECO607"], ["Giantsaver", "GIANTSAVER"]],
+  MILEKING: [["Runspirit", "RUNSPIRIT"], ["MK668", "MK668"]],
+  MILEVER: [["MA352", "MA352"], ["MA349", "MA349"], ["MP071", "MP071"], ["MA358", "MA358"]],
+  MIRAGE: [["MR-163", "MR-163", "MR163"]],
+  ONYX: [["NY-806", "NY-806", "NY 806", "NY806"], ["NY-805", "NY-805", "NY 805", "NY805"]],
+  OVATION: [["VI-388", "VI-388", "VI 388", "VI388"], ["VI-682", "VI-682", "VI682"], ["V-02", "V-02 VAN"], ["Ecovision VI-686", "VI-686", "ECOVISION"], ["VI-286 HT", "VI-286"]],
+  PIRELLI: [["P Zero", "P-ZERO"], ["Cinturato P6", "CINTURATO P6", "P6"]],
+  PRIMETRAC: [["Tourstar H06-2", "H06-2", "H06"], ["Tourstar", "TOURSTAR"]],
+  PRINX: [["Xnex Sport EV", "XNEX SPORT EV"], ["Xnex Sport", "XNEX SPORT", "XNEX"], ["Xlab Comfort EV", "XLAB COMFORT EV", "XLAB"], ["Hicountry HA1", "HA1"], ["Hicountry HA2", "HA2"], ["Hicountry HM1", "HM1"], ["Hicity HH1", "HH1", "HICITY"], ["Hicity HH2", "HH2"], ["Hicity HH3", "HH3"], ["Hiracer HZ2", "HZ2", "HIRACER"], ["Hiracer HZ1", "HZ1"], ["Hilander HP1", "HP1", "HILANDER"]],
+  RADAR: [["Renegade R/T", "RENEGADE RT", "RENEGADE R/T", "RADAR RT"], ["Renegade A/T", "RENEGADE AT", "RENEGADE A/T"], ["Renegade", "RENEGADE"], ["Dimax", "DIMAX"], ["Rivera", "RIVERA"], ["RPX800", "RPX800"]],
+  ROADCRUZA: [["RA1100 A/T", "RA1100 AT", "RA1100 A/T", "RA1100 ALL TERRAIN"], ["RA1100", "RA1100"], ["RA3200", "RA3200"], ["RA510", "RA510"]],
+  ROADKING: [["Argos", "ARGOS"], ["RK109", "109"]],
+  ROADWING: [["RW-AT772", "RW-AT772", "AT772"], ["RW581", "RW581"], ["RW587", "RW587"], ["RW 02", "RW 02", "RW02"]],
+  ROVELO: [["RHP-A68", "RHP-A68", "RHP A68", "RHPA68"], ["RPX-988", "RPX-988"], ["RPX-688", "RPX-688"], ["Road Quest HT", "ROAD QUEST"]],
+  SAFERICH: [["FRC16", "FRC16"], ["FRC26", "FRC26"], ["FRC66", "FRC66"], ["FRC86", "FRC86"]],
+  SENTURY: [["Qirin 990", "QIRIN 990"], ["Qirin 996", "QIRIN 996"], ["Qirin", "QIRIN"], ["Crossover", "CROSSOVER"]],
+  SPEEDMAX: [["HH301", "HH301"], ["SPM203", "SPM203"], ["PRTECH DSU02", "DSU02", "PRTECH"], ["Neomax", "NEOMAX"], ["VT Max", "VT MAX"], ["Street-H MH01", "STREET-H MH01", "STREET H MH01", "MH01"], ["FRD16", "FRD16"], ["Drivemax Van V10", "DRIVEMAX", "V10"]],
+  SUNFULL: [["SF-600", "SF-600", "SF 600", "SF600"]],
+  SUNNY: [["NP226", "NP226"], ["SN600", "SN600"], ["SN3630", "SN3630"], ["NA305", "NA305"]],
+  SUNSET: [["All-Terrain T/A", "ALL-TERRAIN T/A", "ALL-TERRAIN", "ALL TERRAIN", "ALL-TERRAINT"], ["Enzo G1", "ENZO G1"], ["Enzo B2", "ENZO B2"], ["Enzo B1", "ENZO B1"], ["Enzo", "ENZO"], ["Over Cargo B3", "OVER CARGO"], ["Venttura HP B1", "VENTTURA"]],
+  SUZUKA: [["Ignite Nexx", "IGNITE NEXX"], ["Ignite", "IGNITE"]],
+  TOYO: [["Proxes R888R", "R888R"], ["DRB", "DRB"]],
+  TRACMAX: [["X-Privilo H/T", "X-PRIVILO H/T", "PRIVILO H/T", "PRIVILO HT"], ["X-Privilo TX5", "X-PRIVILO TX5", "PRIVILO TX5", "TX5"], ["X-Privilo TX3", "X-PRIVILO TX3", "PRIVILO TX3", "TX3"], ["X-Privilo TX1", "X-PRIVILO TX1", "TX1"], ["X-Privilo RS01", "X-PRIVILO RS01", "PRIVILO RS01", "RS01"], ["X-Privilo A/T", "X-PRIVILO A/T", "PRIVILO A/T"], ["X-Privilo", "X-PRIVILO", "PRIVILO"]],
+  TRANSMATE: [["Transerenus Eco", "TRANSERENUS"]],
+  TRAZANO: [["Triton T-118", "T-118", "T118", "TRITON"], ["SA07", "SA07"]],
+  TRIANGLE: [["TE307", "TE307"]],
+  "VENOM POWER": [["Terra Hunter X/T", "TERRA HUNTER X/T", "X/T"], ["Terra Hunter R/T", "TERRA HUNTER R/T"], ["Terra Hunter", "TERRA HUNTER"], ["XT2", "XT2"], ["Ragnarok M/T", "RAGNAROK"]],
+  WANLI: [["SP226", "SP226"], ["SP022", "SP022"], ["SU306 EV", "SU306"], ["SU011 A/T", "SU011"]],
+  WESTLAKE: [["SL399 A/T", "SL399"], ["SL378", "SL378"]],
+  XBRI: [["Sportline C1", "SPORTLINE C1"], ["Sportline C2", "SPORTLINE C2"], ["Sportline", "SPORTLINE"], ["Premium F7", "PREMIUM F7", "F7"], ["Premium F8", "PREMIUM F8", "F8"], ["Fastway A3", "FAST WAY A3", "FASTWAY A3"]],
+  YOKOHAMA: [["Geolandar G91AV", "G91AV", "G91", "GEOLANDER G91"], ["Aspec A349", "A349A", "A349"]],
+  NEXEN: [["Roadian A/T Pro RA8", "RA8"]],
+};
+mergeDict(M_REAL2);
 /** Junta um complemento em M: nome já existente ganha os apelidos novos; nome novo entra no fim. Depois ordena cada marca
  *  do nome mais longo para o mais curto, para o específico ("Scorpion Verde All Season") casar antes do genérico ("Scorpion"). */
 function mergeDict(extra: Record<string, [string, ...string[]][]>) {
@@ -242,7 +289,7 @@ export function canonicalModel(brand: string | null | undefined, title: string, 
   for (const a of BY_BRAND[b]?.aliases || []) rest = rest.replace(new RegExp(`\\b${esc(norm(a))}\\b`, "g"), " ");
   rest = rest.replace(/\b(BF\s+GOODRICH|B\.?F\.?\s*GOODRICH)\b/g, " ").replace(/\b(LT|TL|TT|P|XL|RF|FR|T\/A|TA|A\/T|H\/T|M\/T)\b/g, " "); // prefixos de construção, não modelo
   rest = rest.replace(/\b\d{2,3}\/\d{2,3}[A-Z]?\b/g, " ").replace(/\bR?\d{2}C\b/g, " ").replace(/\b\d{1,2}\s*PR\b|\b\d\s*LONAS\b|\bZR\d{2}\b|\b\d{3}\s+\d{2}\s+\d{2}\b/g, " ") // 106/104R, R16C, 8PR, 8 lonas, ZR17, "175 70 13"
-    .replace(/\b(PASSEIO|RADIAL|CARRO|CARROS|CAMINHONETE|CAMINHONETES|UTILITARIO|VAN|SUV|CARGA|INDICE|VELOCIDADE|ULTIMAS|UNIDADES|ASFALTO|RUNFLAT|RUN|FLAT|LINHA|LETRA|BRANCA|FAIXA|PREMIUM|CERTIFICADO|BORRACHA|SILENCIOSO|ADERENCIA|SEGURA|EM|DIANTE|ANOS|E|O|A|RO|KM\/H|KG|TIRE|TYRE|PNEUMATICO|4X|2X|X)\b/g, " ")
+    .replace(/\b(PASSEIO|RADIAL|CARRO|CARROS|CAMINHONETE|CAMINHONETES|UTILITARIO|VAN|SUV|CARGA|INDICE|VELOCIDADE|ULTIMAS|UNIDADES|ASFALTO|RUNFLAT|RUN|FLAT|LINHA|LETRA|LETRAS|BRANCA|BRANCAS|FAIXA|PREMIUM|CERTIFICADO|BORRACHA|SILENCIOSO|ADERENCIA|SEGURA|EM|DIANTE|ANOS|E|O|A|RO|KM\/H|KG|TIRE|TIRES|TYRE|PNEUMATICO|4X|2X|X|PAR|OWL|ASSIMETRICO|ASIMETRICO|ALTA|PERFORMANCE|USO|MISTO|ELETRICOS|HIBRIDOS|IND|SL|HT|AT|MT|LONAS|HEAVY|DUTY|P\/|C)\b/g, " ")
     .replace(/\b(TOYOTA|HILUX|LAND|FIAT|SIENA|FIORINO|DOBLO|RENAULT|CAPTUR|MASTER|FORD|ESCORT|VW|VOLKSWAGEN|GOLF|JEEP|COMPASS|MERCEDES|CLASSE|KIA|CERATO|SORENTO|EQUINOX|BYD|DOLPHIN|MINI|CLIO|JIMNY|OROCH|TRITON|GM|CHEVROLET|HONDA|HYUNDAI|NISSAN|PEUGEOT|CITROEN|3008|TERA)\b/g, " ").replace(/\b(19|20)\d{2}\b/g, " ").replace(/\b\d{7,}\b/g, " ").replace(/[-,+]/g, " ");
   rest = rest.replace(/\b(ONIX|HB20|POLO|GOL|SANDERO|LOGAN|ETIOS|PRISMA|COROLLA|CIVIC|CRETA|KICKS|TRACKER|HILUX|S10|RANGER|AMAROK|STRADA|TORO|ARGO|MOBI|UNO|PALIO|KA|FIESTA|FOCUS|CRUZE|COBALT|SPIN|VERSA|MARCH|FIT|CITY|HRV|HR-V|WRV|COMPASS|RENEGADE|DUSTER|KWID|CELTA|CLASSIC|SIENA|PUNTO|FOX|VOYAGE|SAVEIRO|VIRTUS|JETTA|TIGUAN|T-CROSS|NIVUS|TAOS|YARIS|SW4|PAJERO|L200|FRONTIER|CAPTUR|2008|208|C3|C4|208|AIRCROSS|NIVUS)\b/g, " ");
   rest = rest.replace(/\s+/g, " ").trim();
