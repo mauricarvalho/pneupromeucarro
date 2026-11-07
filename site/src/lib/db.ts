@@ -537,10 +537,13 @@ export async function openReportsCount(): Promise<number> {
 }
 
 /** Reclassifica a marca de todos os anúncios ativos pelo título (mesma regra para ML e lojas). Devolve quantos mudaram. */
-export async function rebrandItems(brandOf: (title: string) => string | null, isKnown: (brand: string) => boolean = () => true): Promise<{ scanned: number; changed: number; examples: string[] }> {
+export async function rebrandItems(brandOf: (title: string) => string | null, isKnown: (brand: string) => boolean = () => true, isJunk: (title: string) => boolean = () => false): Promise<{ scanned: number; changed: number; removed: number; examples: string[] }> {
   const db = sql();
-  if (!db) return { scanned: 0, changed: 0, examples: [] };
+  if (!db) return { scanned: 0, changed: 0, removed: 0, examples: [] };
   await ensureSchema();
+  // Remold, câmara, roda etc. que entraram antes do filtro: fora do banco (e dos links).
+  const junk = ((await db`SELECT item_id, title FROM ml_items`) as { item_id: string; title: string }[]).filter((r) => isJunk(r.title)).map((r) => r.item_id);
+  for (const id of junk) { await db`DELETE FROM affiliate_links WHERE item_id = ${id}`; await db`DELETE FROM price_history WHERE item_id = ${id}`.catch(() => {}); await db`DELETE FROM ml_items WHERE item_id = ${id}`; }
   const rows = (await db`SELECT item_id, title, brand FROM ml_items WHERE seen_at > now() - interval '30 days'`) as { item_id: string; title: string; brand: string | null }[];
   let changed = 0; const examples: string[] = [];
   for (const r of rows) {
@@ -549,7 +552,7 @@ export async function rebrandItems(brandOf: (title: string) => string | null, is
     await db`UPDATE ml_items SET brand = ${b} WHERE item_id = ${r.item_id}`;
     changed++; if (examples.length < 8) examples.push(`${r.brand || "—"} → ${b}: ${r.title.slice(0, 50)}`);
   }
-  return { scanned: rows.length, changed, examples };
+  return { scanned: rows.length, changed, removed: junk.length, examples };
 }
 
 /** Auditoria de marcas: contagem por marca (anúncios ativos) e amostras de título para cada uma; títulos sem marca à parte. */

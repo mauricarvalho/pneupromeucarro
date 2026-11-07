@@ -75,7 +75,7 @@ function Flow() {
 function summarize(key: string, j: Record<string, unknown>): string {
   if (key === "stores") return `✓ ${j.items ?? 0} anúncios em ${j.sizes ?? 0} medidas`;
   if (key === "crawl") { const t = (j.totals || {}) as { items?: number; priced?: number }; const lm = j.lomadee as Record<string, { items?: number }> | undefined; const lmItems = lm ? Object.values(lm).reduce((a, x) => a + (x?.items || 0), 0) : 0; return `✓ ${t.items ?? "?"} anúncios do ML (${t.priced ?? "?"} com preço)${lm ? `, ${lmItems} das lojas` : ""}`; }
-  if (key === "rebrand") return `✓ ${j.changed ?? 0} marca(s) corrigida(s) em ${j.scanned ?? 0} anúncios`;
+  if (key === "rebrand") return `✓ ${j.changed ?? 0} marca(s) corrigida(s) em ${j.scanned ?? 0} anúncios${j.removed ? `, ${j.removed} remold/câmara removidos` : ""}`;
   if (key === "reval") return "✓ páginas regeneradas";
   if (key === "crawlNew") { const t = (j.totals || {}) as { items?: number }; return `✓ ${t.items ?? 0} anúncios`; }
   return JSON.stringify(j).slice(0, 200);

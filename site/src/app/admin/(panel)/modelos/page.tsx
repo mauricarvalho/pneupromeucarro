@@ -1,10 +1,11 @@
 import { recentTitles } from "@/lib/db";
 import { canonicalModel } from "@/lib/models";
+import { isNotNewTire } from "@/lib/brandDict";
 export const dynamic = "force-dynamic";
 
 /** Auditoria do dicionário de modelos: o que ficou "a confirmar" (nome adivinhado pelo título) e com que frequência. */
 export default async function Modelos() {
-  const rows = await recentTitles(30);
+  const rows = (await recentTitles(30)).filter((r) => !isNotNewTire(r.title));
   const byBrand = new Map<string, { total: number; unknown: number; groups: Map<string, { n: number; titles: string[] }> }>();
   for (const r of rows) {
     const m = canonicalModel(r.brand, r.title, r.size);
@@ -18,7 +19,7 @@ export default async function Modelos() {
   return (
     <>
       <h1>Modelos a confirmar</h1>
-      <p className="muted">Anúncios dos últimos 30 dias cujo modelo o dicionário não reconheceu: o nome mostrado é um chute tirado do título. No site público essa marcação não aparece; aqui ela diz onde o dicionário precisa de linhas novas. <a href="/api/admin/model-audit" target="_blank" rel="noopener">Baixar JSON</a> para me mandar.</p>
+      <p className="muted">Anúncios dos últimos 30 dias cujo modelo o dicionário não reconheceu: o nome mostrado é um chute tirado do título. No site público essa marcação não aparece; aqui ela diz onde o dicionário precisa de linhas novas. <a href="/api/admin/model-audit" target="_blank" rel="noopener">Baixar JSON</a> para me mandar (se vier cortado, use <code>?after=MARCA</code> para continuar a partir de uma marca). Anúncios de remold/câmara são apagados em Operações → Unificar marcas.</p>
       <div className="adm-cards">
         <div><b>{rows.length}</b><span>anúncios analisados</span></div>
         <div><b>{unknown}</b><span>com modelo adivinhado ({rows.length ? Math.round((unknown / rows.length) * 100) : 0}%)</span></div>

@@ -147,7 +147,11 @@
   {
    "brand": "BFGOODRICH",
    "label": "BFGoodrich",
-   "aliases": ["BF GOODRICH", "B.F. GOODRICH", "BF-GOODRICH"],
+   "aliases": [
+    "BF GOODRICH",
+    "B.F. GOODRICH",
+    "BF-GOODRICH"
+   ],
    "country": "Estados Unidos",
    "group": "Michelin",
    "since": null,
@@ -543,7 +547,9 @@
   {
    "brand": "GOLDEN CROWN",
    "label": "Golden Crown",
-   "aliases": [],
+   "aliases": [
+    "GOLDENCROWN"
+   ],
    "country": "China",
    "group": null,
    "since": null,
@@ -567,7 +573,9 @@
   {
    "brand": "BLACKARROW",
    "label": "Blackarrow",
-   "aliases": [],
+   "aliases": [
+    "BLACK ARROW"
+   ],
    "country": "China",
    "group": null,
    "since": null,
@@ -1781,7 +1789,9 @@
   {
    "brand": "GT RADIAL",
    "label": "GT Radial",
-   "aliases": [],
+   "aliases": [
+    "GTRADIAL"
+   ],
    "country": "Singapura",
    "group": "Giti Tire",
    "since": null,
@@ -1921,6 +1931,69 @@
    "tier": "entrada",
    "models": [],
    "note": "marca própria da PneuStore (modelo Street-H MH01)"
+  },
+  {
+   "brand": "NI-PON",
+   "label": "Ni-Pon",
+   "aliases": [
+    "NIPON",
+    "NI PON"
+   ],
+   "country": "China",
+   "group": null,
+   "since": null,
+   "site": null,
+   "tier": "economy",
+   "models": [],
+   "note": null
+  },
+  {
+   "brand": "CROSSLEADER",
+   "label": "Crossleader",
+   "aliases": [],
+   "country": "China",
+   "group": null,
+   "since": null,
+   "site": null,
+   "tier": "economy",
+   "models": [],
+   "note": null
+  },
+  {
+   "brand": "FATE",
+   "label": "Fate",
+   "aliases": [],
+   "country": "Argentina",
+   "group": null,
+   "since": null,
+   "site": null,
+   "tier": "economy",
+   "models": [],
+   "note": null
+  },
+  {
+   "brand": "WATERFALL",
+   "label": "Waterfall",
+   "aliases": [],
+   "country": "China",
+   "group": null,
+   "since": null,
+   "site": null,
+   "tier": "economy",
+   "models": [],
+   "note": null
+  },
+  {
+   "brand": "ANSU",
+   "label": "Ansu",
+   "aliases": [],
+   "country": "China",
+   "group": null,
+   "since": null,
+   "site": null,
+   "tier": "economy",
+   "models": [],
+   "note": null
   }
  ],
  "unverified": []
