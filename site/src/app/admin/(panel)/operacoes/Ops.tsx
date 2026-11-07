@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useJobs, type JobStep } from "../Jobs";
 
 type Step = { key: string; label: string; url: string; method?: string };
 /** O que "Atualizar tudo" roda, nesta ordem. Cada passo também existe sozinho em "Avançado". */
@@ -11,40 +12,32 @@ const STEPS: Step[] = [
 ];
 
 export default function Ops() {
-  const [msg, setMsg] = useState<Record<string, string>>({});
+  const { run: runJob } = useJobs();
   const [busy, setBusy] = useState(false);
-  const [tick, setTick] = useState(0);
-  async function run(s: Step) {
-    const t0 = Date.now(); const timer = setInterval(() => setTick(Math.round((Date.now() - t0) / 1000)), 1000);
-    setMsg((m) => ({ ...m, [s.key]: "executando…" }));
-    const r = await fetch(s.url, { method: s.method || "POST" }).finally(() => clearInterval(timer));
-    const j = await r.json().catch(() => ({}));
-    const out = r.ok ? summarize(s.key, j) : `Erro ${r.status}`;
-    setMsg((m) => ({ ...m, [s.key]: out }));
-    return r.ok;
-  }
-  async function all() { setBusy(true); for (const s of STEPS) { if (!(await run(s))) break; } setBusy(false); }
+  const step = (s: Step): JobStep => ({ label: s.label, url: s.url, method: s.method, summarize: (j) => summarize(s.key, j) });
+  async function run(s: Step) { setBusy(true); const ok = await runJob(s.label, [step(s)]); setBusy(false); return ok; }
+  async function all() { setBusy(true); await runJob("Atualizar tudo", STEPS.map(step)); setBusy(false); }
   return (
     <div className="adm-ops">
       <Flow />
       <div className="adm-op main">
         <div>
           <h2>Atualizar tudo</h2>
-          <p className="muted">Faz os três passos na ordem: busca anúncios novos (ML e lojas), unifica as marcas e regenera as páginas. É o que o cron faz sozinho às 06:00 e às 18:00; clique só quando não quiser esperar. Leva de 2 a 4 min (o Mercado Livre sozinho pode levar 1 min); se um passo passar de 60 s a Vercel corta e aparece Erro 504 — o que já foi gravado fica.</p>
+          <p className="muted">Faz os três passos na ordem: busca anúncios novos (ML e lojas), unifica as marcas e regenera as páginas. É o que o cron faz sozinho às 06:00 e às 18:00; clique só quando não quiser esperar. Leva de 2 a 4 min; o andamento aparece num aviso no canto da tela e continua enquanto você navega pelo admin.</p>
           <ol className="plain" style={{ margin: "6px 0 0", fontSize: 13 }}>
-            {STEPS.map((s) => <li key={s.key}>{s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key] === "executando…" ? <><span className="spin" aria-hidden="true" /> executando… {tick}s</> : msg[s.key]}</span></li>)}
+            {STEPS.map((s) => <li key={s.key}>{s.label}</li>)}
           </ol>
         </div>
-        <button className="go" onClick={all} disabled={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>
+        <button className="go" onClick={all} disabled={busy}>{busy ? "rodando… (veja o aviso no canto)" : "Atualizar tudo"}</button>
       </div>
 
       <details className="adm-adv">
         <summary>Avançado: rodar um passo só</summary>
-        <div className="adm-op"><div><h3>Buscar anúncios no Mercado Livre</h3><p className="muted"><b>Quando:</b> você quer preços novos agora. Varre as medidas em rodízio (~40 s por execução; o resto fica para a próxima) e dispara a cadeia das lojas.</p></div><button className="go dark small" onClick={() => run(STEPS[0])}>Executar</button></div>
-        <div className="adm-op"><div><h3>Buscar nas lojas parceiras</h3><p className="muted"><b>Quando:</b> quer ver PneuStore, Pneunet, PneuBest e Hipervarejo atualizados numa rodada (~45 s, ~10 medidas). No cron isso roda 8 vezes seguidas.</p></div><button className="go dark small" onClick={() => run(STEPS[1])}>Executar</button></div>
-        <div className="adm-op"><div><h3>Só medidas novas</h3><p className="muted"><b>Quando:</b> acabou de adicionar carros/medidas e elas ainda estão sem anúncio. Ignora o rodízio e busca só essas; repita até zerar.</p></div><button className="go dark small" onClick={() => run({ key: "crawlNew", label: "", url: "/api/cron/crawl-ml?only=new", method: "GET" })}>Executar</button><span className="muted">{msg.crawlNew}</span></div>
-        <div className="adm-op"><div><h3>Unificar marcas</h3><p className="muted"><b>Quando:</b> apareceu marca repetida ou &quot;Pneu&quot; como marca na lista. Reclassifica todos os anúncios pela mesma regra (a marca que aparece primeiro no título).</p></div><button className="go dark small" onClick={() => run(STEPS[2])}>Executar</button></div>
-        <div className="adm-op"><div><h3>Regenerar páginas</h3><p className="muted"><b>Quando:</b> mudou uma configuração (links, SEO, logos) e quer ver no site sem esperar o cache de 24 h. Não busca nada novo.</p></div><button className="go dark small" onClick={() => run(STEPS[3])}>Executar</button></div>
+        <div className="adm-op"><div><h3>Buscar anúncios no Mercado Livre</h3><p className="muted"><b>Quando:</b> você quer preços novos agora. Varre as medidas em rodízio (~40 s por execução; o resto fica para a próxima) e dispara a cadeia das lojas.</p></div><button className="go dark small" disabled={busy} onClick={() => run(STEPS[0])}>Executar</button></div>
+        <div className="adm-op"><div><h3>Buscar nas lojas parceiras</h3><p className="muted"><b>Quando:</b> quer ver PneuStore, Pneunet, PneuBest e Hipervarejo atualizados numa rodada (~45 s, ~10 medidas). No cron isso roda 8 vezes seguidas.</p></div><button className="go dark small" disabled={busy} onClick={() => run(STEPS[1])}>Executar</button></div>
+        <div className="adm-op"><div><h3>Só medidas novas</h3><p className="muted"><b>Quando:</b> acabou de adicionar carros/medidas e elas ainda estão sem anúncio. Ignora o rodízio e busca só essas; repita até zerar.</p></div><button className="go dark small" disabled={busy} onClick={() => run({ key: "crawlNew", label: "Só medidas novas", url: "/api/cron/crawl-ml?only=new", method: "GET" })}>Executar</button></div>
+        <div className="adm-op"><div><h3>Unificar marcas</h3><p className="muted"><b>Quando:</b> apareceu marca repetida ou &quot;Pneu&quot; como marca na lista. Reclassifica todos os anúncios pela mesma regra (a marca que aparece primeiro no título).</p></div><button className="go dark small" disabled={busy} onClick={() => run(STEPS[2])}>Executar</button></div>
+        <div className="adm-op"><div><h3>Regenerar páginas</h3><p className="muted"><b>Quando:</b> mudou uma configuração (links, SEO, logos) e quer ver no site sem esperar o cache de 24 h. Não busca nada novo.</p></div><button className="go dark small" disabled={busy} onClick={() => run(STEPS[3])}>Executar</button></div>
       </details>
     </div>
   );
