@@ -35,7 +35,7 @@ const CASES: Case[] = [
   ["Pneu 215/55r17 94v Michelin Primacy 4 Kit 4 Unidades", "215/55 R17", 4, "MICHELIN", "Primacy 4"],
   ["Pneu 175/70 R14 84t Itaro It201 X4", "175/70 R14", 4, "ITARO"],
   ["Jogo De Pneus 185/70 R14 88t Goodyear Direction Touring", "185/70 R14", 4, "GOODYEAR"],
-  ["Kit 4 Pneus 225/65r17 102h Pirelli Scorpion Verde All Season", "225/65 R17", 4, "PIRELLI", "Scorpion Verde"],
+  ["Kit 4 Pneus 225/65r17 102h Pirelli Scorpion Verde All Season", "225/65 R17", 4, "PIRELLI", "Scorpion Verde All Season"],
   ["2 Unidades Pneu 195/60 R16 89h Dunlop Sp Touring R1", "195/60 R16", 2, "DUNLOP"],
   ["Pneu 205/65 R16 95h Toyo Proxes Cf2 Suv Kit 4 Pcs", "205/65 R16", 4, "TOYO"],
   // --- armadilhas: números que não são quantidade ---
