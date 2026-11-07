@@ -20,6 +20,7 @@ const ENV: { k: string; why: string; opt?: boolean }[] = [
   { k: "RESEND_API_KEY", why: "Envio dos alertas de preço." },
   { k: "EMAIL_FROM", why: "Remetente dos alertas." },
   { k: "REDIRECT_TO_SITE_URL", why: "=1 redireciona *.vercel.app para o domínio (evita conteúdo duplicado no Google). Opcional.", opt: true },
+  { k: "REDIRECT_WWW_TO_APEX", why: "=1 redireciona www.pneupromeucarro.com.br para o domínio sem www. Sem isso (ou sem o redirect em Vercel → Domains) o Google indexa os dois como sites diferentes e mostra o favicon antigo. Opcional se o redirect estiver feito na Vercel.", opt: true },
 ];
 
 export default async function Painel() {
