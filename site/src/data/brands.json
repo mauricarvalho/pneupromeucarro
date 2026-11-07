@@ -146,8 +146,8 @@
   },
   {
    "brand": "BFGOODRICH",
-   "label": "Bfgoodrich",
-   "aliases": [],
+   "label": "BFGoodrich",
+   "aliases": ["BF GOODRICH", "B.F. GOODRICH", "BF-GOODRICH"],
    "country": "Estados Unidos",
    "group": "Michelin",
    "since": null,

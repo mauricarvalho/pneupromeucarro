@@ -52,7 +52,7 @@ export default async function Painel() {
       <section className="adm-sec">
         <h2>Saúde</h2>
         <ul className="adm-list">
-          <li><span>Mercado Livre</span><b>{mlUser ? `autorizado (usuário ${mlUser})${Date.now() < mlExpires ? "" : ", token a renovar"}` : "não autorizado"}</b></li>
+          <li><span>Mercado Livre</span><b>{mlUser ? `autorizado (usuário ${mlUser}); token ${Date.now() < mlExpires ? `válido até ${new Date(mlExpires).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}` : "vencido, renova sozinho no próximo uso"}` : "não autorizado"}</b></li>
           <li><span>Link de afiliado</span><b>{Object.keys(linked).length} anúncios com link meli.la; <span className={pending.length ? "pill no" : "pill ok"}>{pending.length} sem link (não geram comissão)</span> <Link href="/admin/links">gerar</Link></b></li>
           <li><span>Último crawl</span><b>{last ? `${new Date(last.started_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}: ${last.items} anúncios, ${last.priced} com preço, ${last.purged} limpos, ${last.errors} erros` : "nenhum registrado ainda"}</b></li>
           <li><span>Variáveis</span><b>{ENV.map(({ k, why, opt }) => <span key={k} title={why} className={`pill ${process.env[k] ? "ok" : opt ? "" : "no"}`}>{k}</span>)}<span className="muted" style={{ display: "block", fontWeight: 400, marginTop: 4 }}>Passe o mouse para ver o que cada uma faz; cinza = opcional.</span></b></li>
