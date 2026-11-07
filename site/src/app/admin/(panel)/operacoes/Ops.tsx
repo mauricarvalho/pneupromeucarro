@@ -35,7 +35,7 @@ export default function Ops() {
             {STEPS.map((s) => <li key={s.key}>{s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key] === "executando…" ? <><span className="spin" aria-hidden="true" /> executando… {tick}s</> : msg[s.key]}</span></li>)}
           </ol>
         </div>
-        <button className="go" onClick={all} disabled={busy} aria-busy={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>
+        <button className="go" onClick={all} disabled={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>
       </div>
 
       <details className="adm-adv">
