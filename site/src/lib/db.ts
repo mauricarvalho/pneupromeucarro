@@ -654,3 +654,10 @@ export async function communityCounts(): Promise<{ new: number; replied: number;
   const r = (await db`SELECT COUNT(*) FILTER (WHERE status = 'new')::int AS new, COUNT(*) FILTER (WHERE status = 'replied')::int AS replied, COUNT(*)::int AS total FROM community_posts`) as { new: number; replied: number; total: number }[];
   return r[0] || { new: 0, replied: 0, total: 0 };
 }
+
+/** Títulos recentes com marca, para a auditoria de modelos no admin (o modelo é calculado em código, não no banco). */
+export async function recentTitles(days = 30): Promise<{ brand: string | null; title: string; size: string; item_id: string }[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT brand, title, size, item_id FROM ml_items WHERE seen_at > now() - make_interval(days => ${days}) AND price > 0`) as { brand: string | null; title: string; size: string; item_id: string }[];
+}

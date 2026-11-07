@@ -83,7 +83,7 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
             <div className="olist mlist" style={{ marginTop: 6 }}>
               {[...models.values()].sort((a, c) => a.min - c.min).slice(0, 30).map((m) => (
                 <details key={m.name} className="mrow">
-                  <summary><span><b>{m.name}</b>{m.known ? null : <em className="tag" style={{ color: "var(--muted)" }}>a confirmar</em>}<span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></summary>
+                  <summary><span><b>{m.name}</b><span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></summary>
                   <ul className="msizes">{[...m.sizes.entries()].sort((x, y) => x[1] - y[1]).map(([size, min]) => <li key={size}><Link href={`/pneu/${slugOfSize(size)}?marca=${b.slug}`}><span className="code small">{size}</span><b>{brl(min)}</b><span className="muted">ver ofertas →</span></Link></li>)}</ul>
                 </details>
               ))}
