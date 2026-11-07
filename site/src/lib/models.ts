@@ -292,8 +292,11 @@ export function canonicalModel(brand: string | null | undefined, title: string, 
     .replace(/\b(PASSEIO|RADIAL|CARRO|CARROS|CAMINHONETE|CAMINHONETES|UTILITARIO|VAN|SUV|CARGA|INDICE|VELOCIDADE|ULTIMAS|UNIDADES|ASFALTO|RUNFLAT|RUN|FLAT|LINHA|LETRA|LETRAS|BRANCA|BRANCAS|FAIXA|PREMIUM|CERTIFICADO|BORRACHA|SILENCIOSO|ADERENCIA|SEGURA|EM|DIANTE|ANOS|E|O|A|RO|KM\/H|KG|TIRE|TIRES|TYRE|PNEUMATICO|4X|2X|X|PAR|OWL|ASSIMETRICO|ASIMETRICO|ALTA|PERFORMANCE|USO|MISTO|ELETRICOS|HIBRIDOS|IND|SL|HT|AT|MT|LONAS|HEAVY|DUTY|P\/|C)\b/g, " ")
     .replace(/\b(TOYOTA|HILUX|LAND|FIAT|SIENA|FIORINO|DOBLO|RENAULT|CAPTUR|MASTER|FORD|ESCORT|VW|VOLKSWAGEN|GOLF|JEEP|COMPASS|MERCEDES|CLASSE|KIA|CERATO|SORENTO|EQUINOX|BYD|DOLPHIN|MINI|CLIO|JIMNY|OROCH|TRITON|GM|CHEVROLET|HONDA|HYUNDAI|NISSAN|PEUGEOT|CITROEN|3008|TERA)\b/g, " ").replace(/\b(19|20)\d{2}\b/g, " ").replace(/\b\d{7,}\b/g, " ").replace(/[-,+]/g, " ");
   rest = rest.replace(/\b(ONIX|HB20|POLO|GOL|SANDERO|LOGAN|ETIOS|PRISMA|COROLLA|CIVIC|CRETA|KICKS|TRACKER|HILUX|S10|RANGER|AMAROK|STRADA|TORO|ARGO|MOBI|UNO|PALIO|KA|FIESTA|FOCUS|CRUZE|COBALT|SPIN|VERSA|MARCH|FIT|CITY|HRV|HR-V|WRV|COMPASS|RENEGADE|DUSTER|KWID|CELTA|CLASSIC|SIENA|PUNTO|FOX|VOYAGE|SAVEIRO|VIRTUS|JETTA|TIGUAN|T-CROSS|NIVUS|TAOS|YARIS|SW4|PAJERO|L200|FRONTIER|CAPTUR|2008|208|C3|C4|208|AIRCROSS|NIVUS)\b/g, " ");
+  rest = rest.replace(/\b(RAM|S\s?10|HEAVY|DUTY|DAILY|IVECO|SPRINTER|PAJERO|AMAROK|FRONTIER|RANGER|HILUX|STRADA|DOBLO|JIMNY|CAPTUR|MASTER|KICKS|COROLLA|SANDERO|ESCORT|SIENA|LAND|CRUISER)\b/g, " ").replace(/\b\d+\s*LONAS\b/g, " ");
   rest = rest.replace(/\s+/g, " ").trim();
-  const model = rest ? rest.split(" ").slice(0, 3).map((w) => (/^[A-Z]{1,2}\d|^\d/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(" ") : "modelo não identificado";
+  // Sobrou só índice de velocidade, número solto ou letra ("H", "14", "S 10 T")? Então o título não diz o modelo.
+  const words = rest.split(" ").filter((w) => w.length > 2 || /^[A-Z]\d$/.test(w));
+  const model = words.length ? words.slice(0, 3).map((w) => (/^[A-Z]{1,2}\d|^\d/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(" ") : "modelo não identificado";
   return { brand: b, model, spec, extra: flags, known: false };
 }
 

@@ -511,7 +511,9 @@
   {
    "brand": "MAXZEZ",
    "label": "Maxzez",
-   "aliases": [],
+   "aliases": [
+    "MAXZES"
+   ],
    "country": "China",
    "group": null,
    "since": null,
