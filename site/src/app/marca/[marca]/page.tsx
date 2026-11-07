@@ -81,9 +81,9 @@ export default async function BrandPage({ params }: { params: Promise<{ marca: s
             <div className="sec-head"><h2>Modelos {b.label}</h2><span className="hint">do mais barato</span></div>
             <p className="muted" style={{ margin: "4px 0 0" }}>Clique no modelo para ver o menor preço em cada medida.</p>
             <div className="olist mlist" style={{ marginTop: 6 }}>
-              {[...models.values()].sort((a, c) => a.min - c.min).slice(0, 30).map((m) => (
+              {[...models.values()].sort((a, c) => (a.name === "modelo não identificado" ? 1 : 0) - (c.name === "modelo não identificado" ? 1 : 0) || a.min - c.min).slice(0, 30).map((m) => (
                 <details key={m.name} className="mrow">
-                  <summary><span><b>{m.name}</b><span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></summary>
+                  <summary><span><b>{m.name === "modelo não identificado" ? "Outros (anúncio não informa o modelo)" : m.name}</b><span className="muted" style={{ display: "block", fontSize: 12 }}>{m.sizes.size} {m.sizes.size === 1 ? "medida" : "medidas"}</span></span><span className="code" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{m.min === m.max ? brl(m.min) : `${brl(m.min)} a ${brl(m.max)}`}</span></summary>
                   <ul className="msizes">{[...m.sizes.entries()].sort((x, y) => x[1] - y[1]).map(([size, min]) => <li key={size}><Link href={`/pneu/${slugOfSize(size)}?marca=${b.slug}`}><span className="code small">{size}</span><b>{brl(min)}</b><span className="muted">ver ofertas →</span></Link></li>)}</ul>
                 </details>
               ))}

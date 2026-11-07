@@ -13,9 +13,11 @@ const STEPS: Step[] = [
 export default function Ops() {
   const [msg, setMsg] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(0);
   async function run(s: Step) {
+    const t0 = Date.now(); const timer = setInterval(() => setTick(Math.round((Date.now() - t0) / 1000)), 1000);
     setMsg((m) => ({ ...m, [s.key]: "executando…" }));
-    const r = await fetch(s.url, { method: s.method || "POST" });
+    const r = await fetch(s.url, { method: s.method || "POST" }).finally(() => clearInterval(timer));
     const j = await r.json().catch(() => ({}));
     const out = r.ok ? summarize(s.key, j) : `Erro ${r.status}`;
     setMsg((m) => ({ ...m, [s.key]: out }));
@@ -28,9 +30,9 @@ export default function Ops() {
       <div className="adm-op main">
         <div>
           <h2>Atualizar tudo</h2>
-          <p className="muted">Faz os três passos na ordem: busca anúncios novos (ML e lojas), unifica as marcas e regenera as páginas. É o que o cron faz sozinho às 06:00 e às 18:00; clique só quando não quiser esperar. Leva ~1 min.</p>
+          <p className="muted">Faz os três passos na ordem: busca anúncios novos (ML e lojas), unifica as marcas e regenera as páginas. É o que o cron faz sozinho às 06:00 e às 18:00; clique só quando não quiser esperar. Leva de 2 a 4 min (o Mercado Livre sozinho pode levar 1 min); se um passo passar de 60 s a Vercel corta e aparece Erro 504 — o que já foi gravado fica.</p>
           <ol className="plain" style={{ margin: "6px 0 0", fontSize: 13 }}>
-            {STEPS.map((s) => <li key={s.key}>{s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key] === "executando…" ? <><span className="spin" aria-hidden="true" /> executando…</> : msg[s.key]}</span></li>)}
+            {STEPS.map((s) => <li key={s.key}>{s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key] === "executando…" ? <><span className="spin" aria-hidden="true" /> executando… {tick}s</> : msg[s.key]}</span></li>)}
           </ol>
         </div>
         <button className="go" onClick={all} disabled={busy} aria-busy={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>

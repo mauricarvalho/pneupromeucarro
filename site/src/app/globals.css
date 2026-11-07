@@ -433,14 +433,15 @@ footer a { text-decoration: none; color: var(--on-top); }
 .flow-step small { color: var(--bg); opacity: .8; } .flow-step b { font-size: 14px; }
 .flow-step i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #000; font-style: normal; font-weight: 800; display: grid; place-items: center; font-size: 13px; }
 .flow-arrow { color: var(--muted); font-size: 18px; line-height: 1; }
-@media (max-width: 640px) { .adm-op { grid-template-columns: 1fr; } .adm-op > .go { justify-self: start; } }
+@media (max-width: 640px) { .adm-op { grid-template-columns: minmax(0, 1fr); } .adm-op > .go { justify-self: start; } }
+.adm-ops, .adm-op > div, .adm-op.main ol { min-width: 0; overflow-wrap: anywhere; } .adm-main { overflow-x: clip; }
 .adm-op h3 { font-size: 15px; margin: 0 0 2px; }
 .adm-adv { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 14px; } .adm-adv summary { cursor: pointer; font-weight: 600; } .adm-adv .adm-op { margin-top: 10px; padding: 12px 14px; }
 .adm-op > .muted:last-child { grid-column: 1 / -1; font-size: 12px; word-break: break-all; }
 .adm .lnk { font-size: 13px; }
 .adm-menu-btn { display: none; }
 @media (max-width: 760px) {
-  .adm { grid-template-columns: 1fr; }
+  .adm { grid-template-columns: minmax(0, 1fr); }
   .adm-side { padding: 8px 12px; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "brand sair" "menu menu" "nav nav"; align-items: center; gap: 6px 10px; position: sticky; top: 0; z-index: 6; }
   .adm-brand { grid-area: brand; font-size: 16px; padding: 0; }
   .adm-side form { grid-area: sair; padding: 0; }
