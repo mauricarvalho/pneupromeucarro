@@ -13,7 +13,7 @@ export default async function Afiliados() {
   const mlAuthUrl = process.env.MELI_APP_ID ? authorizeUrl(`${process.env.SITE_URL || "https://pneupromeucarro.vercel.app"}/api/ml/callback`) : null;
   return (
     <>
-      <h1>Afiliados e links</h1>
+      <h1>Programas de afiliado</h1>
       <p className="muted">O que está aqui vale na hora (sem redeploy) e tem prioridade sobre as variáveis de ambiente. Chaves de API ficam no banco; o segredo da app do ML continua só na Vercel.</p>
 
       <AdminTabs tabs={[{ id: "mercado-livre", label: "Mercado Livre" }, { id: "lomadee", label: "Lomadee" }, { id: "awin", label: "Awin" }, { id: "amazon", label: "Amazon" }]}>

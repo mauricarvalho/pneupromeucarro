@@ -31,7 +31,7 @@ export default function AdminPanel({ token, pending, site }: { token: string; pe
 
       <section className="adm-sec">
         <h2>3. Publique</h2>
-        <p className="muted">Quando a extensão disser "Pronto", vá em <a href="/admin/operacoes">Operações</a> → <b>Regenerar páginas</b>. Os anúncios fora do programa são apagados no próximo crawl e não voltam.</p>
+        <p className="muted">Quando a extensão disser "Pronto", vá em <a href="/admin/operacoes">Atualizar dados</a> → <b>Regenerar páginas</b>. Os anúncios fora do programa são apagados no próximo crawl e não voltam.</p>
       </section>
 
       <details className="fold">

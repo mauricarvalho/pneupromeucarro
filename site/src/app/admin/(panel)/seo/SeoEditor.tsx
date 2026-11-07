@@ -19,7 +19,7 @@ export default function SeoEditor({ tabs, values }: { tabs: Tab[]; values: Recor
     setMsg("salvando…");
     const entries = Object.fromEntries(keysOf(t).map((k) => [k, v[k] ?? ""]));
     const r = await fetch("/api/admin/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entries }) });
-    setMsg(r.ok ? "Salvo. As páginas são regeneradas em até 1 dia; para já, use Operações → Regenerar páginas." : `Erro ${r.status}`);
+    setMsg(r.ok ? "Salvo. As páginas são regeneradas em até 1 dia; para já, use Atualizar dados → Regenerar páginas." : `Erro ${r.status}`);
   }
   const input = (key: string, max: number, type: "text" | "textarea" = "text", placeholder?: string) => (
     <div className="seo-in">

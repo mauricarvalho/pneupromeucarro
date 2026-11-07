@@ -5,11 +5,14 @@ import { usePathname } from "next/navigation";
 
 const GROUPS: { title?: string; items: { href: string; label: string }[] }[] = [
   { items: [{ href: "/admin", label: "Painel" }] },
-  { title: "Catálogo", items: [{ href: "/admin/anomalias", label: "Anomalias" }, { href: "/admin/marcas", label: "Marcas e logos" }, { href: "/admin/modelos", label: "Modelos a confirmar" }] },
-  { title: "Receita", items: [{ href: "/admin/cliques", label: "Cliques nas ofertas" }, { href: "/admin/comunidade", label: "Comunidades" }, { href: "/admin/afiliados", label: "Afiliados" }, { href: "/admin/links", label: "Fila de links do ML" }] },
-  { title: "Marketing", items: [{ href: "/admin/campanhas", label: "Campanhas" }, { href: "/admin/seo", label: "SEO" }, { href: "/admin/backlinks", label: "Backlinks" }] },
-  { title: "Integrações", items: [{ href: "/admin/google", label: "Google" }, { href: "/admin/ia", label: "IA" }, { href: "/admin/email", label: "E-mail e alertas" }] },
-  { title: "Sistema", items: [{ href: "/admin/operacoes", label: "Operações" }] },
+  // Os dados: buscar anúncios, corrigir o que veio errado, dar link de afiliado.
+  { title: "Anúncios", items: [{ href: "/admin/operacoes", label: "Atualizar dados" }, { href: "/admin/links", label: "Links de afiliado (ML)" }, { href: "/admin/anomalias", label: "Preços estranhos" }, { href: "/admin/marcas", label: "Marcas e logos" }, { href: "/admin/modelos", label: "Modelos a confirmar" }] },
+  // O que o visitante fez.
+  { title: "Resultados", items: [{ href: "/admin/cliques", label: "Cliques nas ofertas" }, { href: "/admin/email", label: "Alertas de preço (e-mail)" }] },
+  // Trazer visitante.
+  { title: "Divulgação", items: [{ href: "/admin/campanhas", label: "Campanhas (Ads)" }, { href: "/admin/seo", label: "SEO" }, { href: "/admin/backlinks", label: "Backlinks" }, { href: "/admin/comunidade", label: "Comunidades" }] },
+  // Chaves e contas externas; mexe pouco.
+  { title: "Configurações", items: [{ href: "/admin/afiliados", label: "Programas de afiliado" }, { href: "/admin/google", label: "Google" }, { href: "/admin/ia", label: "IA" }] },
 ];
 
 /** Desktop: lista agrupada na sidebar. Celular: barra com a seção atual e botão Menu que abre a mesma lista por cima. */

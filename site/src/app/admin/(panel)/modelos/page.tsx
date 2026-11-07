@@ -19,7 +19,7 @@ export default async function Modelos() {
   return (
     <>
       <h1>Modelos a confirmar</h1>
-      <p className="muted">Anúncios dos últimos 30 dias cujo modelo o dicionário não reconheceu: o nome mostrado é um chute tirado do título. No site público essa marcação não aparece; aqui ela diz onde o dicionário precisa de linhas novas. <a href="/api/admin/model-audit" target="_blank" rel="noopener">Baixar JSON</a> para me mandar (se vier cortado, use <code>?after=MARCA</code> para continuar a partir de uma marca). Anúncios de remold/câmara são apagados em Operações → Unificar marcas.</p>
+      <p className="muted">Anúncios dos últimos 30 dias cujo modelo o dicionário não reconheceu: o nome mostrado é um chute tirado do título. No site público essa marcação não aparece; aqui ela diz onde o dicionário precisa de linhas novas. <a href="/api/admin/model-audit" target="_blank" rel="noopener">Baixar JSON</a> para me mandar (se vier cortado, use <code>?after=MARCA</code> para continuar a partir de uma marca). Anúncios de remold/câmara são apagados em Atualizar dados → Unificar marcas.</p>
       <div className="adm-cards">
         <div><b>{rows.length}</b><span>anúncios analisados</span></div>
         <div><b>{unknown}</b><span>com modelo adivinhado ({rows.length ? Math.round((unknown / rows.length) * 100) : 0}%)</span></div>
