@@ -1088,7 +1088,7 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .jobs { position: fixed; right: 14px; bottom: 14px; z-index: 50; display: grid; gap: 8px; width: min(380px, calc(100vw - 28px)); }
 .job { background: var(--fg); color: var(--bg); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.35); font-size: 13px; }
 .job.done { border-left: 4px solid #3fbf6a; } .job.error { border-left: 4px solid #e5533d; }
-.job-head { display: flex; align-items: center; gap: 10px; } .job-head b { flex: 1; font-size: 14px; } .job-head .muted { color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; }
+.job-head { display: flex; align-items: center; gap: 10px; } .job-head b { flex: 1; font-size: 14px; min-width: 0; } .job-now { display: block; font-weight: 400; font-size: 12px; color: var(--accent); } .job-head .muted { color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; }
 .job .spin { width: 18px; height: 18px; border-width: 3px; border-color: var(--accent); border-right-color: transparent; }
 .job-ico { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #000; font-weight: 800; display: grid; place-items: center; font-size: 12px; }
 .job-x { background: none; border: 0; color: rgba(255,255,255,.7); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }

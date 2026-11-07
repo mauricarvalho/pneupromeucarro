@@ -46,7 +46,7 @@ export function JobsProvider({ children }: { children: React.ReactNode }) {
             <div key={j.id} className={`job ${j.status}`}>
               <div className="job-head">
                 {j.status === "running" ? <span className="spin" aria-hidden="true" /> : <span className="job-ico">{j.status === "done" ? "✓" : "!"}</span>}
-                <b>{j.title}</b>
+                <b>{j.title}{j.status === "running" ? <small className="job-now">passo {j.cur + 1}/{j.steps.length}: {j.steps[j.cur]?.label}</small> : <small className="job-now">{j.status === "done" ? "concluído" : "parou com erro"}</small>}</b>
                 <span className="muted">{j.status === "running" ? `${j.elapsed}s` : `${Math.round(((j.ended || 0) - j.started) / 1000)}s`}</span>
                 {j.status !== "running" ? <button type="button" className="job-x" aria-label="fechar" onClick={() => dismiss(j.id)}>×</button> : null}
               </div>
