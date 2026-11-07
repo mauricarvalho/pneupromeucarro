@@ -1996,6 +1996,21 @@
    "tier": "economy",
    "models": [],
    "note": null
+  },
+  {
+   "brand": "DRC",
+   "label": "DRC",
+   "aliases": [
+    "DRC TIRES",
+    "DANANG RUBBER"
+   ],
+   "country": "Vietnã",
+   "group": "Da Nang Rubber",
+   "since": 1975,
+   "site": null,
+   "tier": "economy",
+   "models": [],
+   "note": null
   }
  ],
  "unverified": []

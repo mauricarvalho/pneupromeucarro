@@ -242,6 +242,8 @@ const M_REAL2: Record<string, [string, ...string[]][]> = {
   XBRI: [["Sportline C1", "SPORTLINE C1"], ["Sportline C2", "SPORTLINE C2"], ["Sportline", "SPORTLINE"], ["Premium F7", "PREMIUM F7", "F7"], ["Premium F8", "PREMIUM F8", "F8"], ["Fastway A3", "FAST WAY A3", "FASTWAY A3"]],
   YOKOHAMA: [["Geolandar G91AV", "G91AV", "G91", "GEOLANDER G91"], ["Aspec A349", "A349A", "A349"]],
   NEXEN: [["Roadian A/T Pro RA8", "RA8"]],
+  DRC: [["D668", "D668"], ["D669", "D669"], ["D205", "D205"]],
+  ATLAS: [["AS350", "AS350"], ["AS380", "AS380"]],
 };
 mergeDict(M_REAL2);
 /** Junta um complemento em M: nome já existente ganha os apelidos novos; nome novo entra no fim. Depois ordena cada marca
