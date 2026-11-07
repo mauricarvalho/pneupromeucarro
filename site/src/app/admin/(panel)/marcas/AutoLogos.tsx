@@ -38,8 +38,8 @@ export default function AutoLogos({ slugs, missing }: { slugs: string[]; missing
       <h2>Buscar logos automaticamente</h2>
       <p className="muted">Procura em Wikimedia Commons (SVG oficial), Brandfetch (se houver chave abaixo) e Clearbit. Marcas pequenas podem não ter logo público; confira o resultado antes de confiar.</p>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <button className="go small" type="button" disabled={busy || !missing.length} onClick={() => run(missing)}>{busy ? "buscando…" : `Buscar as ${missing.length} sem logo`}</button>
-        <button className="go small" type="button" disabled={busy} style={{ background: "var(--fg)", color: "var(--bg)" }} onClick={() => confirm("Refazer todas substitui os logos já enviados. Continuar?") && run(slugs)}>Refazer todas ({slugs.length})</button>
+        <button className="go small" type="button" disabled={busy || !missing.length} aria-busy={busy} onClick={() => run(missing)}>{busy ? "buscando…" : `Buscar as ${missing.length} sem logo`}</button>
+        <button className="go small" type="button" disabled={busy} aria-busy={busy} style={{ background: "var(--fg)", color: "var(--bg)" }} onClick={() => confirm("Refazer todas substitui os logos já enviados. Continuar?") && run(slugs)}>Refazer todas ({slugs.length})</button>
       </div>
       {log.length ? <pre style={{ fontSize: 12, maxHeight: 260, overflow: "auto", margin: 0 }}>{log.join("\n")}</pre> : null}
     </section>

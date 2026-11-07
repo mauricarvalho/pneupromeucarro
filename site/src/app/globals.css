@@ -1073,3 +1073,12 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .cpost header { display: grid; gap: 2px; } .cpost header a { font-weight: 700; } .cpost header .muted { font-size: 12px; }
 .cpost textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); resize: vertical; }
 .cpost-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Loading: um spinner só, reaproveitado. Botões .go desabilitados ganham o spinner sozinhos (todo fetch do admin usa disabled enquanto roda). */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { display: inline-block; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -0.15em; flex: none; }
+.spin-page { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40vh; color: var(--muted); font-size: 15px; }
+.spin-inline { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.go:disabled { opacity: 0.75; } .go[aria-busy="true"] { cursor: progress; }
+.go[aria-busy="true"]::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -0.1em; }
+@media (prefers-reduced-motion: reduce) { .spin, .go[aria-busy="true"]::before { animation-duration: 2s; } }

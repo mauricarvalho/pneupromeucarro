@@ -20,7 +20,7 @@ export default function ReportLink({ itemId, size }: { itemId: string; size: str
           <select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="detalhe (opcional): ex. na loja está R$ 480" maxLength={300} />
           <input name="hp" tabIndex={-1} autoComplete="off" style={{ display: "none" }} />
-          <button type="submit" className="go small" disabled={state === "sending"}>{state === "sending" ? "enviando…" : "Enviar"}</button>
+          <button type="submit" className="go small" disabled={state === "sending"} aria-busy={state === "sending"}>{state === "sending" ? "enviando…" : "Enviar"}</button>
           {state === "err" ? <small className="bad">Não deu; tente de novo mais tarde.</small> : null}
         </form>
       ) : null}

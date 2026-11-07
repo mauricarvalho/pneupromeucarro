@@ -23,7 +23,7 @@ export default function PriceAlert({ size, min }: { size: string; min?: number }
       <div className="row">
         <label><span>Abaixo de (por pneu)</span><span className="money"><i>R$</i><input type="number" min={50} max={5000} step={5} value={target} onChange={(e) => setTarget(+e.target.value)} required /></span></label>
         <label><span>Seu e-mail</span><input type="email" placeholder="voce@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        <button className="go" type="submit" disabled={state === "busy"}>{state === "busy" ? "Enviando" : "Criar alerta"}</button>
+        <button className="go" type="submit" disabled={state === "busy"} aria-busy={state === "busy"}>{state === "busy" ? "Enviando" : "Criar alerta"}</button>
       </div>
       {msg ? <p className={state === "error" ? "err" : "ok"}>{msg}</p> : null}
       <p className="fine">Usamos o e-mail só para este alerta. <a href="/privacidade">Privacidade</a>.</p>

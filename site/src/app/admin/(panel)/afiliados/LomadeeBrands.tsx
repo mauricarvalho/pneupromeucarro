@@ -8,7 +8,7 @@ export default function LomadeeBrands() {
   const pend = rows?.filter((b) => !b.approved) || [], ok = rows?.filter((b) => b.approved) || [];
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="filtrar (ex.: pneu, magazine)" style={{ minWidth: 220 }} /><button type="button" className="go small" onClick={load} disabled={busy}>{busy ? "carregando…" : "Listar lojas do Lomadee"}</button>{rows ? <span className="muted">{ok.length} aprovadas · {pend.length} pendentes</span> : null}</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="filtrar (ex.: pneu, magazine)" style={{ minWidth: 220 }} /><button type="button" className="go small" onClick={load} disabled={busy} aria-busy={busy}>{busy ? "carregando…" : "Listar lojas do Lomadee"}</button>{rows ? <span className="muted">{ok.length} aprovadas · {pend.length} pendentes</span> : null}</div>
       {err ? <p style={{ color: "var(--bad)", margin: 0 }}>{err}</p> : null}
       {rows ? (
         <div className="anom">

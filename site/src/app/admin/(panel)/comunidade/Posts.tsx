@@ -24,9 +24,9 @@ export default function Posts({ posts }: { posts: P[] }) {
     <>
       <div className="filters" style={{ position: "static", border: 0, padding: 0, marginBottom: 12, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         {(["new", "replied", "ignored", "all"] as const).map((f) => <button key={f} type="button" className="chip" aria-current={filter === f ? "page" : undefined} onClick={() => setFilter(f)} style={filter === f ? {} : { background: "var(--panel)", color: "var(--fg)" }}>{f === "all" ? "todos" : LABEL[f]}</button>)}
-        <button type="button" className="go dark small" onClick={scan} disabled={busy} style={{ marginLeft: "auto" }}>{busy ? "varrendo…" : "Varrer agora"}</button>
+        <button type="button" className="go dark small" onClick={scan} disabled={busy} aria-busy={busy} style={{ marginLeft: "auto" }}>{busy ? "varrendo…" : "Varrer agora"}</button>
       </div>
-      {note ? <p className="muted" style={{ fontSize: 13 }}>{note}</p> : null}
+      {note ? <p className="muted" style={{ fontSize: 13 }}>{busy ? <span className="spin" aria-hidden="true" /> : null} {note}</p> : null}
       {!shown.length ? <p className="muted">Nada aqui.</p> : null}
       {shown.map((p) => (
         <article key={p.id} className="cpost">

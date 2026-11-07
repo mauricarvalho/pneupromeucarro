@@ -30,10 +30,10 @@ export default function Ops() {
           <h2>Atualizar tudo</h2>
           <p className="muted">Faz os três passos na ordem: busca anúncios novos (ML e lojas), unifica as marcas e regenera as páginas. É o que o cron faz sozinho às 06:00 e às 18:00; clique só quando não quiser esperar. Leva ~1 min.</p>
           <ol className="plain" style={{ margin: "6px 0 0", fontSize: 13 }}>
-            {STEPS.map((s) => <li key={s.key}>{s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key]}</span></li>)}
+            {STEPS.map((s) => <li key={s.key}>{s.label} <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{msg[s.key] === "executando…" ? <><span className="spin" aria-hidden="true" /> executando…</> : msg[s.key]}</span></li>)}
           </ol>
         </div>
-        <button className="go" onClick={all} disabled={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>
+        <button className="go" onClick={all} disabled={busy} aria-busy={busy}>{busy ? "rodando…" : "Atualizar tudo"}</button>
       </div>
 
       <details className="adm-adv">
