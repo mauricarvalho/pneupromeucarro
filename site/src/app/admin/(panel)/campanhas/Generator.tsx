@@ -65,8 +65,10 @@ export default function Generator({ sizes, cars, brands, aiOn, adsOn }: { sizes:
               : brands.map((b) => <option key={b.slug} value={b.slug}>{b.label} ({b.sizes} medidas)</option>)}
           </select></label>
           <label><span>Tema</span><select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>{Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
+        </div>
+        <div className="adm-actions">
           <button className="go" type="button" disabled={busy} aria-busy={busy} onClick={() => gen(false)}>Gerar</button>
-          <button className="go" type="button" disabled={busy || !aiOn} aria-busy={busy} title={aiOn ? "" : "Configure a IA primeiro"} onClick={() => gen(true)} style={{ background: "var(--fg)", color: "var(--bg)" }}>{busy ? "…" : "Refinar com IA"}</button>
+          <button className="go dark" type="button" disabled={busy || !aiOn} aria-busy={busy} title={aiOn ? "" : "Configure a IA primeiro"} onClick={() => gen(true)}>{busy ? "…" : "Refinar com IA"}</button>
         </div>
         <p className="muted" style={{ margin: 0 }}>{kind === "site" ? `${SITE_GROUPS[(pick === "medida" || pick === "ferramentas" ? pick : "geral") as keyof typeof SITE_GROUPS].desc} ` : ""}{THEMES[theme].desc} Gere um tema por vez e rode como campanhas separadas no Ads para comparar CTR e custo por clique.</p>
         {res?.error ? <p className="err" style={{ color: "var(--bad)" }}>{res.error}</p> : null}

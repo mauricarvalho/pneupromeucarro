@@ -13,12 +13,16 @@ export default function EmailTest() {
     setMsg(r.ok && j.sent ? `Enviado (${kind}). Confira a caixa de entrada (e o spam).` : j.error || "Falhou: veja RESEND_API_KEY e o domínio verificado."); setBusy(false);
   }
   return (
-    <div className="filters" style={{ position: "static", border: 0, padding: 0, alignItems: "end" }}>
-      <label><span>Enviar para</span><input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="voce@exemplo.com" /></label>
-      <button className="go" type="button" disabled={busy} aria-busy={busy} onClick={() => send("alerta")}>Exemplo de alerta</button>
-      <button className="go dark" type="button" disabled={busy} aria-busy={busy} onClick={() => send("confirmacao")}>Exemplo de confirmação</button>
-      <button className="go ghost" type="button" disabled={busy} aria-busy={busy} onClick={() => send("teste")}>Teste simples</button>
-      {msg ? <span className="muted">{msg}</span> : null}
+    <div>
+      <div className="filters" style={{ position: "static", border: 0, padding: 0 }}>
+        <label><span>Enviar para</span><input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="voce@exemplo.com" /></label>
+      </div>
+      <div className="adm-actions">
+        <button className="go" type="button" disabled={busy} aria-busy={busy} onClick={() => send("alerta")}>Exemplo de alerta</button>
+        <button className="go dark" type="button" disabled={busy} aria-busy={busy} onClick={() => send("confirmacao")}>Exemplo de confirmação</button>
+        <button className="go ghost" type="button" disabled={busy} aria-busy={busy} onClick={() => send("teste")}>Teste simples</button>
+      </div>
+      {msg ? <p className="muted" style={{ margin: "8px 0 0" }}>{msg}</p> : null}
     </div>
   );
 }

@@ -7,7 +7,7 @@ export default async function Email() {
   const al = await alertStats().catch(() => ({ total: 0, confirmed: 0, pending: 0, notified: 0, week: 0, recent: [], bySize: [] }));
   return (
     <>
-      <h1>E-mail e alertas</h1>
+      <h1>Alertas de preço (e-mail)</h1>
       <p className="muted">Envio transacional pelo Resend: confirmação e disparo dos alertas de preço. A chave fica só nas variáveis da Vercel.</p>
       <div className="adm-cards">
         <div><b>{al.total}</b><span>alertas cadastrados</span></div>
