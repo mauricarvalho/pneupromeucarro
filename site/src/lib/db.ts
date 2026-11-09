@@ -58,6 +58,8 @@ export function ensureSchema() {
       await db`CREATE INDEX IF NOT EXISTS offer_clicks_created ON offer_clicks (created_at DESC)`;
       // Tópicos de comunidades (Reddit, fóruns) que falam de pneu: achados pelo monitor, respondidos à mão.
       await db`CREATE TABLE IF NOT EXISTS community_posts (id SERIAL PRIMARY KEY, url TEXT UNIQUE NOT NULL, source TEXT NOT NULL, title TEXT NOT NULL, excerpt TEXT, size TEXT, posted_at TIMESTAMPTZ, found_at TIMESTAMPTZ NOT NULL DEFAULT now(), status TEXT NOT NULL DEFAULT 'new')`;
+      // Fila de posts para redes sociais (fase 1: texto e imagem gerados aqui, publicação manual). O texto de preço é calculado ao abrir a página, só kind+ref ficam gravados.
+      await db`CREATE TABLE IF NOT EXISTS social_posts (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, ref TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), posted_at TIMESTAMPTZ)`;
     })();
   }
   return ready;
@@ -663,4 +665,38 @@ export async function recentTitles(days = 30): Promise<{ brand: string | null; t
   const db = sql(); if (!db) return [];
   await ensureSchema();
   return (await db`SELECT brand, title, size, item_id FROM ml_items WHERE seen_at > now() - make_interval(days => ${days}) AND price > 0`) as { brand: string | null; title: string; size: string; item_id: string }[];
+}
+
+// ---- Fila de posts sociais ----
+export type SocialDbRow = { id: number; kind: "preco" | "dica"; ref: string; status: string; created_at: string };
+export async function listSocial(limit = 60): Promise<SocialDbRow[]> {
+  if (FIXTURE_ON) { const t = new Date().toISOString(); return [{ id: 3, kind: "preco", ref: "185/65 R15", status: "draft", created_at: t }, { id: 2, kind: "dica", ref: "1", status: "draft", created_at: t }, { id: 1, kind: "dica", ref: "5", status: "posted", created_at: t }]; }
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT id, kind, ref, status, created_at FROM social_posts ORDER BY (status = 'draft') DESC, created_at DESC LIMIT ${limit}`) as SocialDbRow[];
+}
+export async function recentSocial(days = 30): Promise<{ kind: string; ref: string }[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT kind, ref FROM social_posts WHERE created_at > now() - make_interval(days => ${days}) ORDER BY created_at DESC, id DESC`) as { kind: string; ref: string }[];
+}
+export async function openSocialCount(): Promise<number> {
+  const db = sql(); if (!db) return 0;
+  await ensureSchema();
+  return ((await db`SELECT COUNT(*)::int AS n FROM social_posts WHERE status = 'draft'`) as { n: number }[])[0]?.n || 0;
+}
+export async function addSocial(kind: string, ref: string): Promise<number | null> {
+  const db = sql(); if (!db) return null;
+  await ensureSchema();
+  return ((await db`INSERT INTO social_posts (kind, ref) VALUES (${kind}, ${ref}) RETURNING id`) as { id: number }[])[0]?.id ?? null;
+}
+export async function setSocialStatus(id: number, status: string) {
+  const db = sql(); if (!db) return;
+  await db`UPDATE social_posts SET status = ${status}, posted_at = ${status === "posted" ? new Date().toISOString() : null} WHERE id = ${id}`;
+}
+/** Rascunho com mais de 5 dias já não reflete o preço nem o assunto do momento: sai da fila sozinho. */
+export async function expireSocialDrafts(): Promise<number> {
+  const db = sql(); if (!db) return 0;
+  await ensureSchema();
+  return ((await db`UPDATE social_posts SET status = 'skipped' WHERE status = 'draft' AND created_at < now() - interval '5 days' RETURNING id`) as unknown[]).length;
 }
