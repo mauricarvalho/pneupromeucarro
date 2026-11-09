@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 logos/
+
+# capturas locais de auditoria visual (scripts/shots*.mjs)
+/shots/
