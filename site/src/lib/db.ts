@@ -258,7 +258,10 @@ export async function purgeStaleItems(): Promise<number> {
   const db = sql();
   if (!db) return 0;
   await ensureSchema();
+  // Lojas parceiras (LM- feed Lomadee, LS- crawl): saem em 4 dias sem serem vistas (sem estoque ou fora do ar; o rodízio revisita tudo em 1–2 dias),
+  // e preço por pneu abaixo de R$ 90 é leitura errada (parcela, desconto, opção sem estoque) e nunca pneu novo.
   const r = (await db`DELETE FROM ml_items WHERE price IS NULL OR price <= 0 OR seen_at < now() - interval '7 days'
+                      OR (item_id ~ '^L[MS]-' AND (seen_at < now() - interval '4 days' OR price / NULLIF(quantity, 0) < 90))
                       OR item_id IN (SELECT item_id FROM affiliate_rejected WHERE store = 'mercadolivre') RETURNING item_id`) as { item_id: string }[];
   return r.length;
 }

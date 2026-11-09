@@ -5,7 +5,7 @@
 import { getAffiliateLinks, upsertAffiliateLinks, upsertMlItems } from "./db";
 import { kitQuantity, parseTireSize, type TireSize } from "./tireSize";
 import { resolveBrand, isNotNewTire } from "./brandDict";
-import { getLomadeeConfig, lastShortenErrorText, listBrands, shorten, type LomadeeConfig } from "./lomadee";
+import { getLomadeeConfig, lastShortenErrorText, listBrands, shorten, MIN_UNIT_PRICE, type LomadeeConfig } from "./lomadee";
 
 export type StoreProduct = { id: string; title: string; price: number; url: string; image?: string; free?: boolean };
 type Adapter = { host: string; name: string; search: (s: TireSize, fetchText: (u: string) => Promise<string>) => Promise<StoreProduct[]> };
@@ -15,6 +15,26 @@ const dec = (s: string) => s.replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'"
 const sizeQ = (s: TireSize) => `${s.width}/${s.aspect}R${s.rim}`;
 const diag: Record<string, string[]> = {}; // por loja: o que cada página devolveu (vai no resultado do admin)
 const note = (store: string, msg: string) => { (diag[store] ||= []).push(msg); };
+
+/** Um card da PneuStore (texto entre dois <a href="/pneu-…">). Devolve o produto ou o motivo de descartar.
+ *  Card sem estoque não mostra preço de venda, mas traz outros "R$" (parcela, desconto, frete grátis acima de…); pegar o menor "R$" da página
+ *  dava preço fantasma. Por isso: descarta indisponível, tira parcelas/descontos antes de ler o preço, e (quando a página tem botões) exige o botão Comprar. */
+export function pneustoreCard(p: string, pageHasBuy: boolean): { skip: "indisponivel" | "sem-botao" | "sem-preco" | "sem-titulo" } | { id: string; title: string; price: number; url: string; image?: string; free: boolean } {
+  const m = p.match(/^(\/pneu-[^"]*?-(\d+))"/); if (!m) return { skip: "sem-titulo" };
+  const cut = p.indexOf("Comprar");
+  const chunk = p.slice(0, cut > 0 ? cut : 6000);
+  if (/indispon[ií]vel|esgotad|avise[- ]?me|sem estoque|fora de estoque/i.test(p.slice(0, 4000))) return { skip: "indisponivel" };
+  if (pageHasBuy && !(cut > 0)) return { skip: "sem-botao" };
+  const title = dec(chunk.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] || ""); if (!title) return { skip: "sem-titulo" };
+  const clean = chunk
+    .replace(/(?:\d+\s*x\s*(?:de\s*)?|parcel\w*\s*(?:de\s*)?)R\$\s?[\d.]+,\d\d/gi, " ") // "10x de R$ 62,90", "parcelas de R$ …"
+    .replace(/(?:econom\w+|desconto|cashback|acima de|em compras)\s*(?:de\s*)?R\$\s?[\d.]+,\d\d/gi, " "); // "Economize R$ 40", "frete grátis acima de R$ 299"
+  const prices = [...clean.matchAll(/R\$\s?([\d.]+,\d\d)/g)].map((x) => brl(x[1])).filter((v) => v > 50);
+  const avista = clean.match(/R\$\s?([\d.]+,\d\d)\s*<\/span>\s*<span[^>]*>à vista/)?.[1];
+  const price = avista ? brl(avista) : prices.length ? Math.min(...prices) : 0;
+  if (!(price > 0)) return { skip: "sem-preco" };
+  return { id: m[2], title, price, url: `https://www.pneustore.com.br${m[1]}`, image: chunk.match(/<img[^>]+src="([^"]+)"/)?.[1]?.replace(/&amp;/g, "&"), free: /Frete grátis/i.test(chunk) };
+}
 
 /** Cada loja: como buscar a medida e extrair id, título, preço (à vista/PIX quando a loja mostra), URL e imagem. */
 export const ADAPTERS: Adapter[] = [
@@ -27,17 +47,16 @@ export const ADAPTERS: Adapter[] = [
         if (page > 1) await sleep(500);
         const html = await get(`https://www.pneustore.com.br/todos?title=${encodeURIComponent(sizeQ(s))}&page=${page}&pageSize=30&sortBy=Relevance`);
         const parts = html.split(/<a\s+[^>]*href="(?=\/pneu-)/).slice(1);
-        note("pneustore.com.br", `p${page}: html=${html.length} anchors=${parts.length} ids=${(html.match(/ID: <!-- -->\d+/g) || []).length} total=${html.match(/Total (\d+) itens/)?.[1] || "?"}`);
+        // O botão Comprar só vira exigência se a página realmente o mostra na maioria dos cards (senão um layout novo derrubaria tudo).
+        const withBuy = parts.filter((x) => x.includes("Comprar")).length; const pageHasBuy = parts.length > 0 && withBuy >= parts.length / 3;
+        const skips: Record<string, number> = {};
+        note("pneustore.com.br", `p${page}: html=${html.length} anchors=${parts.length} ids=${(html.match(/ID: <!-- -->\d+/g) || []).length} total=${html.match(/Total (\d+) itens/)?.[1] || "?"} comprar=${withBuy}`);
         for (const p of parts) {
-          const m = p.match(/^(\/pneu-[^"]*?-(\d+))"/); if (!m) continue;
-          const chunk = p.slice(0, p.indexOf("Comprar") > 0 ? p.indexOf("Comprar") : 6000);
-          const title = dec(chunk.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] || "");
-          const prices = [...chunk.matchAll(/R\$\s?([\d.]+,\d\d)/g)].map((x) => brl(x[1])).filter((v) => v > 50);
-          const avista = chunk.match(/R\$\s?([\d.]+,\d\d)\s*<\/span>\s*<span[^>]*>à vista/)?.[1];
-          const price = avista ? brl(avista) : prices.length ? Math.min(...prices) : 0;
-          if (!title || !(price > 0)) continue;
-          out.push({ id: m[2], title, price, url: `https://www.pneustore.com.br${m[1]}`, image: chunk.match(/<img[^>]+src="([^"]+)"/)?.[1]?.replace(/&amp;/g, "&"), free: /Frete grátis/i.test(chunk) });
+          const c = pneustoreCard(p, pageHasBuy);
+          if ("skip" in c) { skips[c.skip] = (skips[c.skip] || 0) + 1; continue; }
+          out.push({ id: c.id, title: c.title, price: c.price, url: c.url, image: c.image, free: c.free });
         }
+        if (Object.keys(skips).length) note("pneustore.com.br", `p${page} descartados: ${Object.entries(skips).map(([k, v]) => `${k}=${v}`).join(" ")}`);
         if (parts.length < 30) break;
       }
       return out;
@@ -50,7 +69,7 @@ export const ADAPTERS: Adapter[] = [
       const html = await get(`https://www.pneubest.com.br/categoria/pneu-${s.width}-${s.aspect}-r${s.rim}`);
       const out: StoreProduct[] = [];
       for (const m of html.matchAll(/<article[\s\S]*?<\/article>/g)) {
-        const a = m[0]; if (/esgotado/i.test(a)) continue;
+        const a = m[0]; if (/esgotad|indispon[ií]vel/i.test(a)) continue;
         const url = a.match(/href="(https?:\/\/[^"]*\/produto\/[^"]+)"/)?.[1]; const title = dec(a.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] || "");
         const price = brl(a.match(/R\$\s?([\d.]+,\d\d)/)?.[1] || "0");
         if (!url || !title || !(price > 0)) continue;
@@ -67,8 +86,9 @@ export const ADAPTERS: Adapter[] = [
       for (let page = 1; page <= 2; page++) {
         const html = await get(`https://www.pneunet.com.br/busca?busca=${encodeURIComponent(sizeQ(s))}${page > 1 ? `&pagina=${page}` : ""}`);
         let n = 0;
-        for (const m of html.matchAll(/\{"@type":"Product","image":"([^"]*)","url":"([^"]+)","name":"([^"]+)","offers":\{"@type":"Offer","price":"([\d.]+)"/g)) {
+        for (const m of html.matchAll(/\{"@type":"Product","image":"([^"]*)","url":"([^"]+)","name":"([^"]+)","offers":\{"@type":"Offer","price":"([\d.]+)"([^}]*)\}/g)) {
           n++; const price = Number(m[4]); if (!(price > 0)) continue;
+          if (/OutOfStock|SoldOut|Discontinued/i.test(m[5])) continue; // schema.org availability: sem estoque
           out.push({ id: m[2].split("/").pop()!.replace(/[^a-z0-9-]/gi, "").slice(0, 60), title: dec(m[3]), price, url: m[2], image: m[1] || undefined });
         }
         if (n < 20) break;
@@ -146,7 +166,7 @@ export async function orgsByHost(c: LomadeeConfig): Promise<Record<string, strin
   return byHost;
 }
 
-export type StoreCrawlResult = { store: string; diag?: string[]; found: number; matched: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
+export type StoreCrawlResult = { store: string; diag?: string[]; found: number; matched: number; skipped?: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
 
 /** Varre as lojas aprovadas para uma medida: busca, filtra pela medida exata, encurta o link (reaproveitando os já gerados) e grava. */
 export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { shortenBudget?: number; only?: string[]; deadline?: number } = {}): Promise<{ results: StoreCrawlResult[]; items: number; shortened: number }> {
@@ -178,6 +198,8 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
     for (const p of prods) {
       const s = parseTireSize(p.title); if (!s || s.canonical !== size.canonical || isNotNewTire(p.title)) continue;
       res.matched++;
+      // Preço por pneu implausível (parcela ou desconto lido como preço): não grava. Contado em res.skipped para aparecer no resultado.
+      if (p.price / kitQuantity(p.title) < MIN_UNIT_PRICE) { res.skipped = (res.skipped || 0) + 1; continue; }
       const itemId = `LS-${ad.host.split(".")[0]}-${p.id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60);
       if (seen.has(itemId)) continue; seen.add(itemId);
       let link = existing[itemId] || "";

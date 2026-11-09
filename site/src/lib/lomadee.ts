@@ -9,10 +9,26 @@ import { resolveBrand, isNotNewTire } from "./brandDict";
 
 const API = process.env.LOMADEE_API || "https://api.lomadee.com.br";
 
-type LmProduct = {
+export type LmProduct = {
   id?: string; _id?: string; name?: string; url?: string; organizationId?: string; available?: boolean; images?: { url?: string }[];
   options?: { id?: string; name?: string; available?: boolean; seller?: string; images?: { url?: string }[]; pricing?: { listPrice?: number; price?: number }[]; brands?: string[] }[];
 };
+
+/** Menor preço por pneu aceito de loja parceira: pneu novo não custa menos que isso no Brasil. Abaixo disso o preço veio de outro texto da página (parcela, desconto) ou de uma opção sem estoque. */
+export const MIN_UNIT_PRICE = 90;
+
+/** Oferta vendável de um produto do feed: só vale opção DISPONÍVEL e com preço. Antes havia um fallback para a primeira opção, e o feed mantém o último preço de opção sem estoque; a loja mostra "indisponível" e nenhum preço, e o site exibia um preço fantasma. */
+export function sellable(p: LmProduct, qty: number): { opt: NonNullable<LmProduct["options"]>[number]; price: number } | null {
+  if (p.available === false) return null;
+  const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0));
+  if (!opt) return null;
+  const raw = Number(opt.pricing!.find((x) => (x.price || 0) > 0)!.price);
+  // A doc fala em centavos; na prática vem em reais. Inteiro >= 2000 só vira centavos se o resultado ainda for preço plausível de pneu:
+  // "R$ 2.400" de um kit de 4 (inteiro em reais) virava R$ 24.
+  const cents = raw / 100;
+  const price = Number.isInteger(raw) && raw >= 2000 && cents / Math.max(1, qty) >= MIN_UNIT_PRICE ? cents : raw;
+  return price > 0 ? { opt, price } : null;
+}
 
 export async function getLomadeeConfig() {
   const s = await getSettings(["aff_lomadee_apikey", "aff_lomadee_orgs", "aff_lomadee_mdasc"]).catch(() => ({} as Record<string, string>));
@@ -90,10 +106,8 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
     const s = parseTireSize(title);
     if (!s || s.canonical !== size.canonical || isNotNewTire(title)) continue; // só pneu novo da medida pedida
     matched++;
-    const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0)) || (p.options || [])[0];
-    const raw = Number(opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0);
-    const price = Number.isInteger(raw) && raw >= 2000 ? raw / 100 : raw; // a doc fala em centavos; na prática vem em reais com decimais
-    if (!(price > 0)) continue;
+    const offer = sellable(p, kitQuantity(title)); if (!offer) continue; // sem opção disponível com preço: não entra (a loja mostra "indisponível")
+    const { opt, price } = offer;
     let link = String(p.url || "");
     if (!/lmdee\.link|lomadee/i.test(link)) {
       // URL crua da loja: precisa passar pelo encurtador para ter atribuição. Orçamento por execução por causa do limite de 60/min.
@@ -102,8 +116,8 @@ export async function crawlLomadee(size: TireSize, cfg?: LomadeeConfig, opts: { 
       if (!sh) { rawLinks++; if (/approval/i.test(lastShortenError)) blockedOrgs.add(p.organizationId); continue; }
       link = sh; shortened++;
     }
-    const seller = opt?.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira";
-    rows.push({ item_id: `LM-${id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: link, thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller, sold: null });
+    const seller = opt.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira";
+    rows.push({ item_id: `LM-${id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: link, thumbnail: p.images?.[0]?.url || opt.images?.[0]?.url || null, seller, sold: null });
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", rows.map((x) => ({ itemId: x.item_id, url: x.permalink })));
@@ -174,10 +188,9 @@ export async function attachPanelLinks(size: TireSize, links: { name: string; ur
     const title = String(p.name || ""); const s = parseTireSize(title);
     if (!s || s.canonical !== size.canonical || isNotNewTire(title)) continue;
     const link = byName.get(key(title)); if (!link) { unmatched.push(title); continue; }
-    const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0)) || (p.options || [])[0];
-    const raw = Number(opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0); const price = Number.isInteger(raw) && raw >= 2000 ? raw / 100 : raw;
-    if (!(price > 0)) continue;
-    rows.push({ item_id: `LM-${p.id || p._id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: String(p.url || ""), thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller: opt?.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira", sold: null });
+    const offer = sellable(p, kitQuantity(title)); if (!offer) continue;
+    const { opt, price } = offer;
+    rows.push({ item_id: `LM-${p.id || p._id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: String(p.url || ""), thumbnail: p.images?.[0]?.url || opt.images?.[0]?.url || null, seller: opt.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira", sold: null });
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", rows.map((r) => ({ itemId: r.item_id, url: byName.get(key(r.title))! })));
@@ -203,11 +216,10 @@ export async function attachPanelLinksBulk(links: { name: string; url: string }[
   for (const p of seen.values()) {
     const title = String(p.name || ""); const k = key(title); const link = byName.get(k); if (!link) continue;
     const s = parseTireSize(title); if (!s || isNotNewTire(title)) continue;
-    const opt = (p.options || []).find((o) => o.available !== false && (o.pricing || []).some((x) => (x.price || 0) > 0)) || (p.options || [])[0];
-    const raw = Number(opt?.pricing?.find((x) => (x.price || 0) > 0)?.price || 0); const price = Number.isInteger(raw) && raw >= 2000 ? raw / 100 : raw;
-    if (!(price > 0)) continue;
+    const offer = sellable(p, kitQuantity(title)); if (!offer) continue;
+    const { opt, price } = offer;
     matchedKeys.add(k);
-    rows.push({ item_id: `LM-${p.id || p._id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: String(p.url || ""), thumbnail: p.images?.[0]?.url || opt?.images?.[0]?.url || null, seller: opt?.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira", sold: null });
+    rows.push({ item_id: `LM-${p.id || p._id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60), size: s.canonical, title, brand: brandOf(title), price: price.toFixed(2), quantity: kitQuantity(title), free_shipping: false, permalink: String(p.url || ""), thumbnail: p.images?.[0]?.url || opt.images?.[0]?.url || null, seller: opt.seller || sellerFromUrl(String(p.url || "")) || "Loja parceira", sold: null });
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", rows.map((r) => ({ itemId: r.item_id, url: byName.get(key(r.title))! })));

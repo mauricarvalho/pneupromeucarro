@@ -6,8 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "test": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts && tsx scripts/test-social.ts",
-    "prebuild": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts && tsx scripts/test-social.ts",
+    "test": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts && tsx scripts/test-social.ts && tsx scripts/test-lomadee.ts",
+    "prebuild": "tsx scripts/test-tirecalc.ts && tsx scripts/test-parsers.ts && tsx scripts/test-social.ts && tsx scripts/test-lomadee.ts",
     "shots": "node scripts/shots.mjs",
     "audit": "node scripts/audit.mjs"
   },
