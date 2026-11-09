@@ -143,7 +143,7 @@ const brandOf = (t: string) => resolveBrand(t);
 // UA de navegador comum: a PneuStore devolve 403 para UA com nome de bot (Vercel). Identificação fica no header from.
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function fetchText(u: string, attempt = 0, timeoutMs = 15000): Promise<string> {
+export async function fetchText(u: string, attempt = 0, timeoutMs = 15000): Promise<string> {
   const json = /\/api\//.test(u);
   const r = await fetch(u, { headers: { "user-agent": UA, accept: json ? "application/json" : "text/html,application/xhtml+xml,*/*;q=0.8", "accept-language": "pt-BR,pt;q=0.9", "sec-fetch-dest": json ? "empty" : "document", "sec-fetch-mode": json ? "cors" : "navigate", "sec-fetch-site": json ? "same-origin" : "none", "upgrade-insecure-requests": "1" }, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
   if (r.status === 429 && attempt < 1 && timeoutMs > 5000) { await sleep(2000); return fetchText(u, attempt + 1, timeoutMs - 2000); } // uma segunda chance; mais que isso estoura o tempo da função // limite por IP: espera e tenta de novo
