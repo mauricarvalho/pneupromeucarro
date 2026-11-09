@@ -14,6 +14,7 @@ type Adapter = { host: string; name: string; search: (s: TireSize, fetchText: (u
 const brl = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
 const dec = (s: string) => s.replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const sizeQ = (s: TireSize) => `${s.width}/${s.aspect}R${s.rim}`;
+const rateLimited: Record<string, number> = {}; // host → até quando pular (por instância da função; basta para a cadeia de rodadas seguidas)
 const diag: Record<string, string[]> = {}; // por loja: o que cada página devolveu (vai no resultado do admin)
 const note = (store: string, msg: string) => { (diag[store] ||= []).push(msg); };
 
@@ -194,8 +195,10 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
     const res: StoreCrawlResult = { store: ad.name, found: 0, matched: 0, items: 0, shortened: 0, reused: 0, failed: 0 };
     const org = byHost[ad.host];
     if (!org) { res.error = "loja não aprovada no Lomadee"; return { ad, org, res, prods: [] as StoreProduct[] }; }
+    // Disjuntor: loja que respondeu 429 (limite por IP) fica de fora por 15 min. Insistir só gasta ~2 s de espera por medida e reduz quantas medidas cabem em cada rodada de 60 s.
+    if ((rateLimited[ad.host] || 0) > Date.now()) { res.error = "429 recente, pulada por 15 min"; return { ad, org, res, prods: [] as StoreProduct[] }; }
     let prods: StoreProduct[] = [];
-    try { prods = await ad.search(size, getWithin); } catch (e) { res.error = String((e as Error).message); }
+    try { prods = await ad.search(size, getWithin); } catch (e) { res.error = String((e as Error).message); if (/\b429\b/.test(res.error)) rateLimited[ad.host] = Date.now() + 15 * 60_000; }
     if (diag[ad.host]) { res.diag = diag[ad.host]; delete diag[ad.host]; }
     res.found = prods.length; res.sample = prods.slice(0, 2).map((p) => ({ title: p.title, price: p.price, url: p.url }));
     return { ad, org, res, prods };
