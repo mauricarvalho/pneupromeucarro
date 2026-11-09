@@ -35,6 +35,9 @@ const e = pneustoreCard(noBtn, false); if ("skip" in e || e.price !== 459) bad(`
 // só parcela e nada mais, mesmo com pageHasBuy=false: sem preço
 const onlyInst = `/pneu-z-185-65-r15-555" class="x"><h3>Pneu Z 185/65 R15</h3><small>10x de R$ 62,90</small>`;
 const f = pneustoreCard(onlyInst, false); if (!("skip" in f) || f.skip !== "sem-preco") bad(`só parcela devia ser sem-preco: ${JSON.stringify(f)}`);
+// Card REAL da PneuStore (item 16000482 sem estoque, colado do /api/admin/store-probe em 09/11/2026): sem preço, texto "Poxa, o produto está sem estoque :(", sem Comprar.
+const real = `/pneu-cooper-by-goodyear-aro-18-discoverer-stt-pro-275-70r18-125-122p-16000482"><div class="w-full h-full"><div class="flex gap-[14px] flex-col justify-center w-[50%]"><h3 class="text-[18px] leading-[140%]">Pneu Cooper by Goodyear Aro 18 Discoverer STT Pro 275/70R18 125/122P</h3><p class="!mr-3 text-[12px]">ID: <!-- -->16000482</p><div class="!text-neutralTextSecondary">Poxa, o produto está sem estoque :(</div></div></div>`;
+const r = pneustoreCard(real, true); if (!("skip" in r) || r.skip !== "indisponivel") bad(`card real sem estoque: ${JSON.stringify(r)}`);
 if (MIN_UNIT_PRICE !== 90) bad("piso de preço mudou; revisar purgeStaleItems (usa 90 em SQL)");
 if (fail) { console.log(`FALHAS: ${fail}`); process.exit(1); }
 console.log("ok: Lomadee (opção sem estoque, centavos x reais) e cards da PneuStore (indisponível, parcela, desconto)");

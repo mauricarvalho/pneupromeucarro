@@ -2,12 +2,13 @@
 // delas, então buscamos a medida no site de cada loja (HTML ou API pública), filtramos pela medida exata e geramos o link de
 // afiliado de produto pelo encurtador (type Custom, permitido nessas lojas). Os itens entram em ml_items com prefixo "LS-"
 // e o link em affiliate_links('lomadee'); o resto do site não muda.
-import { getAffiliateLinks, upsertAffiliateLinks, upsertMlItems } from "./db";
+import { deleteMlItems, getAffiliateLinks, upsertAffiliateLinks, upsertMlItems } from "./db";
 import { kitQuantity, parseTireSize, type TireSize } from "./tireSize";
 import { resolveBrand, isNotNewTire } from "./brandDict";
 import { getLomadeeConfig, lastShortenErrorText, listBrands, shorten, MIN_UNIT_PRICE, type LomadeeConfig } from "./lomadee";
 
-export type StoreProduct = { id: string; title: string; price: number; url: string; image?: string; free?: boolean };
+/** out = a loja confirmou que está sem estoque; o crawl apaga o item do banco em vez de gravar preço. */
+export type StoreProduct = { id: string; title: string; price: number; url: string; image?: string; free?: boolean; out?: boolean };
 type Adapter = { host: string; name: string; search: (s: TireSize, fetchText: (u: string) => Promise<string>) => Promise<StoreProduct[]> };
 
 const brl = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
@@ -53,7 +54,12 @@ export const ADAPTERS: Adapter[] = [
         note("pneustore.com.br", `p${page}: html=${html.length} anchors=${parts.length} ids=${(html.match(/ID: <!-- -->\d+/g) || []).length} total=${html.match(/Total (\d+) itens/)?.[1] || "?"} comprar=${withBuy}`);
         for (const p of parts) {
           const c = pneustoreCard(p, pageHasBuy);
-          if ("skip" in c) { skips[c.skip] = (skips[c.skip] || 0) + 1; continue; }
+          if ("skip" in c) {
+            skips[c.skip] = (skips[c.skip] || 0) + 1;
+            const gid = p.match(/^\/pneu-[^"]*?-(\d+)"/)?.[1];
+            if (gid && (c.skip === "indisponivel" || c.skip === "sem-botao")) out.push({ id: gid, title: "", price: 0, url: "", out: true });
+            continue;
+          }
           out.push({ id: c.id, title: c.title, price: c.price, url: c.url, image: c.image, free: c.free });
         }
         if (Object.keys(skips).length) note("pneustore.com.br", `p${page} descartados: ${Object.entries(skips).map(([k, v]) => `${k}=${v}`).join(" ")}`);
@@ -69,8 +75,9 @@ export const ADAPTERS: Adapter[] = [
       const html = await get(`https://www.pneubest.com.br/categoria/pneu-${s.width}-${s.aspect}-r${s.rim}`);
       const out: StoreProduct[] = [];
       for (const m of html.matchAll(/<article[\s\S]*?<\/article>/g)) {
-        const a = m[0]; if (/esgotad|indispon[ií]vel/i.test(a)) continue;
-        const url = a.match(/href="(https?:\/\/[^"]*\/produto\/[^"]+)"/)?.[1]; const title = dec(a.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] || "");
+        const a = m[0];
+        const url = a.match(/href="(https?:\/\/[^"]*\/produto\/[^"]+)"/)?.[1];
+        if (/esgotad|indispon[ií]vel/i.test(a)) { if (url) out.push({ id: url.split("/produto/")[1].replace(/[^a-z0-9-]/gi, "").slice(0, 50), title: "", price: 0, url: "", out: true }); continue; } const title = dec(a.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] || "");
         const price = brl(a.match(/R\$\s?([\d.]+,\d\d)/)?.[1] || "0");
         if (!url || !title || !(price > 0)) continue;
         out.push({ id: url.split("/produto/")[1].replace(/[^a-z0-9-]/gi, "").slice(0, 50), title, price, url, image: a.match(/<img[^>]+src="(https?:[^"]+)"/)?.[1] });
@@ -88,7 +95,7 @@ export const ADAPTERS: Adapter[] = [
         let n = 0;
         for (const m of html.matchAll(/\{"@type":"Product","image":"([^"]*)","url":"([^"]+)","name":"([^"]+)","offers":\{"@type":"Offer","price":"([\d.]+)"([^}]*)\}/g)) {
           n++; const price = Number(m[4]); if (!(price > 0)) continue;
-          if (/OutOfStock|SoldOut|Discontinued/i.test(m[5])) continue; // schema.org availability: sem estoque
+          if (/OutOfStock|SoldOut|Discontinued/i.test(m[5])) { out.push({ id: m[2].split("/").pop()!.replace(/[^a-z0-9-]/gi, "").slice(0, 60), title: "", price: 0, url: "", out: true }); continue; } // schema.org availability: sem estoque
           out.push({ id: m[2].split("/").pop()!.replace(/[^a-z0-9-]/gi, "").slice(0, 60), title: dec(m[3]), price, url: m[2], image: m[1] || undefined });
         }
         if (n < 20) break;
@@ -111,7 +118,8 @@ export const ADAPTERS: Adapter[] = [
         const prods = j.products || [];
         for (const p of prods) {
           const price = Number(p.priceRange?.sellingPrice?.lowPrice || 0); const qty = p.items?.[0]?.sellers?.[0]?.commertialOffer?.AvailableQuantity ?? 1;
-          if (!(price > 0) || qty <= 0 || !p.link || !p.productName) continue;
+          if (qty <= 0 && p.productName && p.link) { out.push({ id: String(p.productId || p.link.split("/").filter(Boolean).slice(-2)[0]), title: "", price: 0, url: "", out: true }); continue; }
+          if (!(price > 0) || !p.link || !p.productName) continue;
           out.push({ id: String(p.productId || p.link.split("/").filter(Boolean).slice(-2)[0]), title: p.productName, price, url: p.link, image: p.items?.[0]?.images?.[0]?.imageUrl });
         }
         if (prods.length < 50 || out.length >= (j.recordsFiltered || 0)) break;
@@ -166,7 +174,7 @@ export async function orgsByHost(c: LomadeeConfig): Promise<Record<string, strin
   return byHost;
 }
 
-export type StoreCrawlResult = { store: string; diag?: string[]; found: number; matched: number; skipped?: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
+export type StoreCrawlResult = { store: string; diag?: string[]; found: number; matched: number; skipped?: number; removed?: number; items: number; shortened: number; reused: number; failed: number; error?: string; shortenError?: string; sample?: { title: string; price: number; url: string }[] };
 
 /** Varre as lojas aprovadas para uma medida: busca, filtra pela medida exata, encurta o link (reaproveitando os já gerados) e grava. */
 export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { shortenBudget?: number; only?: string[]; deadline?: number } = {}): Promise<{ results: StoreCrawlResult[]; items: number; shortened: number }> {
@@ -176,7 +184,7 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
   const existing = await getAffiliateLinks("lomadee").catch(() => ({} as Record<string, string>));
   let budget = opts.shortenBudget ?? 40;
   const results: StoreCrawlResult[] = [];
-  const rows: Parameters<typeof upsertMlItems>[0] = []; const links: { itemId: string; url: string }[] = [];
+  const rows: Parameters<typeof upsertMlItems>[0] = []; const links: { itemId: string; url: string }[] = []; const gone: string[] = [];
   const ads = ADAPTERS.filter((a) => !opts.only || opts.only.includes(a.host));
   // As buscas nos sites vão em paralelo (cada loja tem seu próprio limite); o encurtador fica em série por causa dos 60 req/min.
   const deadline = opts.deadline ?? Date.now() + 25000;
@@ -196,6 +204,7 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
     results.push(res);
     const seen = new Set<string>();
     for (const p of prods) {
+      if (p.out) { gone.push(`LS-${ad.host.split(".")[0]}-${p.id}`.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60)); continue; }
       const s = parseTireSize(p.title); if (!s || s.canonical !== size.canonical || isNotNewTire(p.title)) continue;
       res.matched++;
       // Preço por pneu implausível (parcela ou desconto lido como preço): não grava. Contado em res.skipped para aparecer no resultado.
@@ -217,5 +226,7 @@ export async function crawlStores(size: TireSize, cfg?: LomadeeConfig, opts: { s
   }
   await upsertMlItems(rows);
   await upsertAffiliateLinks("lomadee", links);
+  const removed = await deleteMlItems(gone).catch(() => 0); // sem estoque confirmado pela loja: sai do site já, sem esperar o purge
+  if (removed) results.push({ store: "sem estoque removidos", found: gone.length, matched: 0, items: 0, shortened: 0, reused: 0, failed: 0, removed });
   return { results, items: rows.length, shortened: results.reduce((a, r) => a + r.shortened, 0) };
 }

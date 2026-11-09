@@ -158,6 +158,14 @@ export async function setSetting(key: string, value: string) {
   await db`INSERT INTO settings (key, value, updated_at) VALUES (${key}, ${value}, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
 }
 
+/** Apaga anúncios que a loja confirmou sem estoque (o site não deve mostrar preço de produto que ela não vende). */
+export async function deleteMlItems(ids: string[]): Promise<number> {
+  const db = sql();
+  if (!db || !ids.length) return 0;
+  await ensureSchema();
+  return ((await db`DELETE FROM ml_items WHERE item_id = ANY(${ids}) RETURNING item_id`) as unknown[]).length;
+}
+
 export async function rejectItems(store: string, itemIds: string[], reason = "fora do programa") {
   const db = sql();
   if (!db || !itemIds.length) return 0;

@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   const out: Record<string, unknown> = {}; let done = 0, items = 0;
   for (let i = 0; i < order.length && Date.now() < hardStop - 6000; i += 2) {
     await Promise.all(order.slice(i, i + 2).map(async (s) => {
-      try { const r = await crawlStores(s, cfg, { shortenBudget: 20, deadline: Math.min(hardStop, Date.now() + 18000) }); items += r.items; out[s.canonical] = r.results.map((x) => `${x.store}:${x.items}${x.skipped ? ` (-${x.skipped} preço implausível)` : ""}${x.error ? ` (${x.error.slice(0, 40)})` : ""}`).join(" | "); }
+      try { const r = await crawlStores(s, cfg, { shortenBudget: 20, deadline: Math.min(hardStop, Date.now() + 18000) }); items += r.items; out[s.canonical] = r.results.map((x) => `${x.store}:${x.items}${x.skipped ? ` (-${x.skipped} preço implausível)` : ""}${x.removed ? ` (${x.removed} sem estoque apagados)` : ""}${x.error ? ` (${x.error.slice(0, 40)})` : ""}`).join(" | "); }
       catch (e) { out[s.canonical] = String(e); }
     }));
     done = Math.min(order.length, i + 2);
