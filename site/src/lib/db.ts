@@ -60,6 +60,11 @@ export function ensureSchema() {
       await db`CREATE TABLE IF NOT EXISTS community_posts (id SERIAL PRIMARY KEY, url TEXT UNIQUE NOT NULL, source TEXT NOT NULL, title TEXT NOT NULL, excerpt TEXT, size TEXT, posted_at TIMESTAMPTZ, found_at TIMESTAMPTZ NOT NULL DEFAULT now(), status TEXT NOT NULL DEFAULT 'new')`;
       // Fila de posts para redes sociais (fase 1: texto e imagem gerados aqui, publicação manual). O texto de preço é calculado ao abrir a página, só kind+ref ficam gravados.
       await db`CREATE TABLE IF NOT EXISTS social_posts (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, ref TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), posted_at TIMESTAMPTZ)`;
+      // Prospecção de backlinks: páginas que falam de pneu, com contato extraído e status do outreach (manual). emails/competitors vão como texto separado por vírgula.
+      await db`CREATE TABLE IF NOT EXISTS link_prospects (id SERIAL PRIMARY KEY, url TEXT UNIQUE NOT NULL, domain TEXT NOT NULL, title TEXT, snippet TEXT, query TEXT, score INT NOT NULL DEFAULT 0, kind TEXT NOT NULL DEFAULT 'guia', status TEXT NOT NULL DEFAULT 'new', emails TEXT, contact_url TEXT, competitors TEXT, has_us BOOLEAN NOT NULL DEFAULT false, fetch_note TEXT, enriched_at TIMESTAMPTZ, found_at TIMESTAMPTZ NOT NULL DEFAULT now(), contacted_at TIMESTAMPTZ, note TEXT)`;
+      await db`CREATE INDEX IF NOT EXISTS link_prospects_domain ON link_prospects (domain)`;
+      // Monitor: páginas onde já existe (ou deveria existir) um link para o site. fails conta checagens seguidas sem achar o link.
+      await db`CREATE TABLE IF NOT EXISTS backlink_watch (url TEXT PRIMARY KEY, prospect_id INT, label TEXT, added_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_checked TIMESTAMPTZ, live BOOLEAN, rel TEXT, anchor TEXT, http INT, fails INT NOT NULL DEFAULT 0, last_live_at TIMESTAMPTZ, lost_at TIMESTAMPTZ)`;
     })();
   }
   return ready;
@@ -710,4 +715,91 @@ export async function expireSocialDrafts(): Promise<number> {
   const db = sql(); if (!db) return 0;
   await ensureSchema();
   return ((await db`UPDATE social_posts SET status = 'skipped' WHERE status = 'draft' AND created_at < now() - interval '5 days' RETURNING id`) as unknown[]).length;
+}
+
+// ---- Prospecção de backlinks e monitor ----
+export type Prospect = { id: number; url: string; domain: string; title: string | null; snippet: string | null; score: number; kind: string; status: string; emails: string | null; contact_url: string | null; competitors: string | null; has_us: boolean; fetch_note: string | null; enriched_at: string | null; found_at: string; contacted_at: string | null; note: string | null; domain_contacted: boolean };
+export type WatchRow = { url: string; prospect_id: number | null; label: string | null; added_at: string; last_checked: string | null; live: boolean | null; rel: string | null; anchor: string | null; http: number | null; fails: number; last_live_at: string | null; lost_at: string | null };
+
+export async function listProspects(limit = 200): Promise<Prospect[]> {
+  if (FIXTURE_ON) {
+    const t = new Date().toISOString();
+    const base = { snippet: null, has_us: false, fetch_note: null, enriched_at: t, found_at: t, contacted_at: null, note: null, domain_contacted: false, contact_url: null };
+    return [
+      { ...base, id: 3, url: "https://blog-exemplo.test/sites-para-comparar-preco-de-pneu", domain: "blog-exemplo.test", title: "Sites para comparar preço de pneu | Blog Exemplo", score: 7, kind: "lista", status: "new", emails: "contato@blog-exemplo.test", competitors: "buscape.com.br,pneus.org" },
+      { ...base, id: 2, url: "https://guia-auto.test/como-ler-a-medida-do-pneu", domain: "guia-auto.test", title: "Como ler a medida do pneu | Guia Auto", score: 4, kind: "guia", status: "new", emails: null, contact_url: "https://guia-auto.test/contato", competitors: "" },
+      { ...base, id: 1, url: "https://revista.test/onde-comprar-pneu-online", domain: "revista.test", title: "Onde comprar pneu online | Revista", score: 6, kind: "lista", status: "sent", emails: "redacao@revista.test", competitors: "zoom.com.br", contacted_at: new Date(Date.now() - 9 * 86400000).toISOString() },
+    ];
+  }
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT p.*, EXISTS (SELECT 1 FROM link_prospects q WHERE q.domain = p.domain AND q.id <> p.id AND q.status IN ('sent','replied','won')) AS domain_contacted FROM link_prospects p ORDER BY (p.status = 'new') DESC, p.score DESC, p.found_at DESC LIMIT ${limit}`) as Prospect[];
+}
+export async function addProspects(rows: { url: string; domain: string; title?: string; snippet?: string; query?: string; score: number; kind: string }[]): Promise<number> {
+  const db = sql(); if (!db || !rows.length) return 0;
+  await ensureSchema();
+  let n = 0;
+  for (const r of rows) {
+    const out = (await db`INSERT INTO link_prospects (url, domain, title, snippet, query, score, kind) VALUES (${r.url}, ${r.domain}, ${r.title || null}, ${r.snippet || null}, ${r.query || null}, ${r.score}, ${r.kind}) ON CONFLICT (url) DO NOTHING RETURNING id`) as unknown[];
+    n += out.length;
+  }
+  return n;
+}
+export async function pendingEnrich(limit: number): Promise<{ id: number; url: string; domain: string; title: string | null }[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT id, url, domain, title FROM link_prospects WHERE enriched_at IS NULL AND status = 'new' ORDER BY score DESC, id LIMIT ${limit}`) as { id: number; url: string; domain: string; title: string | null }[];
+}
+export async function saveEnrichment(id: number, e: { title?: string; emails: string; contactUrl: string | null; competitors: string; hasUs: boolean; note: string | null; kind?: string }) {
+  const db = sql(); if (!db) return;
+  await db`UPDATE link_prospects SET title = COALESCE(NULLIF(${e.title || ""}::text, ''), title), emails = ${e.emails || null}, contact_url = ${e.contactUrl}, competitors = ${e.competitors || null}, has_us = ${e.hasUs}, fetch_note = ${e.note}, kind = COALESCE(${e.kind ?? null}::text, kind), enriched_at = now() WHERE id = ${id}`;
+}
+export async function setProspectStatus(id: number, status: string): Promise<{ url: string; title: string | null } | null> {
+  const db = sql(); if (!db) return null;
+  const r = (await db`UPDATE link_prospects SET status = ${status}, contacted_at = CASE WHEN ${status}::text = 'sent' THEN now() WHEN ${status}::text = 'new' THEN NULL ELSE contacted_at END WHERE id = ${id} RETURNING url, title`) as { url: string; title: string | null }[];
+  return r[0] || null;
+}
+export async function setProspectNote(id: number, note: string) {
+  const db = sql(); if (!db) return;
+  await db`UPDATE link_prospects SET note = ${note.slice(0, 500) || null} WHERE id = ${id}`;
+}
+
+export async function listWatch(): Promise<WatchRow[]> {
+  if (FIXTURE_ON) {
+    const t = new Date().toISOString();
+    return [
+      { url: "https://www.crunchbase.com/organization/pneu-pro-meu-carro", prospect_id: null, label: "Crunchbase", added_at: t, last_checked: t, live: true, rel: "nofollow", anchor: "pneupromeucarro.com.br", http: 200, fails: 0, last_live_at: t, lost_at: null },
+      { url: "https://revista.test/onde-comprar-pneu-online", prospect_id: 1, label: "Revista", added_at: t, last_checked: t, live: false, rel: null, anchor: null, http: 200, fails: 2, last_live_at: t, lost_at: t },
+      { url: "https://blog-exemplo.test/novo", prospect_id: null, label: null, added_at: t, last_checked: null, live: null, rel: null, anchor: null, http: null, fails: 0, last_live_at: null, lost_at: null },
+    ];
+  }
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT * FROM backlink_watch ORDER BY (lost_at IS NOT NULL) DESC, added_at DESC`) as WatchRow[];
+}
+export async function addWatch(url: string, label?: string | null, prospectId?: number | null) {
+  const db = sql(); if (!db) return;
+  await ensureSchema();
+  await db`INSERT INTO backlink_watch (url, label, prospect_id) VALUES (${url}, ${label || null}, ${prospectId ?? null}) ON CONFLICT (url) DO NOTHING`;
+}
+export async function removeWatch(url: string) {
+  const db = sql(); if (!db) return;
+  await db`DELETE FROM backlink_watch WHERE url = ${url}`;
+}
+export async function watchDue(limit: number): Promise<{ url: string; live: boolean | null; fails: number; lost_at: string | null; last_live_at: string | null }[]> {
+  const db = sql(); if (!db) return [];
+  await ensureSchema();
+  return (await db`SELECT url, live, fails, lost_at, last_live_at FROM backlink_watch ORDER BY last_checked NULLS FIRST LIMIT ${limit}`) as { url: string; live: boolean | null; fails: number; lost_at: string | null; last_live_at: string | null }[];
+}
+/** Uma checagem só não derruba o link (timeout, 5xx, bloqueio): "perdido" exige 2 falhas seguidas. */
+export async function saveWatchCheck(url: string, c: { http: number | null; live: boolean; rel: string | null; anchor: string | null; reachable: boolean }) {
+  const db = sql(); if (!db) return;
+  if (c.live) {
+    await db`UPDATE backlink_watch SET last_checked = now(), live = true, rel = ${c.rel}, anchor = ${c.anchor}, http = ${c.http}, fails = 0, last_live_at = now(), lost_at = NULL WHERE url = ${url}`;
+  } else if (!c.reachable) {
+    // Página não respondeu: não sabemos se o link caiu. Só registra a tentativa e o código.
+    await db`UPDATE backlink_watch SET last_checked = now(), http = ${c.http}, fails = fails + 1, lost_at = CASE WHEN fails + 1 >= 2 AND last_live_at IS NOT NULL AND lost_at IS NULL THEN now() ELSE lost_at END WHERE url = ${url}`;
+  } else {
+    await db`UPDATE backlink_watch SET last_checked = now(), live = false, rel = NULL, anchor = NULL, http = ${c.http}, fails = fails + 1, lost_at = CASE WHEN fails + 1 >= 2 AND last_live_at IS NOT NULL AND lost_at IS NULL THEN now() ELSE lost_at END WHERE url = ${url}`;
+  }
 }

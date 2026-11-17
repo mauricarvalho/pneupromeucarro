@@ -1109,3 +1109,8 @@ body:has(.embed-root) > .top, body:has(.embed-root) > footer { display: none; }
 .spost-body label { font-size: 12px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
 .spost-body textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); resize: vertical; }
 @media (max-width: 640px) { .spost { grid-template-columns: minmax(0, 1fr); } .spost-img img { width: 100%; height: auto; aspect-ratio: 1; max-width: 320px; } .spost-dl { flex-direction: row; flex-wrap: wrap; } }
+.pcard { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; background: var(--panel); min-width: 0; }
+.pcard header { display: grid; gap: 2px; } .pcard header .muted { font-size: 12px; } .pcard header a { overflow-wrap: anywhere; }
+.pcard label { font-size: 12px; font-weight: 700; } .pcard textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); resize: vertical; }
+.adm-note { border: 1px solid var(--line-strong); border-left-width: 4px; border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: 13px; background: var(--panel); }
+.tbl-wrap { overflow-x: auto; } .tbl-wrap .adm-table td:first-child { white-space: normal; min-width: 220px; }

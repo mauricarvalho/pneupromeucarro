@@ -10,7 +10,7 @@ const GROUPS: { title?: string; items: { href: string; label: string }[] }[] = [
   // O que o visitante fez.
   { title: "Resultados", items: [{ href: "/admin/cliques", label: "Cliques nas ofertas" }, { href: "/admin/email", label: "Alertas de preço (e-mail)" }] },
   // Trazer visitante.
-  { title: "Divulgação", items: [{ href: "/admin/campanhas", label: "Campanhas (Ads)" }, { href: "/admin/seo", label: "SEO" }, { href: "/admin/backlinks", label: "Backlinks" }, { href: "/admin/social", label: "Posts sociais" }, { href: "/admin/comunidade", label: "Comunidades" }] },
+  { title: "Divulgação", items: [{ href: "/admin/campanhas", label: "Campanhas (Ads)" }, { href: "/admin/seo", label: "SEO" }, { href: "/admin/backlinks", label: "Backlinks" }, { href: "/admin/prospeccao", label: "Prospecção de links" }, { href: "/admin/social", label: "Posts sociais" }, { href: "/admin/comunidade", label: "Comunidades" }] },
   // Chaves e contas externas; mexe pouco.
   { title: "Configurações", items: [{ href: "/admin/afiliados", label: "Programas de afiliado" }, { href: "/admin/google", label: "Google" }, { href: "/admin/ia", label: "IA" }] },
 ];

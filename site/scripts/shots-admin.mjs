@@ -4,7 +4,7 @@
 import { mkdir } from "node:fs/promises";
 let chromium; try { ({ chromium } = await import("playwright")); } catch { console.error("instale o playwright"); process.exit(2); }
 const SITE = "http://localhost:3000";
-const PAGES = ["/admin","/admin/operacoes","/admin/links","/admin/anomalias","/admin/marcas","/admin/modelos","/admin/cliques","/admin/email","/admin/campanhas","/admin/seo","/admin/backlinks","/admin/comunidade","/admin/afiliados","/admin/google","/admin/ia"];
+const PAGES = ["/admin","/admin/operacoes","/admin/links","/admin/anomalias","/admin/marcas","/admin/modelos","/admin/cliques","/admin/email","/admin/campanhas","/admin/seo","/admin/backlinks","/admin/prospeccao","/admin/comunidade","/admin/afiliados","/admin/google","/admin/ia"];
 const VIEWS = [["mob", 390, 844], ["desk", 1280, 900]];
 const OUT = "shots/admin";
 await mkdir(OUT, { recursive: true });
