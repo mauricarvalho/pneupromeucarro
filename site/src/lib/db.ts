@@ -803,3 +803,45 @@ export async function saveWatchCheck(url: string, c: { http: number | null; live
     await db`UPDATE backlink_watch SET last_checked = now(), live = false, rel = NULL, anchor = NULL, http = ${c.http}, fails = fails + 1, lost_at = CASE WHEN fails + 1 >= 2 AND last_live_at IS NOT NULL AND lost_at IS NULL THEN now() ELSE lost_at END WHERE url = ${url}`;
   }
 }
+
+// ---- Uso do banco e limpeza ----
+/** Retenção que faltava: price_history nunca era podado (anúncio sai de ml_items em 4–7 dias, o histórico ficava para sempre) e login_attempts só crescia.
+ *  Todas as leituras de histórico fazem JOIN com ml_items, então linha de anúncio que não existe mais não é lida por ninguém. Roda a cada crawl. */
+export async function purgeHistory(): Promise<{ history: number; logins: number }> {
+  const db = sql(); if (!db) return { history: 0, logins: 0 };
+  await ensureSchema();
+  const h = (await db`DELETE FROM price_history h WHERE (h.day < CURRENT_DATE - 14 AND NOT EXISTS (SELECT 1 FROM ml_items m WHERE m.item_id = h.item_id)) OR h.day < CURRENT_DATE - 400 RETURNING 1`) as unknown[];
+  const l = (await db`DELETE FROM login_attempts WHERE at < now() - interval '2 days' RETURNING 1`) as unknown[];
+  return { history: h.length, logins: l.length };
+}
+
+const mb = (b: number | string) => Math.round((Number(b) / 1048576) * 10) / 10;
+/** Tamanho do banco por tabela (inclui índices), linhas mortas e o que é lixo comprovado. Só leitura. */
+export async function dbUsage() {
+  const db = sql(); if (!db) return null;
+  await ensureSchema();
+  const [size] = (await db`SELECT pg_database_size(current_database())::float8 AS b`) as { b: number }[];
+  const tables = (await db`SELECT relname AS name, pg_total_relation_size(relid)::float8 AS total, pg_relation_size(relid)::float8 AS heap, n_live_tup::float8 AS live, n_dead_tup::float8 AS dead FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC`) as { name: string; total: number; heap: number; live: number; dead: number }[];
+  const [ph] = (await db`SELECT count(*)::float8 AS rows, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM ml_items m WHERE m.item_id = h.item_id))::float8 AS orphans, min(day)::text AS oldest, count(DISTINCT item_id)::float8 AS items FROM price_history h`) as { rows: number; orphans: number; oldest: string | null; items: number }[];
+  const [al] = (await db`SELECT count(*)::float8 AS rows, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM ml_items m WHERE m.item_id = a.item_id))::float8 AS orphans FROM affiliate_links a`) as { rows: number; orphans: number }[];
+  const [mi] = (await db`SELECT count(*)::float8 AS rows, count(*) FILTER (WHERE item_id ~ '^LS-')::float8 AS ls, count(*) FILTER (WHERE item_id ~ '^LM-')::float8 AS lm FROM ml_items`) as { rows: number; ls: number; lm: number }[];
+  const [ck] = (await db`SELECT count(*)::float8 AS rows, min(created_at)::text AS oldest FROM offer_clicks`) as { rows: number; oldest: string | null }[];
+  const [lg] = (await db`SELECT count(*)::float8 AS rows FROM login_attempts`) as { rows: number }[];
+  return {
+    database_mb: mb(size.b),
+    tables: tables.slice(0, 15).map((t) => ({ table: t.name, total_mb: mb(t.total), heap_mb: mb(t.heap), index_mb: mb(t.total - t.heap), live_rows: t.live, dead_rows: t.dead, dead_pct: t.live + t.dead ? Math.round((t.dead / (t.live + t.dead)) * 100) : 0 })),
+    garbage: {
+      price_history: { rows: ph.rows, distinct_items: ph.items, orphan_rows_no_item_in_ml_items: ph.orphans, oldest_day: ph.oldest },
+      affiliate_links: { rows: al.rows, orphans_not_deleted_on_purpose: al.orphans },
+      ml_items: { rows: mi.rows, lojas_LS: mi.ls, lomadee_LM: mi.lm },
+      offer_clicks: { rows: ck.rows, oldest: ck.oldest },
+      login_attempts: { rows: lg.rows },
+    },
+  };
+}
+/** VACUUM FULL reescreve a tabela e devolve o espaço ao disco (DELETE sozinho só libera para reuso interno; o tamanho cobrado não cai). Trava a tabela por alguns segundos. */
+export async function vacuumFull(table: string): Promise<string> {
+  const db = sql(); if (!db) return "sem banco";
+  if (!["price_history", "ml_items", "login_attempts", "offer_clicks"].includes(table)) return "tabela não permitida";
+  try { await db.query(`VACUUM FULL ${table}`); return "ok"; } catch (e) { return `falhou: ${(e as Error).message}`; }
+}
